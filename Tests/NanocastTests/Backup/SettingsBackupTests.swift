@@ -4,6 +4,29 @@ import Testing
 @testable import Nanocast
 
 struct SettingsBackupTests {
+    @Test func everyRawValueIsAPersistedSpellingSoACaseRenameCannotMoveOne() {
+        let persistedKeys: Set<String> = [
+            "clipboardEnabled", "clipboardTextSearchEnabled", "clipboardRetentionDays",
+            "clipboardDefaultAction", "clipboardDisabledApps", "hyperKeyPhysicalKey",
+            "hyperKeyIncludesShift", "hyperKeyQuickPress", "hyperKeySecureInputCompatibility",
+            "emojiSkinTone", "emojiGridColumns", "showInMenuBar", "automaticallyCheckForUpdates",
+            "popToRootTimeout", "escapeKeyBehavior", "appearance", "calculatorNumberStyle",
+            "interfaceSize", "compactMode", "compactBarCommands", "launcherSearchScopes",
+            "launcherShowsSuggestions", "rootSearchSensitivity", "openOnCursorScreen",
+            "autoSwitchInputSource", "paletteDraggable", "palettePosition", "animationsEnabled", "iconStyle",
+            "paletteExpandedCenterDisplays", "fileSearchEnabled", "fileSearchScopes",
+            "fileSearchIgnorePatterns", "fileSearchRemovedDefaultPatterns", "fileSearchShowInLauncher",
+            "fileSearchIncludesHiddenFiles", "notesEnabled", "notesRendersMarkdown",
+            "notesShowsFormattingBar", "notesShowsInMenuBar", "notesFolder", "customCommandsEnabled",
+            "customCommandsShowInLauncher", "navigationEnabled", "menuSearchDisabledApps",
+            "menuSearchShowsAppleMenu", "windowManagementEnabled", "windowManagementShowInLauncher",
+            "windowManagementGap", "windowManagementCycleMode", "windowManagementWrapDisplays",
+            "windowManagementKeepProportions", "windowLayoutsShowInLauncher",
+            "windowRoomsShowInLauncher", "settingsFileEnabled"
+        ]
+        #expect(Set(AppSettingsKey.allCases.map(\.rawValue)) == persistedKeys)
+    }
+
     @Test func everyPreferenceIsClassifiedExactlyOnce() {
         let keys = Set(AppSettingsKey.allCases.map(\.rawValue))
         let mirrored = SettingsBackupCoverage.mirrored.values.map(\.rawValue)
@@ -31,10 +54,7 @@ struct SettingsBackupTests {
         #expect(SettingsBackupCoverage.mirrored[field] == key)
     }
 
-    @Test(arguments: [
-        AppSettingsKey.snippetsEnabled, .extensionsEnabled, .calendarEnabled, .autoJoinMeetings,
-        .cameraPreview, .quickActionsEnabled, .allowedDeepLinks
-    ])
+    @Test(arguments: [AppSettingsKey.clipboardTextSearchEnabled, .settingsFileEnabled])
     func capabilityGrantsStayOutOfBackups(_ key: AppSettingsKey) {
         #expect(SettingsBackupCoverage.deliberatelyExcluded[key.rawValue] != nil)
         #expect(!SettingsBackupCoverage.mirrored.values.contains(key))

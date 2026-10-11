@@ -116,11 +116,6 @@ struct FuzzTests {
     }
 
     @Test(arguments: [
-        ("chat", [Entry("ChatGPT"), Entry("AI Chat", boosts: ["ai", "chat"])], "AI Chat"),
-        (
-            "chat", [Entry("ChatGPT", frecency: 300), Entry("AI Chat", frecency: 101, boosts: ["chat"])],
-            "ChatGPT"
-        ),
         ("notes", [Entry("Search Notes", frecency: 900, terms: ["notes"]), Entry("Notes")], "Notes"),
         ("not", [Entry("Not"), Entry("Notes", frecency: 200, terms: ["not"])], "Notes"),
         ("sa", [Entry("Safari"), Entry("Slack", frecency: 150, terms: ["sa"])], "Slack"),
@@ -136,8 +131,7 @@ struct FuzzTests {
             "Calendar"
         )
     ])
-    func boostsAndLearnedTermsCompeteWithTheName(_ query: String, _ entries: [Entry], _ first: String) throws
-    {
+    func boostsAndLearnedTermsCompeteWithTheName(_ query: String, _ entries: [Entry], _ first: String) throws {
         let winner = try #require(ranked(query, entries).first)
         #expect(winner == first)
     }
@@ -156,8 +150,7 @@ struct FuzzTests {
             "System Settings"
         )
     ])
-    func alignmentFrecencyAndKindBreakTiesInOrder(_ query: String, _ entries: [Entry], _ first: String) throws
-    {
+    func alignmentFrecencyAndKindBreakTiesInOrder(_ query: String, _ entries: [Entry], _ first: String) throws {
         let winner = try #require(ranked(query, entries).first)
         #expect(winner == first)
     }
@@ -212,9 +205,9 @@ struct FuzzTests {
         ("settings", "System Settings"), ("sett", "System Settings"), ("preferences", "System Settings"),
         ("ical", "Calendar"), ("address book", "Contacts"), ("work chat", "Slack"),
         ("vsc", "Visual Studio Code"),
-        ("code", "Visual Studio Code"), ("gc", "Google Chrome"), ("calcu", "Calculator"), ("ai", "AI Chat"),
+        ("code", "Visual Studio Code"), ("gc", "Google Chrome"), ("calcu", "Calculator"),
         ("notes", "Notes"), ("cafe", "Café Noir"), ("ｃａｆｅ", "Café Noir"), ("微信", "微信"), ("weixin", "微信"),
-        ("wx", "微信"), ("wyyyl", "网易云音乐"), ("telegram", "Телеграм"), ("sig", "Signature Block"),
+        ("wx", "微信"), ("wyyyl", "网易云音乐"), ("telegram", "Телеграм"),
         ("brew", "Search"), ("window", "Switch Windows")
     ])
     func denseIndex(_ query: String, _ expected: String) throws {
@@ -251,7 +244,7 @@ struct FuzzTests {
         let commands = shippingSuggestions
         #expect(
             suggestedTitles(commands) == [
-                "Clipboard History", "Search Files", "My Schedule", "Search Emoji & Symbols", "Create Snippet"
+                "Clipboard History", "Search Menu Items", "Search Notes", "Search Emoji & Symbols", "Create Note"
             ])
         #expect(
             suggestedTitles(usedSuggestions + commands).prefix(3) == ["Slack", "Safari", "Clipboard History"])
@@ -318,8 +311,7 @@ struct FuzzTests {
             {
                 widened += 1
             }
-            if case .scored(let score, _)? = result, !(1...(4 + 3 * (query.utf16.count - 1))).contains(score)
-            {
+            if case .scored(let score, _)? = result, !(1...(4 + 3 * (query.utf16.count - 1))).contains(score) {
                 outOfBounds += 1
             }
         }
@@ -343,11 +335,9 @@ struct FuzzTests {
             Entry("Contacts", alternates: ["Address Book"], priority: 4),
             Entry("Visual Studio Code", keywords: ["Code"], priority: 4),
             Entry("Game Center", priority: 1), Entry("Sound", priority: 1),
-            Entry("Nanocast Settings"), Entry("Calculator History"), Entry("AI Chat", boosts: ["ai", "chat"]),
-            Entry("Search Files"), Entry("Switch Windows"), Entry("Search Notes"), Entry("Show Notes"),
-            Entry("Set Volume"),
-            Entry("Search", subtitle: "Brew"), Entry("Upgrade", subtitle: "Brew"),
-            Entry("Signature Block", alternates: ["sig"])
+            Entry("Nanocast Settings"), Entry("Calculator History"), Entry("Switch Windows"),
+            Entry("Search Notes"), Entry("Show Notes"), Entry("Set Volume"),
+            Entry("Search", subtitle: "Brew"), Entry("Upgrade", subtitle: "Brew")
         ]
 
     private func match(_ query: String, _ title: String) -> LauncherMatch.Outcome? {
@@ -370,9 +360,9 @@ struct FuzzTests {
 
     private var shippingSuggestions: [LauncherSuggestions.Traits] {
         [
-            suggestion("Search Files", priority: 70), suggestion("Clipboard History", priority: 80),
-            suggestion("My Schedule", priority: 60), suggestion("Search Emoji & Symbols", priority: 50),
-            suggestion("Create Snippet", priority: 30)
+            suggestion("Search Menu Items", priority: 70), suggestion("Clipboard History", priority: 80),
+            suggestion("Search Notes", priority: 60), suggestion("Search Emoji & Symbols", priority: 50),
+            suggestion("Create Note", priority: 30)
         ]
     }
 
@@ -401,8 +391,7 @@ struct FuzzTests {
 
         init(
             _ name: String, alternates: [String] = [], subtitle: String? = nil, keywords: [String] = [],
-            alias: String? = nil, frecency: Double = 1, terms: [String] = [], priority: Int = 3,
-            boosts: Set<String> = []
+            alias: String? = nil, frecency: Double = 1, terms: [String] = [], priority: Int = 3
         ) {
             self.name = name
             var sources = EntryNaming.Sources(name: name)
@@ -413,7 +402,7 @@ struct FuzzTests {
             signals = LauncherOrder.Signals(
                 alias: alias.map { SearchText($0, transliterated: false) },
                 usage: LauncherUsage(frecency: frecency, searchTerms: terms), priority: priority,
-                title: name, boostedTerms: boosts)
+                title: name)
         }
     }
 

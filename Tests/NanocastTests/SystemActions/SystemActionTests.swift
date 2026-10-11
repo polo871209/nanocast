@@ -64,8 +64,7 @@ struct SystemActionTests {
         #expect(microphone.confirmation == .none, "it runs straight from a global hotkey")
     }
 
-    private static func copy(of confirmation: SystemAction.Confirmation) -> (title: String, message: String)?
-    {
+    private static func copy(of confirmation: SystemAction.Confirmation) -> (title: String, message: String)? {
         switch confirmation {
         case .required(let title, let message), .followsFinder(let title, let message): (title, message)
         case .none, .computed: nil

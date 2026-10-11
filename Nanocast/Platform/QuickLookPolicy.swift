@@ -16,7 +16,6 @@ enum QuickLookPolicy {
         return families.contains { type.conforms(to: $0) }
     }
 
-    /// A subtype of any of these previews as its parent does.
     private static let families: [UTType] = [
         .image, .pdf, .plainText, .json, .rtf, .html, .propertyList, .font
     ]

@@ -13,7 +13,6 @@ final class UninstallCoordinator {
     private let ranking: LauncherRankingStore
     private let aliases: AliasStore
     private let operation: UninstallOperation
-    /// Dialog and message-HUD presentation only — never for state this type owns.
     private unowned let core: AppCore
 
     init(
@@ -44,10 +43,8 @@ final class UninstallCoordinator {
         self.core = core
     }
 
-    /// The palette is already up, so this swaps the sub-screen rather than re-showing it.
     func beginUninstall(_ app: AppEntry) {
         guard app.kind == .application else { return }
-        // What stops a name or a shared bundle-ID namespace being misattributed.
         let others = appIndex.apps.filter { $0.kind == .application && $0.id != app.id }
         session.begin(
             app: app, otherAppNames: others.map(\.name),
@@ -55,7 +52,6 @@ final class UninstallCoordinator {
         paletteCoordinator.navigate(to: .uninstall)
     }
 
-    /// The one funnel for the screen's ↵ and Actions row, so neither skips the confirmation.
     func performUninstall() {
         guard let app = session.app, let plan = session.plan, session.canConfirm else { return }
         let items = session.selectedCandidates
@@ -72,10 +68,9 @@ final class UninstallCoordinator {
         }
     }
 
-    /// Stays on the screen: losing a whole scan to copy one path is a poor trade.
     func copyUninstallPath(_ candidate: UninstallCandidate) {
         Paster.copyPlainText(candidate.path)
-        core.showMessage(String(localized: "Copied path"))
+        core.showMessage("Copied path")
     }
 
     func showUninstallItemInFinder(_ candidate: UninstallCandidate) {
@@ -88,12 +83,11 @@ final class UninstallCoordinator {
         Task {
             guard await !AppLauncher.showInfoInFinder(candidate.url) else { return }
             await core.showNotice(
-                title: String(localized: "Couldn’t Open Get Info"),
-                message: String(
-                    localized: """
-                        Allow Nanocast to control Finder in System Settings › Privacy & Security \
-                        › Automation, then try again.
-                        """),
+                title: "Couldn’t Open Get Info",
+                message: """
+                    Allow Nanocast to control Finder in System Settings › Privacy & Security \
+                    › Automation, then try again.
+                    """,
                 symbol: "info.circle", tone: .danger)
         }
     }

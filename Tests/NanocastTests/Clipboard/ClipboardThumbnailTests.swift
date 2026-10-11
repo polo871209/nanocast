@@ -15,6 +15,7 @@ final class ClipboardThumbnailTests {
     init() throws {
         scratch = try ScratchDirectory("clipboard-thumbnails")
         store = ClipboardStore(directory: scratch.url.appending(path: "store"))
+        store.open()
     }
 
     isolated deinit { store.close() }

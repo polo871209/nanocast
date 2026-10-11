@@ -57,8 +57,7 @@ extension NotesTests {
             (.newline, "007. a|", "007. a\n8. |"),
             (.newline, "1. a|\n007. b", "1. a\n2. |\n3. b")
         ] as [(NoteEditAction, String, String)])
-    func editsRenumberOnlyTheAffectedOrderedRuns(action: NoteEditAction, before: String, after: String) throws
-    {
+    func editsRenumberOnlyTheAffectedOrderedRuns(action: NoteEditAction, before: String, after: String) throws {
         #expect(try DraftSelection(before).applying(action) == after)
     }
 

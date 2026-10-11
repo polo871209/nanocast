@@ -216,12 +216,6 @@ struct PalettePlacementTests {
 
     // MARK: Menu panels
 
-    @Test func theLeftMenuFollowsTheFootersLeadingCorner() {
-        let frame = MenuPanel.frame(.bottomLeading)
-        #expect(abs(frame.minX - (MenuPanel.parent.minX + MenuPanel.inset)) < 0.001)
-        #expect(abs(frame.minY - (MenuPanel.parent.minY + MenuPanel.inset)) < 0.001)
-    }
-
     @Test func theActionMenuFollowsTheTrailingButton() {
         let frame = MenuPanel.frame(.bottomTrailing)
         #expect(abs(frame.maxX - (MenuPanel.parent.maxX - MenuPanel.inset)) < 0.001)

@@ -165,8 +165,7 @@ extension WindowLayoutTests {
         ("wide", CustomWindowSizeValidationError.duplicateName), ("   ", .emptyName),
         ("Bad\0Name", .invalidCharacter)
     ])
-    func aCustomSizeNameIsRefusedWhenUnusable(_ name: String, _ error: CustomWindowSizeValidationError) throws
-    {
+    func aCustomSizeNameIsRefusedWhenUnusable(_ name: String, _ error: CustomWindowSizeValidationError) throws {
         let scratch = try ScratchDefaults("window-sizes")
         let store = CustomWindowSizeStore(defaults: scratch.defaults)
         try store.add(Self.customSize("Wide"))

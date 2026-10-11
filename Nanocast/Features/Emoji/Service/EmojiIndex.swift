@@ -1,20 +1,17 @@
 import Foundation
 
-/// The parsed catalog: sections precomputed at load, search memoized one query deep.
 @MainActor
 @Observable
 final class EmojiIndex {
     private(set) var entries: [EmojiEntry] = []
     private(set) var categorySections: [(category: EmojiCategory, entries: [EmojiEntry])] = []
 
-    /// `order` is the catalog index, the tie-break that keeps equal scores in catalog order.
     private struct ScoredEntry {
         let entry: EmojiEntry
         let score: Int
         let order: Int
     }
 
-    /// An entry's text folded once at load, so a keystroke folds only the query.
     private struct FoldedEntry: Sendable {
         let name: FuzzyMatch.Candidate
         let keywords: FuzzyMatch.Candidate
@@ -27,6 +24,11 @@ final class EmojiIndex {
         }
     }
 
+    private struct TextMatch {
+        let order: Int
+        let score: Int
+    }
+
     private struct SearchKey: Equatable {
         let query: String
         let revision: Int
@@ -36,18 +38,16 @@ final class EmojiIndex {
     }
 
     private var byGlyph: [String: EmojiEntry] = [:]
-    /// Parallel to `entries`.
     private var foldedEntries: [FoldedEntry] = []
     @ObservationIgnored private var searchMemo = Memo<SearchKey, [EmojiEntry]>()
-    /// Bumped on each load, so the key above names the catalog it scored.
+    @ObservationIgnored private var textMatches: (query: String, revision: Int, matches: [TextMatch])?
     private var revision = 0
 
     var isLoaded: Bool { !entries.isEmpty }
 
-    /// `languages` pick which of the bundle's keyword packs join the catalog's English keywords.
-    func load(_ raw: String = EmojiData.raw, languages: [String] = [], bundle: Bundle = .main) async {
+    func load(_ raw: String = EmojiData.raw) async {
         let (parsed, folded) = await Task.detached(priority: .utility) {
-            let parsed = EmojiCatalog.parse(raw, localized: Self.keywordPacks(for: languages, in: bundle))
+            let parsed = EmojiCatalog.parse(raw)
             return (parsed, parsed.map(FoldedEntry.init))
         }.value
         entries = parsed
@@ -61,19 +61,8 @@ final class EmojiIndex {
         revision &+= 1
     }
 
-    /// Plain files let search follow macOS languages independently of the app's UI language.
-    private nonisolated static func keywordPacks(for languages: [String], in bundle: Bundle) -> [String] {
-        let urls = bundle.urls(forResourcesWithExtension: "txt", subdirectory: "EmojiKeywords") ?? []
-        let byLanguage = Dictionary(
-            urls.map { ($0.deletingPathExtension().lastPathComponent, $0) },
-            uniquingKeysWith: { first, _ in first })
-        return EmojiCatalog.keywordLanguages(available: byLanguage.keys.sorted(), preferred: languages)
-            .compactMap { byLanguage[$0].flatMap { try? String(contentsOf: $0, encoding: .utf8) } }
-    }
-
     func entry(for glyph: String) -> EmojiEntry? { byGlyph[glyph] }
 
-    /// Ranked fuzzy matches over names and keywords; an empty query returns nothing.
     func search(_ query: String, frequent: FrequentEmojiStore, limit: Int = 320) -> [EmojiEntry] {
         let trimmed = FuzzyMatch.normalized(query).trimmingCharacters(in: .whitespacesAndNewlines)
         let unwrapped =
@@ -93,12 +82,11 @@ final class EmojiIndex {
                 frequentGlyphs.enumerated().map {
                     ($0.element, Self.frecencyLimit - $0.offset)
                 }, uniquingKeysWith: max)
-            var scored: [ScoredEntry] = []
-            for (order, entry) in entries.enumerated() {
-                guard let textScore = Self.textScore(query, terms: terms, folded: foldedEntries[order])
-                else { continue }
-                let score = textScore + (frecency[entry.glyph] ?? 0)
-                scored.append(ScoredEntry(entry: entry, score: score, order: order))
+            let matches = textMatches(for: q, query: query, terms: terms)
+            let scored = matches.map {
+                ScoredEntry(
+                    entry: entries[$0.order], score: $0.score + (frecency[entries[$0.order].glyph] ?? 0),
+                    order: $0.order)
             }
             return
                 scored
@@ -108,12 +96,28 @@ final class EmojiIndex {
         }
     }
 
-    /// Just under half a tier, so an equal-quality name match always wins.
+    private func textMatches(for q: String, query: FuzzyMatch.Query, terms: [String]) -> [TextMatch] {
+        if let previous = textMatches, previous.revision == revision, previous.query == q {
+            return previous.matches
+        }
+        var matches: [TextMatch] = []
+        func collect(_ order: Int) {
+            if let score = Self.textScore(query, terms: terms, folded: foldedEntries[order]) {
+                matches.append(TextMatch(order: order, score: score))
+            }
+        }
+        if let previous = textMatches, previous.revision == revision, q.hasPrefix(previous.query) {
+            for match in previous.matches { collect(match.order) }
+        } else {
+            for order in entries.indices { collect(order) }
+        }
+        textMatches = (q, revision, matches)
+        return matches
+    }
+
     private static let keywordPenalty = 500
     private static let frecencyLimit = 100
-    /// A complete leading name word: above an exact keyword, below the exact name.
     private static let leadingWordScore = 95_000
-    /// Scattered query words rank below every literal phrase, name-only words first.
     private static let nameWordsScore = 60_000
     private static let mixedWordsScore = 50_000
 

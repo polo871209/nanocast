@@ -23,7 +23,7 @@ struct BackupArchiveTests {
         _ = try bundle.writeDocument(
             title: "Café — notes/with:separators", extension: "md",
             contents: "héllo\nwörld", in: bundle.notesDirectory)
-        try bundle.write(Data(), to: bundle.snippetsDirectory.appending(path: "empty.md"))
+        try bundle.write(Data(), to: bundle.notesDirectory.appending(path: "empty.txt"))
         let manifest = BackupManifest(
             appVersion: "1.2.3", createdAt: date, counts: ["clipboard": 1, "notes": 1])
         try bundle.writeManifest(manifest)
@@ -38,14 +38,14 @@ struct BackupArchiveTests {
         let note = try #require(reopened.documents(in: reopened.notesDirectory, extension: "md").first)
         #expect(note.contents == "héllo\nwörld")
         #expect(!note.name.contains("/"))
-        let snippet = try #require(reopened.documents(in: reopened.snippetsDirectory, extension: "md").first)
-        #expect(snippet.contents.isEmpty)
+        let empty = try #require(reopened.documents(in: reopened.notesDirectory, extension: "txt").first)
+        #expect(empty.contents.isEmpty)
 
         let decoded = try reopened.readManifest()
         #expect(decoded == manifest)
         #expect(decoded.categories == [.clipboard, .notes])
         #expect(decoded.count(.clipboard) == 1)
-        #expect(decoded.count(.snippets) == 0)
+        #expect(decoded.count(.learning) == 0)
 
         let attributes = try FileManager.default.attributesOfItem(atPath: image.path)
         let owner = try #require(attributes[.ownerAccountID] as? NSNumber)
@@ -223,8 +223,7 @@ struct BackupArchiveTests {
         #expect(!FileManager.default.fileExists(atPath: path))
     }
 
-    private func archiveWithOneEntry(named name: String, write: (ArchiveStream) throws -> Void) throws -> URL
-    {
+    private func archiveWithOneEntry(named name: String, write: (ArchiveStream) throws -> Void) throws -> URL {
         let file = root.appending(path: name)
         try ArchiveByteStream.withFileStream(
             path: FilePath(file.path), mode: .writeOnly, options: [.create, .truncate],
@@ -243,9 +242,8 @@ struct BackupArchiveTests {
         backup.hotkeys = SettingsBackup.HotkeyBackup(
             togglePalette: .globe, commands: [:], apps: [:], panes: [:],
             customCommands: [UUID().uuidString: .doubleGlobe], systemActions: [:], windowCommands: [:],
-            quicklinks: [:], windowLayouts: [:], windowRooms: [:], customWindowSizes: [:])
+            windowLayouts: [:], windowRooms: [:], customWindowSizes: [:])
         backup.customCommands = [CustomCommand(name: "Crafted", command: "echo crafted")]
-        backup.quicklinks = []
         backup.windowLayouts = []
         backup.windowRooms = []
         backup.customWindowSizes = []

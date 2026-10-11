@@ -5,7 +5,7 @@ import Testing
 
 struct UninstallTests {
     static let home = "/Users/tester"
-    static let ownBundleID = "com.abueammar.nanocast"
+    static let ownBundleID = "com.nanocast.app"
     static let ownBundleURL = URL(fileURLWithPath: "/Applications/Nanocast.app")
     static let recentDocuments =
         "Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments"
@@ -222,14 +222,14 @@ struct UninstallTests {
 
     @Test func nanocastRefusesItsOwnUninstallByBundleID() {
         let target = Self.target(
-            "/Applications/Somewhere Else.app", bundleID: "com.abueammar.nanocast", name: "Nanocast")
+            "/Applications/Somewhere Else.app", bundleID: "com.nanocast.app", name: "Nanocast")
         #expect(Self.make(target) == nil)
     }
 
     @Test func theDevChannelRefusesItselfToo() {
         let devURL = URL(fileURLWithPath: "/Applications/Nanocast Dev.app")
         #expect(
-            Self.make(Self.devTarget, ownBundleID: "com.abueammar.tinycast.dev", ownBundleURL: devURL) == nil)
+            Self.make(Self.devTarget, ownBundleID: "com.nanocast.app.dev", ownBundleURL: devURL) == nil)
     }
 
     @Test func aStableBuildCanUninstallADevBuild() {
@@ -532,7 +532,7 @@ struct UninstallTests {
     // MARK: - Fixtures
 
     private static let devTarget = target(
-        "/Applications/Nanocast Dev.app", bundleID: "com.abueammar.tinycast.dev", name: "Nanocast Dev")
+        "/Applications/Nanocast Dev.app", bundleID: "com.nanocast.app.dev", name: "Nanocast Dev")
     private static let planTarget = target(
         "/Applications/Test App.app", bundleID: "com.foo.Bar", name: "Test App")
 

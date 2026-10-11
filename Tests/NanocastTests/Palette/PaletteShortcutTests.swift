@@ -75,14 +75,6 @@ struct PaletteShortcutTests {
             testDescription: "an extra Shift still reads ⌘Y", key: "y", command: true, shift: true,
             expected: .quickLook),
         Chord(
-            testDescription: "⌘O opens the row in its own app", key: "o", command: true, expected: .openInApp),
-        Chord(
-            testDescription: "⇧⌘O is not the open chord", key: "o", command: true, shift: true, expected: nil),
-        Chord(testDescription: "⌘I shows the row's details", key: "i", command: true, expected: .showDetails),
-        Chord(
-            testDescription: "⇧⌘I is not the details chord", key: "i", command: true, shift: true,
-            expected: nil),
-        Chord(
             testDescription: "⇧⌘F toggles a favorite", key: "f", command: true, shift: true,
             expected: .toggleFavorite),
         Chord(
@@ -120,9 +112,7 @@ struct PaletteShortcutTests {
     }
 
     @Test(arguments: [
-        Chord(
-            testDescription: "⌘J continues Quick AI in AI Chat", key: "j", command: true,
-            expected: .continueInChat),
+        Chord(testDescription: "⌘J is not a palette chord", key: "j", command: true, expected: nil),
         Chord(testDescription: "⌘N starts a new one", key: "n", command: true, expected: .newItem),
         Chord(
             testDescription: "⇧⌘N is not the new-item chord", key: "n", command: true, shift: true,
@@ -160,17 +150,17 @@ struct PaletteShortcutTests {
     }
 
     @Test(arguments: [
-        PaletteShortcut.copyFile, .copyName, .copyPath, .copyText, .pasteFile, .quickLook, .openInApp,
-        .showDetails, .toggleFavorite, .hideFromSearch, .quit, .forceQuit, .minimizeWindow, .hideApp,
-        .restart, .edit, .duplicate, .showInFinder
+        PaletteShortcut.copyFile, .copyName, .copyPath, .copyText, .pasteFile, .quickLook, .toggleFavorite,
+        .hideFromSearch, .quit, .forceQuit, .minimizeWindow, .hideApp, .restart, .edit, .duplicate,
+        .showInFinder
     ])
     func theCompactBarSkips(_ shortcut: PaletteShortcut) {
         #expect(shortcut.requiresExpanded)
     }
 
     @Test(arguments: [
-        PaletteShortcut.commandDelete, .delete, .deleteAll, .pin, .favoriteSlot(0), .continueInChat,
-        .newItem, .settings, .copyCalculation
+        PaletteShortcut.commandDelete, .delete, .deleteAll, .pin, .favoriteSlot(0), .newItem, .settings,
+        .copyCalculation
     ])
     func theCompactBarAlsoActsOn(_ shortcut: PaletteShortcut) {
         #expect(!shortcut.requiresExpanded)
@@ -178,8 +168,8 @@ struct PaletteShortcutTests {
 
     @Test(arguments: [
         PaletteShortcut.delete, .deleteAll, .copyFile, .copyName, .copyPath, .copyText, .copyCalculation,
-        .quickLook, .openInApp, .showDetails, .toggleFavorite, .hideFromSearch, .minimizeWindow, .newItem,
-        .settings, .edit, .duplicate, .showInFinder
+        .quickLook, .toggleFavorite, .hideFromSearch, .minimizeWindow, .newItem, .settings, .edit,
+        .duplicate, .showInFinder
     ])
     func anOpenMenuClosesFor(_ shortcut: PaletteShortcut) {
         #expect(shortcut.closesMenu)
@@ -187,7 +177,7 @@ struct PaletteShortcutTests {
 
     @Test(arguments: [
         PaletteShortcut.commandDelete, .pasteFile, .quit, .forceQuit, .hideApp, .restart, .pin,
-        .favoriteSlot(0), .continueInChat
+        .favoriteSlot(0)
     ])
     func anOpenMenuStaysOpenFor(_ shortcut: PaletteShortcut) {
         #expect(!shortcut.closesMenu)

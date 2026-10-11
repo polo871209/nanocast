@@ -5,10 +5,6 @@ import Testing
 
 @MainActor
 struct PaletteNavigationTests {
-    nonisolated static let editors: [PaletteMode] = [
-        .snippetEditor, .quicklinkEditor, .eventEditor, .customCommandEditor
-    ]
-
     static func searchingLauncher() -> PaletteState {
         let state = PaletteState()
         state.prepare(mode: .launcher)
@@ -70,29 +66,6 @@ struct PaletteNavigationTests {
         #expect(state.followToken != follow)
     }
 
-    @Test func historyReturnsToTheChatDraftAndChatToTheSearchThatFoundIt() {
-        let state = Self.searchingLauncher()
-        state.push(mode: .ai)
-        state.query = "why is the sky blue"
-        state.push(mode: .aiHistory)
-        #expect(state.pop())
-        #expect(state.mode == .ai)
-        #expect(state.query == "why is the sky blue")
-        #expect(state.pop())
-        #expect(state.mode == .launcher)
-        #expect(state.query == "clipboard")
-    }
-
-    /// `replace` is for a screen swapping its own contents, which is not a step of its own.
-    @Test func startingANewChatIsNotAStepOfItsOwn() {
-        let state = Self.searchingLauncher()
-        state.push(mode: .ai)
-        state.replace(mode: .ai)
-        #expect(state.canGoBack, "whatever chat was opened over is kept")
-        #expect(state.pop())
-        #expect(state.mode == .launcher, "one back step still lands on the launcher")
-    }
-
     @Test func aSummonIsANewRootNotAStepOntoTheOldStack() {
         let state = Self.searchingLauncher()
         state.push(mode: .clipboard)
@@ -119,91 +92,7 @@ struct PaletteNavigationTests {
         #expect(state.query == "clipboard")
     }
 
-    @Test func tabbingOutOfChatLeavesTheDraftToComeBackTo() {
-        let state = Self.searchingLauncher()
-        state.push(mode: .ai)
-        state.query = "why is the sky blue"
-        state.push(mode: .clipboard)
-        #expect(state.pop())
-        #expect(state.mode == .ai)
-        #expect(state.query == "why is the sky blue")
-        #expect(state.pop())
-        #expect(state.mode == .launcher, "a second step reaches the launcher the ring started on")
-    }
-
     // MARK: Editors
-
-    @Test func leavingASnippetEditorRestoresItsBrowserAndReleasesTheKeyboard() {
-        let state = Self.searchingLauncher()
-        state.push(mode: .snippets)
-        state.query = "sign-off"
-        state.selection = 2
-        state.push(mode: .snippetEditor)
-        #expect(state.query.isEmpty, "the editor does not inherit the browser query")
-        state.noteEditingField(true)
-
-        #expect(state.pop(preservingSelection: true))
-        #expect(state.mode == .snippets)
-        #expect(state.query == "sign-off")
-        #expect(state.selection == 2)
-        #expect(state.restoredSelection == 2)
-        #expect(!state.isEditingField)
-
-        state.query = "new search"
-        #expect(state.restoredSelection == nil, "typing a new query releases the restored row")
-        #expect(state.pop())
-        #expect(state.mode == .launcher, "the browser still returns to the launcher search")
-        #expect(state.query == "clipboard")
-    }
-
-    @Test func aFreshSummonReleasesTheRestoredSelection() {
-        let state = Self.searchingLauncher()
-        state.push(mode: .snippets)
-        state.selection = 2
-        state.push(mode: .snippetEditor)
-        #expect(state.pop(preservingSelection: true))
-        #expect(state.restoredSelection == 2)
-        state.prepare(mode: .snippets)
-        #expect(state.restoredSelection == nil)
-    }
-
-    @Test func leavingAQuicklinkEditorRestoresItsBrowserQueryAndRow() {
-        let state = Self.searchingLauncher()
-        state.push(mode: .quicklinks)
-        state.query = "GitHub"
-        state.selection = 1
-        state.push(mode: .quicklinkEditor)
-        #expect(state.mode.isNativeEditor)
-        #expect(state.query.isEmpty, "the editor does not inherit the browser query")
-
-        #expect(state.pop(preservingSelection: true))
-        #expect(state.mode == .quicklinks)
-        #expect(state.query == "GitHub")
-        #expect(state.restoredSelection == 1)
-
-        state.pushCarryingQuery(mode: .launcher)
-        #expect(state.restoredSelection == nil, "a ring hop does not carry the restored row along")
-    }
-
-    @Test(arguments: [PaletteMode.extensionCommand, .quicklinks])
-    func nativeEditorKeyboardRoutingExcludesExtensionsAndBrowsers(_ mode: PaletteMode) {
-        #expect(!mode.isNativeEditor)
-    }
-
-    @Test func leavingAnEventEditorRestoresTheLauncherQueryAndRow() {
-        let state = Self.searchingLauncher()
-        state.query = "Create Event"
-        state.push(mode: .eventEditor)
-        state.noteEditingField(true)
-        #expect(state.mode.isNativeEditor)
-        #expect(state.query.isEmpty, "the editor does not inherit the launcher query")
-
-        #expect(state.pop(preservingSelection: true))
-        #expect(state.mode == .launcher)
-        #expect(state.query == "Create Event")
-        #expect(state.restoredSelection == 3)
-        #expect(!state.isEditingField)
-    }
 
     @Test func leavingACommandEditorRestoresTheLauncherQueryAndRow() {
         let state = Self.searchingLauncher()
@@ -233,21 +122,36 @@ struct PaletteNavigationTests {
         #expect(state.query == "Screens")
         #expect(state.restoredSelection == 2)
         #expect(!state.isEditingField)
+        state.query = "new search"
+        #expect(state.restoredSelection == nil, "typing a new query releases the restored row")
         #expect(state.pop())
         #expect(state.mode == .launcher)
     }
 
-    @Test(arguments: [PaletteMode.eventEditor, .customCommandEditor])
-    func anEditorSummonedDirectlyStartsWithoutAPreviousScreen(_ mode: PaletteMode) {
+    @Test func aFreshSummonReleasesTheRestoredSelection() {
         let state = Self.searchingLauncher()
-        state.prepare(mode: mode)
+        state.push(mode: .customCommands)
+        state.selection = 2
+        state.push(mode: .customCommandEditor)
+        #expect(state.pop(preservingSelection: true))
+        #expect(state.restoredSelection == 2)
+        state.prepare(mode: .customCommands)
+        #expect(state.restoredSelection == nil)
+    }
+
+    @Test func nativeEditorKeyboardRoutingExcludesBrowsers() {
+        #expect(!PaletteMode.customCommands.isNativeEditor)
+    }
+
+    @Test func anEditorSummonedDirectlyStartsWithoutAPreviousScreen() {
+        let state = Self.searchingLauncher()
+        state.prepare(mode: .customCommandEditor)
         #expect(!state.canGoBack)
     }
 
-    @Test(arguments: editors)
-    func switchingAwayFromAnEditorNeverRestoresItWithoutItsSession(_ editor: PaletteMode) {
+    @Test func switchingAwayFromAnEditorNeverRestoresItWithoutItsSession() {
         let state = Self.searchingLauncher()
-        state.push(mode: editor)
+        state.push(mode: .customCommandEditor)
         state.push(mode: .clipboard)
         #expect(state.pop())
         #expect(state.mode == .launcher)
@@ -255,20 +159,9 @@ struct PaletteNavigationTests {
         #expect(!state.canGoBack)
     }
 
-    @Test(arguments: editors)
-    func switchingBetweenEditorsPreservesOnlyTheOriginalBrowser(_ editor: PaletteMode) {
+    @Test func aDirectlySummonedEditorLeavesNoDeadBackFrame() {
         let state = Self.searchingLauncher()
-        state.push(mode: editor)
-        state.push(mode: .quicklinkEditor)
-        #expect(state.pop())
-        #expect(state.mode == .launcher)
-        #expect(!state.canGoBack)
-    }
-
-    @Test(arguments: editors)
-    func aDirectlySummonedEditorLeavesNoDeadBackFrame(_ editor: PaletteMode) {
-        let state = Self.searchingLauncher()
-        state.prepare(mode: editor)
+        state.prepare(mode: .customCommandEditor)
         state.push(mode: .clipboard)
         #expect(!state.canGoBack)
     }

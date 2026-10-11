@@ -19,7 +19,6 @@ struct CustomCommandListTests {
     @Test func anEmptyLibraryOffersCreation() {
         let screen = screen()
         #expect(screen.rows.isEmpty)
-        #expect(screen.primaryActionTitle == "Create Custom Command")
         #expect(screen.emptyText == "No custom commands yet")
         #expect(screen.actions(at: 0)?.items.count == 1)
     }

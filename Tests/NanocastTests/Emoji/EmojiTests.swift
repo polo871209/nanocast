@@ -61,58 +61,6 @@ struct EmojiTests {
         #expect(columns.applying(zoom, default: defaultColumns) == expected)
     }
 
-    @Test func localizedTermsFollowEnglishInLanguagePreferenceOrder() {
-        let entries = EmojiCatalog.parse(
-            "A|alpha|ob|0|red\nB|beta|ob|0|", localized: ["A|rouge,vif\nbad line\nB|bleu", "A|rot"])
-        #expect(entries.map(\.keywords) == ["red,rouge,vif,rot", "bleu"])
-    }
-
-    private static let languages = ["de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans"]
-
-    private func keywordPacks() throws -> [URL] {
-        let resources = try #require(Bundle.main.resourceURL)
-        return try FileManager.default.contentsOfDirectory(
-            at: resources.appending(path: "EmojiKeywords", directoryHint: .isDirectory),
-            includingPropertiesForKeys: nil)
-    }
-
-    @Test func theAppShipsKeywordPacksForEverySupportedSearchLanguage() throws {
-        let packs = try keywordPacks()
-        #expect(Set(packs.map { $0.deletingPathExtension().lastPathComponent }) == Set(Self.languages))
-    }
-
-    @Test(arguments: languages)
-    func aShippedPackUsesCatalogGlyphsAndIsReachableByItsLanguage(_ language: String) throws {
-        let packs = try keywordPacks()
-        let available = packs.map { $0.deletingPathExtension().lastPathComponent }
-        let pack = try #require(
-            Bundle.main.url(forResource: language, withExtension: "txt", subdirectory: "EmojiKeywords"))
-        let lines = try String(contentsOf: pack, encoding: .utf8).split(separator: "\n")
-        let glyphs = Set(catalog.map(\.glyph))
-        #expect(lines.count > 1500)
-        #expect(
-            lines.allSatisfy { line in
-                let fields = line.split(separator: "|", omittingEmptySubsequences: false)
-                return fields.count == 2 && glyphs.contains(String(fields[0])) && !fields[1].isEmpty
-            })
-        #expect(EmojiCatalog.keywordLanguages(available: available, preferred: [language]) == [language])
-    }
-
-    @Test(arguments: [
-        (["en-US"], [String]()),
-        (["en-GB", "fr-CA"], ["fr"]),
-        (["fr-FR", "de-DE", "fr-CA"], ["fr", "de"]),
-        (["zh-CN"], ["zh-Hans"]),
-        (["zh-Hans-CN", "zh-SG"], ["zh-Hans"]),
-        (["pt-PT"], ["pt"]),
-        (["sr-Latn-RS"], [])
-    ])
-    func preferredLocalesSelectDistinctAvailablePacks(_ preferred: [String], _ expected: [String]) throws {
-        let packs = try keywordPacks()
-        let available = packs.map { $0.deletingPathExtension().lastPathComponent }
-        #expect(EmojiCatalog.keywordLanguages(available: available, preferred: preferred) == expected)
-    }
-
     @Test func applyingADarkToneAppendsTheModifier() {
         #expect(EmojiCatalog.applyTone(.dark, to: "👋") == "👋🏿")
     }

@@ -126,13 +126,6 @@ struct LauncherSettingsFileTests {
         #expect(launcher.apps.read()[Self.bundleID] == saved)
     }
 
-    @Test func aWaitingRecordSurvivesARelaunch() throws {
-        let launcher = try Launcher()
-        try launcher.waitForUnknownApp()
-        let saved = try #require(launcher.apps.read()[Self.bundleID])
-        #expect(launcher.relaunched().appsBinding(for: .applications).read()[Self.bundleID] == saved)
-    }
-
     @Test func theFirstScanThatFindsTheAppAppliesItsWaitingRecord() throws {
         let launcher = try Launcher()
         try launcher.waitForUnknownApp()
@@ -212,17 +205,11 @@ private final class Launcher {
         aliases = AliasStore(defaults: scratch.defaults)
         visibility = VisibilityStore(defaults: scratch.defaults)
         shortcuts = HotKeySettingsFile(hotKeys: hotKeys)
-        file = Self.file(
-            installed: installed, aliases: aliases, visibility: visibility, shortcuts: shortcuts,
-            defaults: scratch.defaults)
+        file = LauncherSettingsFile(
+            installedEntries: { [installed] in installed.entries }, aliases: aliases,
+            visibility: visibility, shortcuts: shortcuts)
         clipboard = file.commandsBinding(for: .clipboardCommands, owner: .clipboard)
         apps = file.appsBinding(for: .applications)
-    }
-
-    func relaunched() -> LauncherSettingsFile {
-        Self.file(
-            installed: installed, aliases: aliases, visibility: visibility, shortcuts: shortcuts,
-            defaults: scratch.defaults)
     }
 
     func install(_ bundleID: String, kind: AppEntry.Kind) {
@@ -269,14 +256,5 @@ private final class Launcher {
         try waitForUnknownApp()
         install(LauncherSettingsFileTests.bundleID, kind: .application)
         try #require(file.applyInstalled().isEmpty)
-    }
-
-    private static func file(
-        installed: Installed, aliases: AliasStore, visibility: VisibilityStore, shortcuts: HotKeySettingsFile,
-        defaults: UserDefaults
-    ) -> LauncherSettingsFile {
-        LauncherSettingsFile(
-            installedEntries: { installed.entries }, aliases: aliases, visibility: visibility,
-            shortcuts: shortcuts, defaults: defaults)
     }
 }

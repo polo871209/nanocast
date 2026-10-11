@@ -44,9 +44,9 @@ final class ClipboardEditRunner {
             palette.followToken = UUID()
         } catch .tooLong {
             let limit = ClipboardStore.maxTextLength.formatted()
-            showMessage(String(localized: "Too long to save. Keep it under \(limit) characters."), .danger)
+            showMessage("Too long to save. Keep it under \(limit) characters.", .danger)
         } catch {
-            showMessage(String(localized: "Couldn’t save the clipboard entry"), .danger)
+            showMessage("Couldn’t save the clipboard entry", .danger)
         }
     }
 }

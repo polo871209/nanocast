@@ -97,8 +97,7 @@ extension ClipboardTests {
         #expect(ColorFormat.primary(for: color) == .hexWithAlpha)
     }
 
-    nonisolated private static let sampledColors: [ColorValue] = stride(from: 0, through: 255, by: 17).flatMap
-    { red in
+    nonisolated private static let sampledColors: [ColorValue] = stride(from: 0, through: 255, by: 17).flatMap { red in
         stride(from: 0, through: 255, by: 29).flatMap { green in
             stride(from: 0, through: 255, by: 43).flatMap { blue in
                 [255, 128].map { alpha in

@@ -1,9 +1,7 @@
 import Foundation
 
-/// Settings' lifecycle, independent of the palette: neither surface opens or closes the other.
 @MainActor
 final class SettingsCoordinator {
-    /// The window lives in Settings' own process, so its memory leaves when it closes.
     private enum Surface {
         case window(SettingsWindowController)
         case process(SettingsProcessController)
@@ -26,7 +24,6 @@ final class SettingsCoordinator {
         }
     }
 
-    /// A nil `tab` only reveals the window, so re-opening a minimised one keeps the pane it was on.
     func showSettings(
         tab: SettingsTab? = nil, revealing target: SettingsTarget? = nil, handoff: SettingsHandoff? = nil
     ) {
@@ -55,7 +52,6 @@ final class SettingsCoordinator {
         }
     }
 
-    /// ⌘Q in Settings' own process; closing the window is what ends it.
     func closeSettings() {
         guard case .window(let window) = surface else { return }
         window.close()
