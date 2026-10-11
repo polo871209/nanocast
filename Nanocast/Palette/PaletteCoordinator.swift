@@ -1,6 +1,5 @@
 import AppKit
 
-/// Owns summoning the palette and nothing else; where and how big stays with the controller.
 @MainActor
 final class PaletteCoordinator {
     private let palette: PaletteState
@@ -10,9 +9,7 @@ final class PaletteCoordinator {
     private let menuSearch: MenuSearchSession
     private let windowSwitch: WindowSwitchSession
     private let windowController: PaletteWindowController
-    /// Features whose launcher rows are read from outside Nanocast re-read them on each open.
     var onLauncherShown: (() -> Void)?
-    /// Screens that snapshot other apps re-read them on every open, a restored one included.
     var onScreenOpening: ((PaletteMode) -> Void)?
 
     init(
@@ -33,33 +30,29 @@ final class PaletteCoordinator {
         self.windowController = windowController
     }
 
-    // MARK: - Palette control
-
     var isVisible: Bool { windowController.isVisible }
 
     var panelFrame: CGRect? { windowController.visibleFrame }
 
-    /// The palette's own view, for AppKit UI anchored to it — a sharing picker, say.
     var anchorView: NSView? { windowController.anchorView }
 
-    /// The app an action acts on: the one displaced, else what a hotkey found frontmost.
     var targetApp: NSRunningApplication? {
-        windowController.isVisible ? windowController.previousApp : FrontmostApp.current
+        windowController.isVisible
+            ? windowController.previousApp : NSWorkspace.shared.frontmostApplication
     }
 
     var pasteTarget: InjectionTarget? {
         if isVisible { return windowController.previousTarget }
         if NSApp.keyWindow != nil { return InjectionTarget.current() }
-        return FrontmostApp.current.map(InjectionTarget.external)
+        return NSWorkspace.shared.frontmostApplication.map(InjectionTarget.external)
     }
 
-    func dismissForPaste(to destination: InjectionTarget? = nil) -> InjectionTarget? {
-        let target = destination ?? pasteTarget
+    func dismissForPaste() -> InjectionTarget? {
+        let target = pasteTarget
         if isVisible { hidePalette(restoreFocus: target?.ownEditor != nil) }
         return target
     }
 
-    /// The own window the palette covered, for anything acting on it after the palette hides.
     var previousOwnWindow: NSWindow? { windowController.previousOwnWindow }
 
     func isShowing(_ mode: PaletteMode) -> Bool {
@@ -74,16 +67,14 @@ final class PaletteCoordinator {
         }
     }
 
-    /// A carried query always opens: it is new input, not the second press that would close.
-    func togglePalette(mode: PaletteMode, seeding query: String? = nil) {
-        if isShowing(mode), query == nil {
+    func togglePalette(mode: PaletteMode) {
+        if isShowing(mode) {
             hidePalette()
         } else {
-            showPalette(mode: mode, seeding: query)
+            showPalette(mode: mode)
         }
     }
 
-    /// The screen under becomes the back step; the launcher is the root and never has one.
     func navigate(to mode: PaletteMode) {
         if windowController.isVisible, palette.mode != mode, mode != .launcher {
             palette.push(mode: mode)
@@ -98,40 +89,29 @@ final class PaletteCoordinator {
     ) {
         let preserved = windowController.consumePreservedState()
         let restoring = preserved && (restoreAnyMode || palette.mode == mode)
-        // Resetting a screen the pop to root already reset would only re-render the whole palette.
-        let alreadyFresh = palette.isPoppedToRoot && palette.mode == mode
-        // A carried query always opens the screen fresh: restoring the previous one would drop it.
+        let alreadyFresh = windowController.isPoppedToRoot && palette.mode == mode
         if query != nil || !(restoring || alreadyFresh) {
             navigate(to: mode)
         }
         if let query { palette.query = query }
         // A restored empty field has nothing to keep open, so compact mode summons the bar again.
         if !windowController.isVisible, queryIsBlank { palette.forceExpanded = false }
-        // Before the show: `targetApp` must still name the app in front, and no row may pop in.
         onScreenOpening?(palette.mode)
         windowController.show()
         if palette.mode == .fileSearch { fileSearch.search(palette.query) }
         if palette.mode == .menuSearch { menuSearch.filter(palette.query) }
         if palette.mode == .switchWindows { windowSwitch.filter(palette.query) }
-        // Re-scan on open so an app uninstalled since the last scan drops out of the launcher.
         if palette.mode == .launcher {
             Task { await appIndex.refresh() }
             onLauncherShown?()
         }
     }
 
-    /// Root search onto `entry` alone, for a command whose shortcut lacks values.
-    func showArguments(of entry: AppEntry, values: [String: String], launchContext: String? = nil) {
+    func showArguments(of entry: AppEntry, values: [String: String]) {
         showPalette(mode: .launcher, seeding: entry.name)
-        // After the show: `prepare` runs inside it and would clear everything set beforehand.
         palette.argumentEntryID = entry.id
-        if entry.kind == .extensionCommand {
-            palette.extensionArgumentDraft = .init(
-                entryID: entry.id, values: values, launchContext: launchContext)
-        } else {
-            for (field, value) in values {
-                palette.commandArguments[PaletteState.argumentKey(entry.id, field)] = value
-            }
+        for (field, value) in values {
+            palette.commandArguments[PaletteState.ArgumentKey(entryID: entry.id, name: field)] = value
         }
         palette.pendingArgumentEntryID = entry.id
     }
@@ -142,7 +122,6 @@ final class PaletteCoordinator {
         windowController.hide(restoreFocus: restoreFocus)
     }
 
-    /// A row dragged out and landed is a finished errand, so the palette leaves as after a paste.
     func dragLanded() {
         hidePalette(restoreFocus: false)
     }
@@ -169,8 +148,6 @@ final class PaletteCoordinator {
     func syncPaletteSize() {
         windowController.applyCollapsed(paletteIsCollapsed)
     }
-
-    // MARK: - Dragging
 
     func beginPaletteDrag() {
         windowController.beginDrag()

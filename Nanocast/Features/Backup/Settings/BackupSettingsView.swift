@@ -31,7 +31,6 @@ struct BackupSettingsView: View {
         runningApps.runningBundleIDs.contains(where: BackupActions.isRaycastBundleID)
     }
 
-    /// Turning it on may ask first, so the switch follows the setting rather than the click.
     private var settingsFileSync: Binding<Bool> {
         Binding(
             get: { core.settings.settingsFileEnabled },
@@ -46,11 +45,11 @@ struct BackupSettingsView: View {
 
     private var raycastFileSubtitle: String {
         guard let name = raycastFile?.lastPathComponent else {
-            return String(localized: "A .rayconfig file from Raycast 2.0 or later.")
+            return "A .rayconfig file from Raycast 2.0 or later."
         }
         return isRaycastExport
-            ? String(localized: "\(name) — Raycast export")
-            : String(localized: "\(name) — not a Raycast export")
+            ? "\(name) — Raycast export"
+            : "\(name) — not a Raycast export"
     }
 
     var body: some View {
@@ -80,16 +79,6 @@ struct BackupSettingsView: View {
                 if let exportStatus { statusRow(exportStatus) }
             } header: {
                 SettingsSectionHeader(.backupExport)
-            }
-
-            Section {
-                ForEach(BackupExclusion.allCases, id: \.self) { exclusion in
-                    SettingsInfoRow(
-                        title: exclusion.title, symbol: exclusion.symbol, tint: exclusion.tint,
-                        detail: exclusion.detail)
-                }
-            } header: {
-                SettingsSectionHeader(.backupNotIncluded)
             }
 
             Section {
@@ -128,7 +117,7 @@ struct BackupSettingsView: View {
                 }
                 LabeledContent {
                     RevealableSecureField(
-                        title: String(localized: "Passphrase"), text: $passphrase,
+                        title: "Passphrase", text: $passphrase,
                         prompt: Text("Export password")
                     )
                     .labelsHidden()
@@ -218,10 +207,10 @@ struct BackupSettingsView: View {
 
     private var backupFileSubtitle: String {
         guard let name = backupFile?.lastPathComponent else {
-            return String(localized: "A .nanocast file exported from Nanocast.")
+            return "A .nanocast file exported from Nanocast."
         }
         if preparingBackup != nil { return name }
-        return preview == nil ? String(localized: "\(name) — couldn't be read") : name
+        return preview == nil ? "\(name) — couldn't be read" : name
     }
 
     private func available(in manifest: BackupManifest) -> [BackupCategory: Int] {

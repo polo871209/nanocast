@@ -1,64 +1,32 @@
 # Settings file
 
-An opt-in mirror of Nanocast's preferences, the launcher's items and all of window management in
-`~/.config/nanocast/settings.json`, switched on in **Settings → Backup → Settings File**. `UserDefaults`
-stays the store; the file follows it, and an edit made to the file applies at once. The machinery lives
-in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), the launcher's part in
-`Features/Launcher/`, and window management's in `Features/WindowManagement/`.
+A mirror of Nanocast's preferences, the launcher's items and all of window management in `~/.config/nanocast/settings.json`, on by default and switched off in **Settings → Backup → Settings File**. `UserDefaults` stays the store; the file follows it, and an edit made to the file applies at once. The machinery lives in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), the launcher's part in `Features/Launcher/`, and window management's in `Features/WindowManagement/`.
 
 ## Invariants
 
-- **`UserDefaults` owns the settings.** The mirror reads and writes the same properties
-  as the app. Turning the mirror off or deleting it keeps all current preferences intact.
-- **Off by default, and only the pane turns it on.** `settingsFileEnabled` has no key in the file and is
-  excluded from backups: a file or an import must never switch on something that reads a file.
-- **A capability grant never has a key.** Snippets, Calendar access, Auto Join, Camera Preview,
-  Quick Actions, extensions, MCP and clipboard text recognition can only be enabled in the app.
-  `SettingsFileTests` checks those paths stay absent.
+- **`UserDefaults` is the store; the file is a mirror.** Every value keeps its `AppSettingsKey` and its
+  `didSet`, and the file reads and writes through the same properties. Turning the file on or off,
+  deleting it, or updating the app never loses a setting, so there is nothing to migrate.
+- **On by default, and only the pane turns it off.** A copy with no stored `settingsFileEnabled` imports an existing file at launch, so a new Mac with a synced `~/.config` picks up its settings. The flag has no key in the file and is excluded from backups: a file or an import never switches it.
+- **A capability grant never has a key.** Clipboard text recognition is switched on only in the app,
+  which asks first. `SettingsFileTests` checks that its path stays absent.
 - **`SettingsFileSchema`'s switch is exhaustive.** A new `SettingsFileKey` case fails to build until it
   is bound to a property.
 - **A bad edit never costs a setting.** A key the file leaves out keeps its value; a value Nanocast
   can't use keeps the current one and is reported; an unknown key is reported and ignored; invalid JSON
   applies nothing. An invalid record in a list is skipped and reported, and the rest still apply. A
   record's field left out or of the wrong type keeps its value, and `null` clears it.
-- **Ordinary imports preserve hand formatting.** The temporary exception is
-  [legacy extension removal](../migrations.md#legacy-extension-removal), which rewrites an
-  imported file containing either retired extension switch. A disabled mirror stays untouched.
-- **Content and machine state never enter it.** Notes, snippets, custom commands, quicklinks, MCP
-  servers and AI connections stay where they are (the file can say which folder notes and snippets
-  live in, never what is in them), as do the palette's position, the shortcuts and aliases of
-  content and Apple Shortcuts, and what a room learns by being entered.
+- **Applying the file never writes it.** Only a change made in the app rewrites the file, so hand
+  formatting stays until then.
+- **Content and machine state never enter it.** Notes and custom commands stay where they are — the
+  file can say which folder notes live in, never what is in them — as do the palette's position, the
+  shortcuts and aliases of content, and what a room learns by being entered.
 
 ## Layout
 
-`appearance.widgets` holds the [launcher widget row](widgets.md). The example places Agenda
-between Weather and World Clocks. A valid object includes all four fields. Cards have unique
-identifiers and widths in twelfths. Use an empty array to clear the row or set `hidden` to keep
-the placement. One to twelve distinct time zone identifiers are required. Choose the weather
-city locally in Settings.
-
-```json
-{
-  "cards": [
-    { "id": "weather", "span": 3 },
-    { "id": "agenda", "span": 6 },
-    { "id": "worldClocks", "span": 3 }
-  ],
-  "hidden": false,
-  "hideTitles": false,
-  "zones": ["Europe/London", "Asia/Tokyo", "America/New_York"]
-}
-```
-
-The other identifiers are `flightTracker`, `notes`, `aiUsage`, `chatSessions`, `nowPlaying`, `network`, `memory` and
-`cpu`. Invalid or incomplete arrangements leave the existing layout intact.
-
-`appearance.widgetFlight` holds a flight number such as `"BA282"`. Use `null` to clear it.
-The number stays out of backups and iCloud Sync. Only a visible Flight Tracker requests data.
-
 `appearance.compactBarCommands` is an ordered array of zero to four unique command identifiers.
-For example, `["command:clipboard-history", "command:search-emoji", "command:ai-chat"]` shows
-Clipboard History, Emoji & Symbols and Quick AI in that order. Only the eight commands offered by
+For example, `["command:clipboard-history", "command:search-emoji", "command:show-notes"]` shows
+Clipboard History, Emoji & Symbols and Show Notes in that order. Only the eight commands offered by
 Compact Shortcuts are accepted; unknown, duplicate, unsupported or excess entries reject the whole
 value. `[]` removes every shortcut, and omitting the key leaves the current selection unchanged.
 
@@ -107,15 +75,8 @@ its questions in Settings' own process and hands the answer to the main app, whi
 - **Turning it off** stops both directions and leaves the file on disk.
 
 `SettingsFileTests` exercises both directions with the real file monitor in a scratch directory.
-
-The bindings are built once, as `AppCore.settingsBindings`, and shared with [iCloud
-Sync](icloud-sync.md), which syncs one key at a time through the same `read` and `write`. An app or
-pane record waiting for its app to be installed is kept in `launcherWaitingRecords`, so a relaunch
-never drops another Mac's apps from the next render.
-
 A side effect of a setting runs from an `AppCore` `track` sink, never from a pane's `.onChange`: the file
-can change a setting while no pane is open. Clipboard retention and AI retention are the two that
-moved for this.
+can change a setting while no pane is open. Clipboard retention moved for this.
 
 ## The format
 
@@ -126,13 +87,11 @@ because the app rewrites the file.
 ```json
 {
   "general": {
-    "language": "en",
     "showInMenuBar": true,
     "automaticallyCheckForUpdates": true,
     "popToRootSeconds": 0,
     "escapeKeyBehavior": "navigateBackOrClose",
-    "autoSwitchInputSource": null,
-    "supportReminders": true
+    "autoSwitchInputSource": null
   },
   "clipboard": {
     "enabled": true,
@@ -146,24 +105,11 @@ because the app rewrites the file.
 An enum is its raw value, an unset optional is `null`, and a number with a unit names it in the key.
 Where a number has a special case, the case is a word:
 
-| Key                                     | Values                                                                      |
-| --------------------------------------- | --------------------------------------------------------------------------- |
-| `general.language`                      | `"en"`, `"de"`, `"es"`, `"fr"`, `"ja"`, `"ko"`, `"pt"`, `"ru"`, `"zh-Hans"` |
-| `clipboard.retentionDays`               | 1, 7, 30, 90, 180, 365, `"forever"`                                         |
-| `ai.retentionDays`                      | 7, 30, 90, `"forever"`                                                      |
-| `ai.newChatAfterMinutes`                | 2, 5, 10, 30, `"never"`                                                     |
-| `ai.toolRounds`                         | 10, 25, 50, 100, `"unlimited"`                                              |
-| `ai.opensTo`                            | `"recent"`, `"newConversation"`                                             |
-| `calendar.launcherLimit`                | 1, 3, 5, `"all"`                                                            |
-| `calendar.span`                         | `"today"`, `"todayAndTomorrow"`, `"nextSevenDays"`                          |
-| `calendar.menuBar`                      | `"disabled"`, `"meetingIcon"`, `"meetingTitle"`                             |
-| `calendar.menuBarUpcomingEvents`        | `"today"`, or 2, 5, 10, 30 minutes before                                   |
-| `calendar.hideCurrentEventAfterMinutes` | `"never"`, 0 (as it starts), 5, 10, 30                                      |
-| `windowManagement.gap`                  | 0 to 64                                                                     |
-| `snippets.folder`, `notes.folder`       | an absolute or `~/` path, or `null` for Application Support                 |
-
-On first launch, `general.language` is set to the primary system language if supported, otherwise
-`"en"`. That explicit choice is saved; later system-language changes do not change it.
+| Key                       | Values                                                      |
+| ------------------------- | ----------------------------------------------------------- |
+| `clipboard.retentionDays` | 1, 7, 30, 90, 180, 365, `"forever"`                         |
+| `windowManagement.gap`    | 0 to 64                                                     |
+| `notes.folder`            | an absolute or `~/` path, or `null` for Application Support |
 
 ## Shortcut chords
 
@@ -185,8 +131,8 @@ where it was. A chord another action still holds is reported, and the old bindin
 Each pane that lists items writes the ones with something set, as records keyed by ID:
 `applications.apps` and `systemSettings.panes` by bundle ID, `systemActions.actions` by action ID, and
 built-in commands under the pane that lists them (`clipboard.commands`, `emoji.commands`, and the rest
-in `commands.builtIn`) by their ID after `command:`. App Launcher and Dictation are
-`general.launcherShortcut` and `dictation.shortcut`.
+in `commands.builtIn` — by their ID after `command:`. App Launcher is
+`general.launcherShortcut`.
 
 ```json
 "clipboard-history": { "shortcut": "cmd+shift+v", "alias": "ch", "showInLauncher": true }

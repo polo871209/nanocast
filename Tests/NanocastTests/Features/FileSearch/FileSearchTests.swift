@@ -25,14 +25,11 @@ extension FileSearchSuite {
         }
 
         @Test(arguments: [("", false), ("ré", true)])
-        func theLauncherSearchesOnlyFavoritesForShortNonblankQueries(
-            _ query: String, _ searchesFavorites: Bool
-        ) {
+        func theLauncherSearchesOnlyFavoritesForShortNonblankQueries(_ query: String, _ searchesFavorites: Bool) {
             let favorites = [row("Documents/Résumé", directory: true), row("Documents/Résumé Final.pdf")]
             let indexed = [row("Downloads/Resume.txt")]
             let expected = searchesFavorites ? favorites : []
-            #expect(
-                FileSearchQuery.launcherResults(query, favorites: favorites, indexed: indexed) == expected)
+            #expect(FileSearchQuery.launcherResults(query, favorites: favorites, indexed: indexed) == expected)
         }
 
         @Test func theLauncherMergesIndexedRowsWithoutRepeatingFavoritePaths() {
@@ -40,16 +37,14 @@ extension FileSearchSuite {
             let file = row("Documents/Résumé Final.pdf")
             let downloaded = row("Downloads/Resume.txt")
             #expect(
-                FileSearchQuery.launcherResults(
-                    "resume", favorites: [folder, file], indexed: [file, downloaded])
+                FileSearchQuery.launcherResults("resume", favorites: [folder, file], indexed: [file, downloaded])
                     == [folder, file, downloaded])
         }
 
         @Test func everyTermMustMatchTheFavoriteFilenameAndTheSectionIsCapped() {
             let file = row("Documents/Résumé Final.pdf")
             let favorites = [row("Documents/Résumé", directory: true), file]
-            #expect(
-                FileSearchQuery.launcherResults("resume final", favorites: favorites, indexed: []) == [file])
+            #expect(FileSearchQuery.launcherResults("resume final", favorites: favorites, indexed: []) == [file])
             #expect(FileSearchQuery.launcherResults("documents", favorites: favorites, indexed: []).isEmpty)
 
             let notes = (0..<10).map { row("Note \($0).txt") }
@@ -62,8 +57,7 @@ extension FileSearchSuite {
             ("  annual\treport  ", ["annual", "report"]), ("Dev/nanocast/App", ["Dev", "nanocast", "App"]),
             ("~/.claude/skills", [".claude", "skills"]), ("~", [])
         ])
-        func queryTermsSplitAtWhitespaceAndSlashesAndSkipTheHomePrefix(_ query: String, _ expected: [String])
-        {
+        func queryTermsSplitAtWhitespaceAndSlashesAndSkipTheHomePrefix(_ query: String, _ expected: [String]) {
             #expect(FileSearchQuery.terms(in: query) == expected)
         }
 
@@ -78,9 +72,7 @@ extension FileSearchSuite {
             ("readme", "README.md", true), ("resume final", "Résumé Final.pdf", true),
             ("RÉSUMÉ", "resume.txt", true), ("report", "rep-ort.txt", false)
         ])
-        func everyFoldedTermMustBeAContiguousSubstring(
-            _ query: String, _ name: String, _ expected: Bool
-        ) throws {
+        func everyFoldedTermMustBeAContiguousSubstring(_ query: String, _ name: String, _ expected: Bool) throws {
             #expect((try score(query, name) != nil) == expected)
         }
 
@@ -136,8 +128,7 @@ extension FileSearchSuite {
 
         @Test(
             arguments: [
-                ("claude surge skill", ".claude", 0b001, 0b001),
-                ("claude surge skill", "skills", 0b100, 0b100),
+                ("claude surge skill", ".claude", 0b001, 0b001), ("claude surge skill", "skills", 0b100, 0b100),
                 ("laude skill", ".claude", 0b01, 0), ("map", "bitmap-map", nil, 0b1),
                 ("projects resume", "Résumé", 0b10, nil)
             ] as [(String, String, UInt8?, UInt8?)])
@@ -224,9 +215,7 @@ extension FileSearchSuite {
             ("blob", "/Users/test/Developer/Cache/blob", true), ("Movies", "/Users/test/Movies", true),
             ("Movies", "/Users/test/Documents/Movies", false)
         ])
-        func ignoreRulesFoldCaseAndMatchWholeNamesOrScopedPaths(
-            _ name: String, _ path: String, _ expected: Bool
-        ) {
+        func ignoreRulesFoldCaseAndMatchWholeNamesOrScopedPaths(_ name: String, _ path: String, _ expected: Bool) {
             let ignore = FileSearchIgnoreList(
                 patterns: ["*.tmp", "**/[Cc]ache/**", "Archive", "~/Movies", "  ", "with\0nul"],
                 homeDirectory: home)
@@ -248,8 +237,7 @@ extension FileSearchSuite {
             ("/Users/test/Library/Preferences", false), ("/Users/test/Developer/app/.claude/worktrees", true),
             ("/Users/test/conductor/workspaces", true)
         ])
-        func shippedPathRulesLeaveOrdinaryLibraryAndProjectFoldersSearchable(_ path: String, _ expected: Bool)
-        {
+        func shippedPathRulesLeaveOrdinaryLibraryAndProjectFoldersSearchable(_ path: String, _ expected: Bool) {
             let ignore = FileSearchIgnoreList(patterns: FileSearchIgnoreList.defaults, homeDirectory: home)
             #expect(ignore.excludes(name: URL(filePath: path).lastPathComponent, path: path) == expected)
         }
@@ -261,8 +249,7 @@ extension FileSearchSuite {
             #expect(edited.filter { $0 == "node_modules" }.count == 1)
             #expect(edited.last == "*.log")
             #expect(
-                FileSearchIgnoreList.patterns(added: [], removedDefaults: []) == FileSearchIgnoreList.defaults
-            )
+                FileSearchIgnoreList.patterns(added: [], removedDefaults: []) == FileSearchIgnoreList.defaults)
         }
 
         @Test(arguments: [
@@ -372,13 +359,11 @@ extension FileSearchSuite {
         }
 
         @Test(arguments: [
-            ("Documents/Annual Report.pdf", false), ("Documents/Résumé #1? 100%.txt", false),
-            ("Projects", true)
+            ("Documents/Annual Report.pdf", false), ("Documents/Résumé #1? 100%.txt", false), ("Projects", true)
         ])
         func favoriteKeysPreserveTheCompletePathAndDirectoryHint(_ path: String, _ directory: Bool) throws {
             let original = row(path, directory: directory)
-            let restored = try #require(
-                FileSearchResult(favoriteKey: original.favoriteKey, homeDirectory: home))
+            let restored = try #require(FileSearchResult(favoriteKey: original.favoriteKey, homeDirectory: home))
             #expect(restored.id == original.id)
             #expect(restored.isDirectory == original.isDirectory)
             #expect(restored.favoriteKey == original.favoriteKey)
@@ -413,8 +398,7 @@ extension FileSearchSuite {
             _ pathExtension: String, _ head: Data, _ whole: Bool, _ expected: FileSearchPreviewKind
         ) {
             #expect(
-                FileSearchPreviewKind(pathExtension: pathExtension, head: head, isWholeFile: whole)
-                    == expected)
+                FileSearchPreviewKind(pathExtension: pathExtension, head: head, isWholeFile: whole) == expected)
         }
 
         @Test(arguments: [
@@ -425,9 +409,7 @@ extension FileSearchSuite {
             #expect(FileSearchPreviewKind.isText(bytes, isWholeFile: whole) == expected)
         }
 
-        private func score(
-            _ query: String, _ name: String, holding: UInt8? = nil, prior: Int8 = 2
-        ) throws -> Int? {
+        private func score(_ query: String, _ name: String, holding: UInt8? = nil, prior: Int8 = 2) throws -> Int? {
             let prepared = try #require(FileSearchQuery.prepare(query))
             var name = name
             return name.withUTF8 { bytes in

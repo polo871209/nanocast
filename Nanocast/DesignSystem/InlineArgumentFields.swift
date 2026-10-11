@@ -1,58 +1,28 @@
 import SwiftUI
 
-/// One inline field. `id` keys its focus and value, so two fields may share a title.
 struct InlineArgument: Equatable {
     let id: String
     let title: String
-    /// Non-empty makes the field chosen from the palette's menu rather than typed.
     var options: [String] = []
-    /// Never marked as owed: leaving it empty is an answer.
     var isOptional = false
-    var isSecure = false
-    var prompt: String?
-    var help: String?
-
-    func optionsMenu(value: Binding<String>, allowsClear: Bool = false) -> PopoverMenuContent? {
-        guard !options.isEmpty else { return nil }
-        var items = options.map { option in
-            PopoverMenuItem(title: option, icon: .blank, isCurrent: value.wrappedValue == option) {
-                value.wrappedValue = option
-            }
-        }
-        if allowsClear {
-            items.insert(
-                PopoverMenuItem(
-                    title: String(localized: "None"),
-                    icon: .blank, isCurrent: value.wrappedValue.isEmpty
-                ) {
-                    value.wrappedValue = ""
-                }, at: 0)
-        }
-        return PopoverMenuContent(header: title, items: items)
-    }
 }
 
 struct InlineArgumentFields: View {
     @Environment(\.metrics) private var metrics
     let arguments: [InlineArgument]
-    /// The row's glyph, anchoring the strip to it; nil where that row is already listed.
     let symbol: String?
-    let tint: IconTint?
+    let tint: IconTint
     let value: (String) -> Binding<String>
     @FocusState.Binding var focused: String?
-    /// A field with options is chosen, not typed, so it hands the palette its menu instead.
     let openOptions: (String) -> Void
     let onSubmit: () -> Void
-    /// Fields the caret has left behind. Nothing is owed until one was visited and not answered.
     @State private var visited: Set<String> = []
 
     var body: some View {
         HStack(spacing: metrics.spacing.xs) {
-            if let symbol, let tint {
+            if let symbol {
                 IconTile(symbol: symbol, tint: tint, extent: IconCache.appIconBody)
                     .frame(width: Self.height(metrics), height: Self.height(metrics))
-            } else if let symbol {
-                ResultRowSymbol(name: symbol)
             }
             ForEach(arguments, id: \.id) { argument in
                 let isOwed = !argument.isOptional && visited.contains(argument.id)
@@ -66,13 +36,12 @@ struct InlineArgumentFields: View {
                     ArgumentChoiceField(
                         argument: argument, text: value(argument.id),
                         isFocused: focused == argument.id, isOwed: isOwed,
-                        onOpen: { openOptions(argument.id) }, onSubmit: onSubmit
+                        onOpen: { openOptions(argument.id) }
                     )
                     .focused($focused, equals: argument.id)
                 }
             }
         }
-        // Only a field the caret has been in and left may say it is still owed a value.
         .onChange(of: focused) { previous, _ in
             if let previous, arguments.contains(where: { $0.id == previous }) {
                 visited.insert(previous)
@@ -80,9 +49,8 @@ struct InlineArgumentFields: View {
         }
     }
 
-    static func height(_ metrics: InterfaceMetrics) -> CGFloat { metrics.size.resultRowIcon }
+    static func height(_ metrics: InterfaceMetrics) -> CGFloat { metrics.scaled(26) }
 
-    /// The header shrinks the search field to exactly the room left over.
     static func totalWidth(
         for arguments: [InlineArgument], hasIcon: Bool, metrics: InterfaceMetrics
     ) -> CGFloat {
@@ -97,12 +65,10 @@ struct InlineArgumentFields: View {
     }
 }
 
-/// Shared chrome, so a typed field and a chosen one read as the same control.
 private struct ArgumentFieldChrome: ViewModifier {
     @Environment(\.metrics) private var metrics
     let argument: InlineArgument
     let isFocused: Bool
-    /// Visited, left, and still empty — the only state that earns a warning edge.
     let isOwed: Bool
     @Binding var hovered: Bool
 
@@ -123,9 +89,8 @@ private struct ArgumentFieldChrome: ViewModifier {
     }
 
     private var help: String {
-        if isOwed { return String(localized: "\(argument.title) — required") }
-        return argument.help
-            ?? (argument.isOptional ? String(localized: "\(argument.title) — optional") : argument.title)
+        if isOwed { return "\(argument.title) — required" }
+        return argument.isOptional ? "\(argument.title) — optional" : argument.title
     }
 
     private var fill: Color {
@@ -134,7 +99,6 @@ private struct ArgumentFieldChrome: ViewModifier {
         return Theme.Colors.cardFill
     }
 
-    /// Focus reads as a brighter edge; only a field left behind unanswered turns red.
     private var stroke: Color {
         if isFocused { return Color.accentColor }
         if isOwed { return Theme.Colors.destructive.opacity(0.55) }
@@ -153,31 +117,23 @@ private struct ArgumentField: View {
     @State private var hovered = false
 
     var body: some View {
-        field
-            .accessibilityLabel(Text(verbatim: argument.title))
-            .textFieldStyle(.plain)
-            .font(metrics.typography.rowTrailing)
-            .tint(Theme.Colors.textPrimary)
-            .clipped()
-            .pointerStyle(.horizontalText)
-            .onSubmit(onSubmit)
-            .modifier(
-                ArgumentFieldChrome(
-                    argument: argument, isFocused: isFocused, isOwed: isOwed && text.isEmpty,
-                    hovered: $hovered))
-    }
-    @ViewBuilder
-    private var field: some View {
-        let prompt = Text(argument.prompt ?? argument.title).foregroundStyle(Theme.Colors.textTertiary)
-        if argument.isSecure {
-            SecureField(text: $text, prompt: prompt) { Text(argument.title) }
-        } else {
-            TextField(text: $text, prompt: prompt) { Text(argument.title) }
-        }
+        TextField(
+            "", text: $text,
+            prompt: Text(argument.title).foregroundStyle(Theme.Colors.textTertiary)
+        )
+        .textFieldStyle(.plain)
+        .font(metrics.typography.rowTrailing)
+        .tint(Theme.Colors.textPrimary)
+        .clipped()
+        .pointerStyle(.horizontalText)
+        .onSubmit(onSubmit)
+        .modifier(
+            ArgumentFieldChrome(
+                argument: argument, isFocused: isFocused, isOwed: isOwed && text.isEmpty,
+                hovered: $hovered))
     }
 }
 
-/// A field with options: the value is picked from the palette's own menu, never typed.
 private struct ArgumentChoiceField: View {
     @Environment(\.metrics) private var metrics
     let argument: InlineArgument
@@ -185,7 +141,6 @@ private struct ArgumentChoiceField: View {
     let isFocused: Bool
     let isOwed: Bool
     let onOpen: () -> Void
-    let onSubmit: () -> Void
     @State private var hovered = false
 
     var body: some View {
@@ -208,21 +163,16 @@ private struct ArgumentChoiceField: View {
         )
         .contentShape(Rectangle())
         .focusable()
-        // The chrome draws the focused edge, so AppKit's blue ring would be a second one.
         .focusEffectDisabled()
         .onTapGesture(perform: onOpen)
-        .onKeyPress(keys: [.return, .space, KeyEquivalent("\u{3}")], phases: .down) { press in
-            if press.key == .space || text.isEmpty {
-                onOpen()
-            } else {
-                onSubmit()
-            }
+        .onKeyPress(keys: [.return, KeyEquivalent("\u{3}")]) { _ in
+            onOpen()
             return .handled
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(argument.title))
-        .accessibilityValue(Text(text.isEmpty ? String(localized: "No value") : text))
-        .accessibilityHint(argument.help.map(Text.init(verbatim:)) ?? Text("Opens a list of choices"))
+        .accessibilityValue(Text(text.isEmpty ? "No value" : text))
+        .accessibilityHint(Text("Opens a list of choices"))
         .accessibilityAddTraits(.isButton)
     }
 }

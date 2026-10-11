@@ -56,10 +56,10 @@ ranking runs in memory over it, and activating a row re-resolves the live elemen
 | Piece                             | Holds                                                               |
 | --------------------------------- | ------------------------------------------------------------------- |
 | `Model/MenuTreeNode.swift`        | one node of the raw walk: title, flags, shortcut, children          |
-| `Model/MenuSearchItem.swift`      | a flattened, pressable leaf: its id, display path and search fields |
+| `Model/MenuSearchItem.swift`      | a flattened, pressable leaf: its id and display path                |
 | `Model/MenuSearchShortcut.swift`  | the AX modifier bits and the glyphs a row's keycaps draw            |
 | `Model/MenuSnapshotPolicy.swift`  | the flatten: the three caps, de-duplication, cancellation           |
-| `Model/MenuSearchQuery.swift`     | ranking over `SearchRelevance`/`FuzzyMatch`, capped at 200 rows     |
+| `Model/MenuSearchQuery.swift`     | `MenuSearchRanker`: ranking over `SearchRelevance`/`FuzzyMatch`, 200 rows |
 | `Model/MenuSearchTarget.swift`    | the five cases a summon can land on, and their empty states         |
 | `Service/AXMenuAccess.swift`      | every `AXUIElement` read: the walk, the path re-resolve, the press  |
 | `Service/MenuSearchSession.swift` | the observable state: walk lifecycle, snapshot, filtered rows       |
@@ -75,6 +75,10 @@ as menu-less; `excluded` is checked next, for the same reason.
 `MenuSearchSession` takes an injected `WalkOperation`, `(pid, showsAppleMenu)`. `MenuSearchTests`
 uses it to verify publication and supersession with fixture menus. The suite also checks that a
 cancelled snapshot walk returns a prefix of the full snapshot.
+
+`MenuSearchRanker` folds every title and display path once per snapshot, and a single word that
+extends the last one ranks only the last one's matches. A multiword query always scans the snapshot,
+because a new word can match rows the shorter query did not.
 
 Ranking scores the title and the `File > Export As` display path together, but the path rides as a
 `.owner` field rather than a name one: a hierarchy string is shared by every row beneath it, so

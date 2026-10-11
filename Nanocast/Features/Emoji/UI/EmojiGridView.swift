@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// One titled run of grid cells; `start` is the flat selection index of its first cell.
 struct EmojiGridSection: Identifiable {
     let title: String
     let entries: [EmojiEntry]
@@ -10,7 +9,6 @@ struct EmojiGridSection: Identifiable {
 }
 
 enum EmojiGrid {
-    /// Ranked results while searching, otherwise pinned, frequent and catalog sections in order.
     @MainActor
     static func sections(
         query: String, index: EmojiIndex, frequent: FrequentEmojiStore,
@@ -28,18 +26,18 @@ enum EmojiGrid {
         if trimmed.isEmpty {
             switch filter {
             case .all:
-                append(String(localized: "Pinned"), pinned.glyphs.compactMap(index.entry(for:)))
+                append("Pinned", pinned.glyphs.compactMap(index.entry(for:)))
                 append(
-                    String(localized: "Frequently Used"),
+                    "Frequently Used",
                     frequentlyUsed(frequent, in: index, columns: columns))
                 for section in index.categorySections {
                     append(section.category.title, section.entries)
                 }
             case .pinned:
-                append(String(localized: "Pinned"), pinned.glyphs.compactMap(index.entry(for:)))
+                append("Pinned", pinned.glyphs.compactMap(index.entry(for:)))
             case .frequentlyUsed:
                 append(
-                    String(localized: "Frequently Used"),
+                    "Frequently Used",
                     frequentlyUsed(frequent, in: index, columns: columns))
             case .category(let category):
                 if let section = index.categorySections.first(where: { $0.category == category }) {
@@ -61,12 +59,11 @@ enum EmojiGrid {
             case .category(let category):
                 filtered = results.filter { $0.category == category }
             }
-            append(String(localized: "Results"), filtered)
+            append("Results", filtered)
         }
         return sections
     }
 
-    /// Two rows of the latest emoji, counted over the catalog so a glyph it lacks takes no cell.
     @MainActor
     static func frequentlyUsed(
         _ frequent: FrequentEmojiStore, in index: EmojiIndex, columns: EmojiGridColumns
@@ -75,7 +72,6 @@ enum EmojiGrid {
     }
 }
 
-/// One grid row of cells; `start` is its first cell's flat selection index.
 private struct EmojiGridRow: Identifiable {
     let id: String
     let start: Int
@@ -103,17 +99,14 @@ struct EmojiGridView: View {
 
     @Environment(\.metrics) private var metrics
     let sections: [EmojiGridSection]
-    /// Flat selection index across all sections, as in the list modes.
     let selection: Int
     let tone: EmojiSkinTone
     let columns: EmojiGridColumns
-    /// The pending scroll request; mouse selection leaves it untouched.
     let scroll: ScrollIntent
     let onSelect: (Int) -> Void
     let onActivate: () -> Void
     let onActions: (Int) -> Void
 
-    /// Headers + rows in visible order; rows are the scroll targets. docs/features/emoji.md
     private var items: [EmojiGridItem] {
         var items: [EmojiGridItem] = []
         for section in sections {
@@ -139,7 +132,6 @@ struct EmojiGridView: View {
         return items
     }
 
-    /// The row holding the selection; IDs are section-namespaced, as frequents repeat.
     private var selectedRowID: String? {
         guard let section = sections.last(where: { selection >= $0.start }),
             selection - section.start < section.entries.count
@@ -147,7 +139,6 @@ struct EmojiGridView: View {
         return section.id + "-row-\((selection - section.start) / columns.rawValue)"
     }
 
-    /// First grid row; selecting into it restores the origin instead, so its header shows.
     private var firstRowID: String? { sections.first.map { $0.id + "-row-0" } }
 
     var body: some View {
@@ -181,7 +172,6 @@ struct EmojiGridView: View {
             }
             .edgeDissolve()
             .thinScrollbar()
-            // Snap to the origin on the first grid row so its header shows too.
             .scrollFollowsSelection(
                 scroll, row: selectedRowID, atOrigin: selectedRowID == firstRowID, proxy: proxy
             )
@@ -189,7 +179,6 @@ struct EmojiGridView: View {
     }
 }
 
-/// Count trails the title without changing the shared section header used by the other screens.
 private struct EmojiSectionHeader: View {
     @Environment(\.metrics) private var metrics
     let title: String
@@ -211,7 +200,6 @@ private struct EmojiSectionHeader: View {
     }
 }
 
-/// One grid row, owning all interaction for its cells. See docs/features/emoji.md#rendering.
 private struct EmojiGridRowView: View {
     @Environment(\.metrics) private var metrics
     let row: EmojiGridRow
@@ -222,11 +210,11 @@ private struct EmojiGridRowView: View {
     let onActivate: () -> Void
     let onActions: (Int) -> Void
 
+    @Environment(PaletteState.self) private var palette
     @State private var hoveredColumn: Int?
 
     private var spacing: CGFloat { metrics.spacing.md }
 
-    /// The palette has a fixed metric width, so cells can be square without a measuring render pass.
     private var cellSize: CGFloat {
         let count = CGFloat(columns.rawValue)
         let contentWidth = metrics.size.panelWidth - metrics.size.emojiGridInset * 2
@@ -244,20 +232,48 @@ private struct EmojiGridRowView: View {
                         size: cellSize
                     )
                 } else {
-                    // Empty trailing slots keep a partial last row aligned with the full rows.
                     Color.clear.frame(width: cellSize, height: cellSize)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .gridRowInteraction(
-            cells: row.entries.count, cellWidth: cellSize, spacing: spacing, hovered: $hoveredColumn,
-            onSelect: { onSelect(row.start + $0) }, onActivate: { _ in onActivate() },
-            onActions: { onActions(row.start + $0) })
+        .contentShape(Rectangle())
+        .gesture(
+            SpatialTapGesture().onEnded { value in
+                if let column = column(at: value.location) { onSelect(row.start + column) }
+            }
+        )
+        .simultaneousGesture(
+            SpatialTapGesture(count: 2).onEnded { value in
+                guard let column = column(at: value.location) else { return }
+                onSelect(row.start + column)
+                onActivate()
+            }
+        )
+        .onRightClick { point in
+            if let column = column(at: point) { onActions(row.start + column) }
+        }
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            switch phase {
+            case .active(let point):
+                hoveredColumn = palette.hoverHighlightArmed ? column(at: point) : nil
+            case .ended:
+                hoveredColumn = nil
+            }
+        }
+        .onChange(of: palette.hoverDisarmToken) { hoveredColumn = nil }
+    }
+
+    private func column(at point: CGPoint) -> Int? {
+        guard point.x >= 0 else { return nil }
+        let pitch = cellSize + spacing
+        let column = Int(point.x / pitch)
+        let positionInCell = point.x - CGFloat(column) * pitch
+        guard column < row.entries.count, positionInCell <= cellSize else { return nil }
+        return column
     }
 }
 
-/// Pure content: no gestures, overlays or hover tracking. See docs/features/emoji.md#rendering.
 private struct EmojiCell: View {
     @Environment(\.metrics) private var metrics
     let glyph: String
@@ -278,7 +294,6 @@ private struct EmojiCell: View {
         return ZStack {
             shape.fill(fill)
             if selected {
-                // A blurred duplicate keeps every colour in the glyph instead of inventing a tint.
                 selectedHalo
                     .opacity(0.25)
                     .clipShape(shape)
@@ -306,7 +321,6 @@ private struct EmojiCell: View {
         .animation(.easeOut(duration: Theme.Duration.hover), value: hovered)
     }
 
-    /// Oversized before blur so its multi-colour wash reaches every corner of the selected tile.
     private var selectedHalo: some View {
         Text(glyph)
             .font(.system(size: size))

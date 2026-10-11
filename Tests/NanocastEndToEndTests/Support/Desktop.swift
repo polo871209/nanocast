@@ -57,23 +57,13 @@ struct Desktop {
         try search().requireText("")
     }
 
-    func openHistory() async throws {
-        let url = try #require(URL(string: "nanocast-dev-e2e://command/calculator-history"))
-        try await reopen(url: url)
-    }
-
-    func reopen(url: URL? = nil) async throws {
+    func reopen() async throws {
         let instances = NSRunningApplication.runningApplications(withBundleIdentifier: EndToEnd.bundleID)
         try #require(instances.count == 1)
         let bundle = try #require(instances.first?.bundleURL)
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
-        if let url {
-            _ = try await NSWorkspace.shared.open(
-                [url], withApplicationAt: bundle, configuration: configuration)
-        } else {
-            _ = try await NSWorkspace.shared.openApplication(at: bundle, configuration: configuration)
-        }
+        _ = try await NSWorkspace.shared.openApplication(at: bundle, configuration: configuration)
     }
 }
 

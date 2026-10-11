@@ -9,8 +9,8 @@ extension NotesSuite {
     struct NotesTests {
         @Test func findsAnExistingFloatingNoteInItsChannel() throws {
             let files = try NoteFiles()
-            let stable = files.repository(in: "com.abueammar.nanocast")
-            let development = files.repository(in: "com.abueammar.tinycast.dev")
+            let stable = files.repository(in: "com.nanocast.app")
+            let development = files.repository(in: "com.nanocast.app.dev")
             let id = NoteID(rawValue: "Floating Note.md")
             try files.write("existing", id: id, in: stable)
 
@@ -24,7 +24,7 @@ extension NotesSuite {
 
         @Test func openingAnEmptyCollectionCreatesNoNote() throws {
             let files = try NoteFiles()
-            let repository = files.repository(in: "com.abueammar.nanocast.empty")
+            let repository = files.repository(in: "com.nanocast.app.empty")
 
             let (summaries, document) = try repository.load(preferredID: nil)
 
@@ -85,13 +85,6 @@ extension NotesSuite {
             #expect(try repository.load(id).source == source)
         }
 
-        @Test func createsANoteWithItsInitialSource() throws {
-            let files = try NoteFiles()
-            let repository = files.repository()
-            let id = try repository.create(source: "Call Sam ☎️\n").id
-            #expect(try repository.load(id).source == "Call Sam ☎️\n")
-        }
-
         @Test func searchesBodyTextAndRanksTitlesFirstWithinTheLimit() throws {
             let files = try NoteFiles()
             let repository = files.repository()
@@ -113,7 +106,7 @@ extension NotesSuite {
 
         @Test func deletionUsesTheInjectedTrash() throws {
             let files = try NoteFiles()
-            let repository = files.repository(in: "com.abueammar.nanocast")
+            let repository = files.repository(in: "com.nanocast.app")
             let id = try repository.create(title: "Plan").id
 
             try repository.trash(id: id)
@@ -146,15 +139,6 @@ extension NotesSuite {
 
         @Test func segmentsTextWithoutSpaces() async {
             #expect(await NoteWordCount.count(in: "我今天去商店买东西") > 1)
-        }
-
-        @Test func localizedUntitledNameKeepsItsSuffix() {
-            #expect(NoteTitle.displayName("Untitled 12") == String(localized: "Untitled") + " 12")
-        }
-
-        @Test(arguments: ["Untitled notes", "Plan"])
-        func displayKeepsUserTitles(title: String) {
-            #expect(NoteTitle.displayName(title) == title)
         }
 
         @Test(arguments: [
@@ -278,6 +262,14 @@ extension NotesSuite {
                 NoteWindowPlacement.fitting(window, toHeight: height, within: 180...860, in: screen)
                     == expected)
         }
+    }
+}
+
+extension NotesRepository {
+    func create(title: String = "Untitled", source: String) throws -> NoteDocument {
+        let document = try create(title: title)
+        try save(id: document.id, source: source)
+        return try load(document.id)
     }
 }
 

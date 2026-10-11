@@ -29,7 +29,7 @@ extension WindowManagementSuite {
             let layout = Self.layout(entries: [Self.entry()])
             #expect(layout.entryID.hasPrefix("window-layout:"))
             #expect(WindowLayout.id(fromEntryID: layout.entryID) == layout.id)
-            #expect(WindowLayout.id(fromEntryID: "quicklink:\(layout.id)") == nil, "another feature's id")
+            #expect(WindowLayout.id(fromEntryID: "\(Room.entryIDPrefix)\(layout.id)") == nil, "another feature's id")
             #expect(WindowLayout.id(fromEntryID: "window-layout:not-a-uuid") == nil)
         }
 
@@ -96,8 +96,7 @@ extension WindowManagementSuite {
         }
 
         @Test(arguments: screens.indices, WindowLayoutAnchor.allCases)
-        func aFractionResolvesTheSameWhereverTheDisplaySits(_ index: Int, _ anchor: WindowLayoutAnchor) throws
-        {
+        func aFractionResolvesTheSameWhereverTheDisplaySits(_ index: Int, _ anchor: WindowLayoutAnchor) throws {
             let screen = Self.screens[index]
             let frame = try #require(
                 WindowLayoutGeometry.resolve(

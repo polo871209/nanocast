@@ -5,7 +5,6 @@ public struct FileSearchResult: Identifiable, Equatable, Sendable {
     public let url: URL
     public let name: String
     public let parentPath: String
-    /// The enclosing folder's own name, which is what tells two same-named folders apart.
     public let parentName: String
     public let isDirectory: Bool
 
@@ -20,7 +19,6 @@ public struct FileSearchResult: Identifiable, Equatable, Sendable {
         self.init(url: url, isDirectory: url.hasDirectoryPath, homeDirectory: homeDirectory)
     }
 
-    /// `url` is taken as given: index paths are already real, and standardizing one costs a stat.
     public init(url: URL, isDirectory: Bool, homeDirectory: URL) {
         let parent = url.deletingLastPathComponent()
         self.id = url.path

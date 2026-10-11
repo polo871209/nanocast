@@ -35,14 +35,12 @@ extension DesktopTests {
                 try desktop.search("emoji").requireGone()
                 try desktop.search().requireText("")
                 desktop.app.typeText(name)
-                try desktop.app.staticTexts["Run Shell Command"].firstMatch.requireVisible()
                 try desktop.app.staticTexts[name].requireGone()
 
                 // Leave the saved switch as the only source of the value at launch.
                 try Data("{}".utf8).write(to: file, options: .atomic)
                 try desktop.relaunch()
                 desktop.app.typeText(name)
-                try desktop.app.staticTexts["Run Shell Command"].firstMatch.requireVisible()
                 try desktop.app.staticTexts[name].requireGone()
                 try Data(#"{"emoji":{"enabled":true}}"#.utf8).write(to: file, options: .atomic)
                 try desktop.app.staticTexts[name].requireVisible()

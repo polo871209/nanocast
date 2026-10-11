@@ -1,7 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Owns the Hyper Key's lifecycle and policy. See docs/features/hotkeys.md#the-hyper-key.
 @MainActor
 @Observable
 final class HyperKeyManager: HealthCheckable {
@@ -30,6 +29,7 @@ final class HyperKeyManager: HealthCheckable {
     @ObservationIgnored private var observers: [NotificationToken] = []
     @ObservationIgnored private var darwinObservers: [DarwinNotificationToken] = []
     @ObservationIgnored private var runningAppsObservation: NSKeyValueObservation?
+    @ObservationIgnored private var settingsObservation: ObservationTracking.Token?
     @ObservationIgnored private var permissionRetry: Task<Void, Never>?
     @ObservationIgnored private var isTerminating = false
     @ObservationIgnored private var pauseReasons: Set<PauseReason> = []
@@ -108,27 +108,31 @@ final class HyperKeyManager: HealthCheckable {
             })
     }
 
-    // MARK: - Applying
-
-    /// Idempotent: every input funnels here, and it converges on what the settings ask for.
     private func apply() {
         guard !isTerminating else { return }
         let key = settings.hyperKey
         guard let route = key.route(secureInputCompatible: isSecureInputCompatible) else {
             return stop(.off)
         }
-        if let blocker = HyperKeyConflictScanner.runningBlocker() { return block(by: blocker) }
+        if runningAppsObservation == nil { observeBlockingApps() }
+        if let blocker = HyperKeyConflictScanner.runningBlocker() {
+            return block(by: blocker, polling: false)
+        }
         guard pauseReasons.isEmpty else { return stop(.paused) }
-        guard Permissions.isAccessibilityTrusted() else { return retryLater(.needsAccessibility) }
-        guard instanceLock.acquire() else { return block(by: otherInstanceName) }
+        guard Permissions.isAccessibilityTrusted() else {
+            return retryLater(.needsAccessibility, polling: false)
+        }
+        guard instanceLock.acquire() else { return block(by: otherInstanceName, polling: true) }
         setRoute(route)
-        guard tap.install() else { return retryLater(.needsAccessibility) }
+        guard tap.install() else { return retryLater(.needsAccessibility, polling: false) }
         if key == .capsLock, remapper.mapping == nil { tap.unlatchCapsLock() }
         // A modifier needs no remap, so cleanup still pending on some keyboard cannot block it.
         let update = remapper.apply(route.remap)
-        guard update != .failed || route.remap == nil else { return retryLater(.remapUnavailable) }
+        guard update != .failed || route.remap == nil else {
+            return retryLater(.remapUnavailable, polling: true)
+        }
         if update == .unconfirmed {
-            healthTicker?.subscribe(self)
+            healthTicker?.subscribe(self, polling: true)
         } else {
             healthTicker?.unsubscribe(self)
         }
@@ -137,23 +141,29 @@ final class HyperKeyManager: HealthCheckable {
         syncSecureInputHotKeys()
     }
 
-    private func block(by appName: String) {
+    private func block(by appName: String, polling: Bool) {
         if status != .blocked(appName: appName) {
-            onProblem?(String(localized: "Quit \(appName) to use the Hyper Key"))
+            onProblem?("Quit \(appName) to use the Hyper Key")
         }
-        retryLater(.blocked(appName: appName))
+        retryLater(.blocked(appName: appName), polling: polling)
     }
 
-    private func retryLater(_ status: Status) {
-        stop(status, retrying: true)
+    /// Nothing announces a lost remap or a quitting second instance, so only those poll.
+    private func retryLater(_ status: Status, polling: Bool) {
+        stop(status, retryPolling: polling)
     }
 
-    private func stop(_ status: Status, retrying: Bool = false) {
+    private func stop(_ status: Status, retryPolling: Bool? = nil) {
         setRoute(nil)
         tap.tearDown()
         remapper.apply(nil)
         instanceLock.release()
-        if retrying { healthTicker?.subscribe(self) } else { healthTicker?.unsubscribe(self) }
+        if let retryPolling {
+            healthTicker?.subscribe(self, polling: retryPolling)
+        } else {
+            healthTicker?.unsubscribe(self)
+        }
+        if status == .off { runningAppsObservation = nil }
         if self.status != status { self.status = status }
         syncSecureInputHotKeys()
     }
@@ -170,11 +180,10 @@ final class HyperKeyManager: HealthCheckable {
             ?? "Nanocast"
     }
 
-    /// That press latched Caps Lock on a keyboard that lost the remap, so undo it once repaired.
     private func repairRemap() {
         guard status == .active else { return }
         let result = remapper.repair()
-        guard result != .failed else { return retryLater(.remapUnavailable) }
+        guard result != .failed else { return retryLater(.remapUnavailable, polling: true) }
         if result == .changed, settings.hyperKey == .capsLock { tap.unlatchCapsLock() }
     }
 
@@ -207,8 +216,6 @@ final class HyperKeyManager: HealthCheckable {
         }
     }
 
-    // MARK: - Secure Input
-
     private func secureInputChanged() {
         // The tap saw neither end of anything typed inside, so a half-held chord is stale.
         tap.cancelHold()
@@ -225,30 +232,18 @@ final class HyperKeyManager: HealthCheckable {
         hotKeys.setSecureInputHint(
             swallowsCapsLock ? KeyShortcut(carbonKeyCode: kVK_F18, carbonModifiers: 0) : nil
         ) { [weak self] in
-            self?.onProblem?(String(localized: "The Hyper Key can't work while Secure Input is on"))
+            self?.onProblem?("The Hyper Key can't work while Secure Input is on")
         }
     }
-
-    // MARK: - Observation
 
     private func updateForwarding() {
         if status == .active { tap.updateForwarding() }
     }
 
-    /// Fires synchronously on main before the write lands, so the task re-arms, then applies.
     private func observeSettings() {
-        withObservationTracking {
-            _ = settings.hyperKey
-            _ = settings.hyperKeySecureInputCompatibility
-            _ = settings.hyperKeyIncludesShift
-            _ = settings.hyperKeyQuickPress
-        } onChange: { [weak self] in
-            Task { @MainActor in
-                guard let self, !self.isTerminating else { return }
-                self.observeSettings()
-                self.apply()
-            }
-        }
+        settingsObservation = observeChanges(
+            of: { [settings] in HyperKeyPreferences(settings) },
+            onChange: { [weak self] in self?.apply() })
     }
 
     private func observeSystem() {
@@ -280,7 +275,6 @@ final class HyperKeyManager: HealthCheckable {
                 self?.permissionsChanged()
             }
         ]
-        observeBlockingApps()
     }
 
     private func pause(_ reason: PauseReason) {
@@ -323,9 +317,24 @@ final class HyperKeyManager: HealthCheckable {
     private func name(
         of identity: HyperKeyConflictPolicy.KeyboardIdentity, among keyboards: [HIDEventSystem.Keyboard]
     ) -> String {
-        if identity.isDefault { return String(localized: "All keyboards") }
+        if identity.isDefault { return "All keyboards" }
         return keyboards.first {
             $0.vendorID == identity.vendorID && $0.productID == identity.productID
-        }?.name ?? String(localized: "Keyboard \(String(identity.vendorID))-\(String(identity.productID))")
+        }?.name ?? "Keyboard \(String(identity.vendorID))-\(String(identity.productID))"
+    }
+}
+
+private struct HyperKeyPreferences: Equatable, Sendable {
+    let key: HyperKeyPhysicalKey
+    let isSecureInputCompatible: Bool
+    let includesShift: Bool
+    let quickPress: HyperKeyQuickPress
+
+    @MainActor
+    init(_ settings: AppSettings) {
+        key = settings.hyperKey
+        isSecureInputCompatible = settings.hyperKeySecureInputCompatibility
+        includesShift = settings.hyperKeyIncludesShift
+        quickPress = settings.hyperKeyQuickPress
     }
 }

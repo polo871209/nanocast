@@ -63,60 +63,6 @@ extension EmojiSuite {
             #expect(columns.applying(zoom, default: defaultColumns) == expected)
         }
 
-        @Test func localizedTermsFollowEnglishInLanguagePreferenceOrder() {
-            let entries = EmojiCatalog.parse(
-                "A|alpha|ob|0|red\nB|beta|ob|0|", localized: ["A|rouge,vif\nbad line\nB|bleu", "A|rot"])
-            #expect(entries.map(\.keywords) == ["red,rouge,vif,rot", "bleu"])
-        }
-
-        private static let languages = ["de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans"]
-
-        private func keywordPacks() throws -> [URL] {
-            let resources = try #require(Bundle.nanocast.resourceURL)
-            return try FileManager.default.contentsOfDirectory(
-                at: resources.appending(path: "EmojiKeywords", directoryHint: .isDirectory),
-                includingPropertiesForKeys: nil)
-        }
-
-        @Test func theAppShipsKeywordPacksForEverySupportedSearchLanguage() throws {
-            let packs = try keywordPacks()
-            #expect(Set(packs.map { $0.deletingPathExtension().lastPathComponent }) == Set(Self.languages))
-        }
-
-        @Test(arguments: languages)
-        func aShippedPackUsesCatalogGlyphsAndIsReachableByItsLanguage(_ language: String) throws {
-            let packs = try keywordPacks()
-            let available = packs.map { $0.deletingPathExtension().lastPathComponent }
-            let pack = try #require(
-                Bundle.nanocast.url(
-                    forResource: language, withExtension: "txt", subdirectory: "EmojiKeywords"))
-            let lines = try String(contentsOf: pack, encoding: .utf8).split(separator: "\n")
-            let glyphs = Set(catalog.map(\.glyph))
-            #expect(lines.count > 1500)
-            #expect(
-                lines.allSatisfy { line in
-                    let fields = line.split(separator: "|", omittingEmptySubsequences: false)
-                    return fields.count == 2 && glyphs.contains(String(fields[0])) && !fields[1].isEmpty
-                })
-            #expect(EmojiCatalog.keywordLanguages(available: available, preferred: [language]) == [language])
-        }
-
-        @Test(arguments: [
-            (["en-US"], [String]()),
-            (["en-GB", "fr-CA"], ["fr"]),
-            (["fr-FR", "de-DE", "fr-CA"], ["fr", "de"]),
-            (["zh-CN"], ["zh-Hans"]),
-            (["zh-Hans-CN", "zh-SG"], ["zh-Hans"]),
-            (["pt-PT"], ["pt"]),
-            (["sr-Latn-RS"], [])
-        ])
-        func preferredLocalesSelectDistinctAvailablePacks(_ preferred: [String], _ expected: [String]) throws
-        {
-            let packs = try keywordPacks()
-            let available = packs.map { $0.deletingPathExtension().lastPathComponent }
-            #expect(EmojiCatalog.keywordLanguages(available: available, preferred: preferred) == expected)
-        }
-
         @Test func applyingADarkToneAppendsTheModifier() {
             #expect(EmojiCatalog.applyTone(.dark, to: "👋") == "👋🏿")
         }
@@ -140,37 +86,27 @@ extension EmojiSuite {
             (0, 8), (8, 16), (15, 23), (20, 25), (16, 24), (25, 27), (28, 28)
         ])
         func downPreservesTheColumnAcrossSectionsAndClampsToPartialRows(_ index: Int, _ expected: Int) {
-            #expect(PaletteGridGeometry(counts: [16, 10, 3], columns: 8).down(from: index) == expected)
+            #expect(EmojiGridGeometry(counts: [16, 10, 3], columns: 8).down(from: index) == expected)
         }
 
         @Test(arguments: [(8, 0), (26, 24), (28, 25), (3, 3), (18, 10), (23, 15)])
         func upPreservesTheColumnAcrossSectionsAndClampsToPartialRows(_ index: Int, _ expected: Int) {
-            #expect(PaletteGridGeometry(counts: [16, 10, 3], columns: 8).up(from: index) == expected)
+            #expect(EmojiGridGeometry(counts: [16, 10, 3], columns: 8).up(from: index) == expected)
         }
 
         @Test func singleRowCannotMoveVertically() {
-            let grid = PaletteGridGeometry(counts: [5], columns: 8)
+            let grid = EmojiGridGeometry(counts: [5], columns: 8)
             #expect(grid.up(from: 2) == 2)
             #expect(grid.down(from: 2) == 2)
         }
 
-        @Test(arguments: [([3, 0, 2], 0, 3), ([3, 0, 2], 2, 4), ([0, 3], 1, 1)])
-        func downStepsOverAnEmptySection(_ counts: [Int], _ index: Int, _ expected: Int) {
-            #expect(PaletteGridGeometry(counts: counts, columns: 3).down(from: index) == expected)
-        }
-
-        @Test(arguments: [([3, 0, 2], 3, 0), ([3, 0, 2], 4, 1), ([0, 3], 2, 2)])
-        func upStepsOverAnEmptySection(_ counts: [Int], _ index: Int, _ expected: Int) {
-            #expect(PaletteGridGeometry(counts: counts, columns: 3).up(from: index) == expected)
-        }
-
         @Test func anEmptyGridKeepsTheSelectionSafe() {
-            #expect(PaletteGridGeometry(counts: [], columns: 8).down(from: 0) == 0)
+            #expect(EmojiGridGeometry(counts: [], columns: 8).down(from: 0) == 0)
         }
 
         @Test(arguments: [([12, 8], 6, 2, 8), ([20], 10, 7, 17)])
         func downUsesTheConfiguredDensity(_ counts: [Int], _ columns: Int, _ index: Int, _ expected: Int) {
-            #expect(PaletteGridGeometry(counts: counts, columns: columns).down(from: index) == expected)
+            #expect(EmojiGridGeometry(counts: counts, columns: columns).down(from: index) == expected)
         }
 
         @Test(arguments: [(1, 3, 1), (2, 2, 1), (0, 0, 0)])

@@ -1,13 +1,13 @@
 import SwiftUI
 
-struct EmptyResults<Icon: View>: View {
+struct EmptyResults: View {
     let text: String
     var detail: String?
-    @ViewBuilder let icon: Icon
+    var systemImage = "magnifyingglass"
 
     var body: some View {
         VStack(spacing: 8) {
-            icon.font(.largeTitle)
+            Image(systemName: systemImage).font(.largeTitle)
                 .symbolRenderingMode(.hierarchical).foregroundStyle(.tertiary)
             Text(text).foregroundStyle(.secondary)
             if let detail {
@@ -19,11 +19,5 @@ struct EmptyResults<Icon: View>: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-extension EmptyResults where Icon == Image {
-    init(text: String, detail: String? = nil, systemImage: String = "magnifyingglass") {
-        self.init(text: text, detail: detail) { Image(systemName: systemImage) }
     }
 }

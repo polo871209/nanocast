@@ -77,11 +77,10 @@ extension PaletteSuite {
             #expect(press.action == press.expected)
         }
 
-        /// Provenance decides whether there is anywhere to go back to.
         @Test(arguments: [
             Press(
-                testDescription: "a screen opened from the root search returns to it",
-                canGoBack: true, expected: .goBack),
+                testDescription: "a screen opened from the root search returns to it", canGoBack: true,
+                expected: .goBack),
             Press(
                 testDescription: "the same screen summoned by its own hotkey is a root, so it hides",
                 expected: .hidePalette),

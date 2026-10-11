@@ -7,7 +7,7 @@ extension UninstallSuite {
     @Suite("Removal")
     struct UninstallTests {
         static let home = "/Users/tester"
-        static let ownBundleID = "com.abueammar.nanocast"
+        static let ownBundleID = "com.nanocast.app"
         static let ownBundleURL = URL(fileURLWithPath: "/Applications/Nanocast.app")
         static let recentDocuments =
             "Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments"
@@ -182,8 +182,7 @@ extension UninstallSuite {
                 ("Barista.prefPane", "PreferencePanes", .displayName),
                 ("Unrelated.qlgenerator", "QuickLook", nil)
             ] as [(String, String, UninstallEvidence?)])
-        func aPlugInStripsToItsProduct(_ name: String, _ root: String, _ expected: UninstallEvidence?) throws
-        {
+        func aPlugInStripsToItsProduct(_ name: String, _ root: String, _ expected: UninstallEvidence?) throws {
             #expect(try Self.evidence(name, in: root, for: .barista) == expected)
         }
 
@@ -197,8 +196,7 @@ extension UninstallSuite {
         ])
         func aBinLinkBelongsToTheAppOnlyByItsTarget(_ target: String, _ belongs: Bool) {
             #expect(
-                UninstallRules.isBundleSymlink(target: target, bundlePath: "/Applications/Zed.app") == belongs
-            )
+                UninstallRules.isBundleSymlink(target: target, bundlePath: "/Applications/Zed.app") == belongs)
         }
 
         @Test func everyBinDirectoryIsAbsoluteOrHomeRelative() {
@@ -219,24 +217,21 @@ extension UninstallSuite {
         @Test func onlyTheRootTableKeepsCodeOutOfReach() throws {
             #expect(UninstallRules.matchesDisplayName("Code", identity: try App.code.identity()))
             #expect(
-                !UninstallSearchRoot.all.contains {
-                    $0.path(home: Self.home) + "/Code" == Self.home + "/Code"
-                })
+                !UninstallSearchRoot.all.contains { $0.path(home: Self.home) + "/Code" == Self.home + "/Code" })
         }
 
         // MARK: - Identity refusal
 
         @Test func nanocastRefusesItsOwnUninstallByBundleID() {
             let target = Self.target(
-                "/Applications/Somewhere Else.app", bundleID: "com.abueammar.nanocast", name: "Nanocast")
+                "/Applications/Somewhere Else.app", bundleID: "com.nanocast.app", name: "Nanocast")
             #expect(Self.make(target) == nil)
         }
 
         @Test func theDevChannelRefusesItselfToo() {
             let devURL = URL(fileURLWithPath: "/Applications/Nanocast Dev.app")
             #expect(
-                Self.make(Self.devTarget, ownBundleID: "com.abueammar.tinycast.dev", ownBundleURL: devURL)
-                    == nil)
+                Self.make(Self.devTarget, ownBundleID: "com.nanocast.app.dev", ownBundleURL: devURL) == nil)
         }
 
         @Test func aStableBuildCanUninstallADevBuild() {
@@ -292,10 +287,7 @@ extension UninstallSuite {
             (PathFacts(path: "/usr/bin/thing", isSystemRestricted: true), .systemProtected),
             (PathFacts(path: "/Applications/Test App.app", isUserImmutable: true), .userLocked),
             (PathFacts(path: "/Library/Caches/com.foo.Bar", isOwnedByCurrentUser: false), .removable),
-            (
-                PathFacts(path: "/tmp/com.foo.Bar", isOwnedByCurrentUser: false, parentIsSticky: true),
-                .notOwned
-            ),
+            (PathFacts(path: "/tmp/com.foo.Bar", isOwnedByCurrentUser: false, parentIsSticky: true), .notOwned),
             (PathFacts(path: "/tmp/com.foo.Bar", parentIsSticky: true), .removable),
             (
                 PathFacts(path: "/usr/local/bin/code", isOwnedByCurrentUser: false, parentIsWritable: false),
@@ -345,8 +337,7 @@ extension UninstallSuite {
         ])
         func onlyMeasuredPrivacyGatedRootsAreTCCProtected(_ suffix: String, _ isProtected: Bool) {
             #expect(
-                UninstallProtectionRules.isTCCProtected(path: Self.home + suffix, home: Self.home)
-                    == isProtected)
+                UninstallProtectionRules.isTCCProtected(path: Self.home + suffix, home: Self.home) == isProtected)
         }
 
         // MARK: - Plan and selection
@@ -357,9 +348,7 @@ extension UninstallSuite {
 
         @Test func aLockedOrOutOfPlanIDNeverEntersTheCheckedSet() {
             #expect(
-                UninstallSelection(plan: Self.plan, checked: ["/a", "/b", "/c", "/nope"]).checked == [
-                    "/a", "/c"
-                ])
+                UninstallSelection(plan: Self.plan, checked: ["/a", "/b", "/c", "/nope"]).checked == ["/a", "/c"])
         }
 
         @Test func theDefaultChecksEveryRemovableRowNameMatchesIncluded() {
@@ -461,8 +450,7 @@ extension UninstallSuite {
             }
             let shapes = [
                 bundleID, bundleID + ".plist", bundleID + ".savedState", bundleID + ".binarycookies",
-                bundleID + ".helper", bundleID + ".Renderer.plist", "group." + bundleID,
-                "ABCDE12345." + bundleID,
+                bundleID + ".helper", bundleID + ".Renderer.plist", "group." + bundleID, "ABCDE12345." + bundleID,
                 bundleID + ".8A1F2C3D-1111-2222-3333-444455556666.plist", bundleID.lowercased() + ".sfl3",
                 name, name + ".plist"
             ]
@@ -502,9 +490,7 @@ extension UninstallSuite {
         }
 
         @Test func aSystemRootIgnoresTheHomeDirectory() {
-            let root = UninstallSearchRoot.all.first {
-                $0.base == .systemLibrary && $0.relativePath == "Caches"
-            }
+            let root = UninstallSearchRoot.all.first { $0.base == .systemLibrary && $0.relativePath == "Caches" }
             #expect(root?.path(home: Self.home) == "/Library/Caches")
         }
 
@@ -535,7 +521,7 @@ extension UninstallSuite {
         // MARK: - Fixtures
 
         private static let devTarget = target(
-            "/Applications/Nanocast Dev.app", bundleID: "com.abueammar.tinycast.dev", name: "Nanocast Dev")
+            "/Applications/Nanocast Dev.app", bundleID: "com.nanocast.app.dev", name: "Nanocast Dev")
         private static let planTarget = target(
             "/Applications/Test App.app", bundleID: "com.foo.Bar", name: "Test App")
 
@@ -604,8 +590,7 @@ extension UninstallSuite {
 
         /// A nil `bytes` is the unmeasured row a directory shows until its walk lands.
         private static func candidate(
-            _ path: String, evidence: UninstallEvidence = .bundleID,
-            protection: UninstallProtection = .removable,
+            _ path: String, evidence: UninstallEvidence = .bundleID, protection: UninstallProtection = .removable,
             bytes: Int64?
         ) -> UninstallCandidate {
             UninstallCandidate(

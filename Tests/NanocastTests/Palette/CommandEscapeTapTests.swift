@@ -7,8 +7,8 @@ import Testing
 @testable import Nanocast
 
 extension PaletteSuite {
-    @Suite("Command Escape Tap", .timeLimit(.minutes(1)))
     @MainActor
+    @Suite("Command Escape Tap", .timeLimit(.minutes(1)))
     struct CommandEscapeTapTests {
         struct Keystroke: CustomTestStringConvertible, Sendable {
             let testDescription: String

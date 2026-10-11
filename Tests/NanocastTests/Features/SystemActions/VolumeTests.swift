@@ -20,16 +20,6 @@ extension SystemActionsSuite {
             #expect((VolumeLevel.clamped(level) - expected).magnitude < Self.tolerance)
         }
 
-        @Test(arguments: [("50", 0.5), (" 25% ", 0.25), ("0", 0)])
-        func aLinkPercentReadsAsALevel(_ text: String, _ expected: Double) {
-            #expect(VolumeLevel.level(fromPercent: text) == expected)
-        }
-
-        @Test(arguments: ["101", "-1", "loud", "", "nan", "50%%"])
-        func aMalformedOrOutOfRangePercentIsNoLevel(_ text: String) {
-            #expect(VolumeLevel.level(fromPercent: text) == nil)
-        }
-
         @Test(arguments: 0..<VolumeLevel.steps)
         func upFromAGridLineMovesOneStep(_ line: Int) {
             let level = Double(line) * Self.step

@@ -12,13 +12,12 @@ extension BackupSuite {
             #expect(empty.setup.isEmpty && empty.skipped.isEmpty)
             summary.settings = SettingsBackup.ApplySummary(windowLayouts: 1, windowRooms: 2)
             summary.notes = 3
-            summary.duplicateSnippets = 1
             summary.skippedShortcuts.unsupportedHyperKey = true
             summary.skippedShortcuts.unsupported = 2
             summary.skippedShortcuts.unsupportedWindows = 1
             let report = BackupActions.report(summary)
-            #expect(report.setup == [.pane(.notes), .pane(.snippets), .pane(.windowManagement), .hyperKey])
-            #expect(report.skipped.count == 4)
+            #expect(report.setup == [.pane(.notes), .pane(.windowManagement), .hyperKey])
+            #expect(report.skipped.count == 3)
             #expect(report.skipped.compactMap(\.destination) == [.hyperKey, .pane(.windowManagement)])
             let data = try JSONEncoder().encode(SettingsHandoff.backupReport(report))
             let decoded = try JSONDecoder().decode(SettingsHandoff.self, from: data)
@@ -31,7 +30,7 @@ extension BackupSuite {
 
         @Test @MainActor func reviewSeparatesConsentPermissionsAndOptionalResults() throws {
             let preferences = try ScratchDefaults("import-review")
-            let settings = AppSettings(defaults: preferences.defaults, domain: preferences.name)
+            let settings = AppSettings(defaults: preferences.defaults)
             let visibility = VisibilityStore(defaults: preferences.defaults)
             func review(
                 _ feature: SetupFeature, access: Bool = true,
@@ -43,11 +42,10 @@ extension BackupSuite {
                     fileIndex: index, hyperKey: hyper,
                     modifierTapsNeedAccessibility: modifierTapsNeedAccessibility)
             }
-            #expect(review(.pane(.snippets)))
-            #expect(!settings.snippetsEnabled)
-            settings.snippetsEnabled = true
-            #expect(review(.pane(.snippets), access: false))
-            #expect(!review(.pane(.snippets)))
+            #expect(review(.pane(.windowManagement)))
+            settings.windowManagementEnabled = true
+            #expect(review(.pane(.windowManagement), access: false))
+            #expect(!review(.pane(.windowManagement)))
             settings.fileSearchEnabled = true
             settings.fileSearchShowInLauncher = false
             #expect(review(.pane(.fileSearch)))
@@ -59,6 +57,29 @@ extension BackupSuite {
             #expect(!review(.hyperKey))
             #expect(review(.modifierShortcuts, modifierTapsNeedAccessibility: true))
             #expect(!review(.modifierShortcuts, access: false))
+        }
+
+        @Test func everyRawValueIsAPersistedSpellingSoACaseRenameCannotMoveOne() {
+            let persistedKeys: Set<String> = [
+                "clipboardEnabled", "clipboardTextSearchEnabled", "clipboardRetentionDays",
+                "clipboardDefaultAction", "clipboardDisabledApps", "hyperKeyPhysicalKey",
+                "hyperKeyIncludesShift", "hyperKeyQuickPress", "hyperKeySecureInputCompatibility", "emojiEnabled",
+                "emojiSkinTone", "emojiGridColumns", "showInMenuBar", "automaticallyCheckForUpdates",
+                "popToRootTimeout", "escapeKeyBehavior", "appearance", "calculatorNumberStyle",
+                "interfaceSize", "compactMode", "compactBarCommands", "launcherSearchScopes",
+                "launcherShowsSuggestions", "rootSearchSensitivity", "openOnCursorScreen",
+                "autoSwitchInputSource", "paletteDraggable", "palettePosition", "animationsEnabled", "iconStyle",
+                "paletteExpandedCenterDisplays", "fileSearchEnabled", "fileSearchScopes",
+                "fileSearchIgnorePatterns", "fileSearchRemovedDefaultPatterns", "fileSearchShowInLauncher",
+                "fileSearchIncludesHiddenFiles", "notesEnabled", "notesRendersMarkdown",
+                "notesShowsFormattingBar", "notesShowsInMenuBar", "notesFolder", "customCommandsEnabled",
+                "customCommandsShowInLauncher", "navigationEnabled", "menuSearchDisabledApps",
+                "menuSearchShowsAppleMenu", "windowManagementEnabled", "windowManagementShowInLauncher",
+                "windowManagementGap", "windowManagementCycleMode", "windowManagementWrapDisplays",
+                "windowManagementKeepProportions", "windowLayoutsShowInLauncher",
+                "windowRoomsShowInLauncher", "settingsFileEnabled"
+            ]
+            #expect(Set(AppSettingsKey.allCases.map(\.rawValue)) == persistedKeys)
         }
 
         @Test func everyPreferenceIsClassifiedExactlyOnce() {
@@ -89,11 +110,7 @@ extension BackupSuite {
             #expect(SettingsBackupCoverage.mirrored[field] == key)
         }
 
-        @Test(arguments: [
-            AppSettingsKey.snippetsEnabled, .calendarEnabled, .autoJoinMeetings,
-            .cameraPreview, .quickActionsEnabled, .allowedDeepLinks, .extensionsEnabled,
-            .extensionDeveloperMode
-        ])
+        @Test(arguments: [AppSettingsKey.clipboardTextSearchEnabled, .settingsFileEnabled])
         func capabilityGrantsStayOutOfBackups(_ key: AppSettingsKey) {
             #expect(SettingsBackupCoverage.deliberatelyExcluded[key.rawValue] != nil)
             #expect(!SettingsBackupCoverage.mirrored.values.contains(key))

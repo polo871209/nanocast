@@ -58,7 +58,7 @@ extension PaletteSuite {
         @Test func scrollingANativeFormDismissesItsMenuBeforeTheAnchorMoves() throws {
             let palette = try PaletteFixture()
             palette.openMenu()
-            palette.state.mode = .quicklinkEditor
+            palette.state.mode = .customCommandEditor
             palette.panel.sendEvent(try PaletteFixture.scroll())
             #expect(!palette.state.menuOpen)
             #expect(palette.dismissals == 1)

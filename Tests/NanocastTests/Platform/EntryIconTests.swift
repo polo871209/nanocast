@@ -25,8 +25,7 @@ extension PlatformSuite {
                 .file(stamp: 0), .file(stamp: 1), .symbol("star"), .symbol("bolt"),
                 .tile(symbol: "star", tint: .red),
                 .tile(symbol: "star", tint: .blue), .tile(symbol: "bolt", tint: .red),
-                .image(path: "/tmp/a.png", stamp: 0), .image(path: "/tmp/a.png", stamp: 1),
-                .image(path: "/tmp/b.png", stamp: 0)
+                .contentType("public.png"), .contentType("public.jpeg")
             ]
             #expect(Set(icons.map { "\($0)" }).count == icons.count)
         }
@@ -36,7 +35,7 @@ extension PlatformSuite {
             (EntryIcon.symbol("star"), EntryIcon.symbol("bolt")),
             (.tile(symbol: "star", tint: .red), .tile(symbol: "star", tint: .blue)),
             (.symbol("star"), .tile(symbol: "star", tint: .red)),
-            (.image(path: "/tmp/a.png", stamp: 0), .image(path: "/tmp/a.png", stamp: 1)),
+            (.contentType("public.png"), .contentType("public.jpeg")),
             (.file(stamp: 0), .file(stamp: 1))
         ])
         func aReskinReadsAsADifferentValue(_ icon: EntryIcon, _ reskinned: EntryIcon) {
@@ -51,7 +50,9 @@ extension PlatformSuite {
         // MARK: Drawing
 
         /// Each case has to reach its own path. A wrong branch would silently draw the fallback.
-        @Test(arguments: [EntryIcon.file(stamp: 0), .symbol("star"), .tile(symbol: "star", tint: .red)])
+        @Test(arguments: [
+            EntryIcon.file(stamp: 0), .symbol("star"), .tile(symbol: "star", tint: .red), .contentType("public.png")
+        ])
         func everyCaseDraws(_ icon: EntryIcon) {
             #expect(IconCache.icon(for: icon, fileURL: Self.calculator).size.width > 0)
         }

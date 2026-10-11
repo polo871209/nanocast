@@ -4,7 +4,6 @@ import Foundation
 nonisolated enum ProcessRole: String, Sendable {
     case main
     case settings
-    case colorSampler = "color-sampler"
 
     static let current: ProcessRole =
         CommandLine.arguments.lazy

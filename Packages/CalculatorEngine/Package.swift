@@ -4,13 +4,12 @@ import PackageDescription
 
 let package = Package(
     name: "CalculatorEngine",
-    defaultLocalization: "en",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v27)],
     products: [
         .library(name: "CalculatorEngine", targets: ["CalculatorEngine"])
     ],
     targets: [
-        .target(name: "CalculatorEngine", resources: [.process("Resources")]),
+        .target(name: "CalculatorEngine"),
         .testTarget(name: "CalculatorEngineTests", dependencies: ["CalculatorEngine"])
     ]
 )

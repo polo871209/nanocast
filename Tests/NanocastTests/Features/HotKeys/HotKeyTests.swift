@@ -42,8 +42,7 @@ extension HotKeysSuite {
             (combo(kVK_Space, optionKey), "option+space", false), (combo(kVK_F5, 0), "f5", false),
             (combo(kVK_ANSI_Slash, cmdKey), "cmd+/", false),
             (combo(kVK_UpArrow, kEventKeyModifierFnMask | controlKey), "fn+ctrl+up", false),
-            (combo(kVK_ANSI_Keypad1, cmdKey), "cmd+keypad-1", false),
-            (combo(kVK_ANSI_1, cmdKey), "cmd+1", false),
+            (combo(kVK_ANSI_Keypad1, cmdKey), "cmd+keypad-1", false), (combo(kVK_ANSI_1, cmdKey), "cmd+1", false),
             (combo(110, controlKey), "ctrl+key-110", false), (.doubleTap(.command), "double-tap cmd", false),
             (.doubleTap(.control), "double-tap ctrl", false), (.globe, "globe", false),
             (.doubleGlobe, "double-tap globe", false), (combo(kVK_ANSI_K, hyperModifiers), "hyper+k", true),
@@ -66,8 +65,7 @@ extension HotKeysSuite {
 
         @Test func withoutAHyperKeyTheChordIsSpelledOut() {
             #expect(
-                Self.plain.text(for: Self.combo(kVK_ANSI_K, Self.hyperModifiers)) == "ctrl+option+shift+cmd+k"
-            )
+                Self.plain.text(for: Self.combo(kVK_ANSI_K, Self.hyperModifiers)) == "ctrl+option+shift+cmd+k")
             #expect(Self.plain.binding(from: "hyper+k") == nil)
         }
 
@@ -278,13 +276,6 @@ extension HotKeysSuite {
             #expect(!HotKeyBinding.modifier(.leftCommand).conflicts(with: .doubleModifier(.leftCommand)))
         }
 
-        @Test func aHoldReservesItsKeyAcrossSingleAndDoubleTaps() {
-            let hold = HotKeyBinding.modifier(.leftCommand)
-            #expect(hold.conflicts(with: .doubleModifier(.leftCommand), holdsModifier: true))
-            #expect(
-                hold.conflicts(with: .doubleTap(.command), holdsModifier: true), "nor a generic double tap")
-        }
-
         // MARK: Double-tap modifiers
 
         @Test func exactlyTheFourMacModifiersAreEligible() {
@@ -320,11 +311,7 @@ extension HotKeysSuite {
 
         // MARK: Built-in commands
 
-        nonisolated private static let unbindable: Set<CommandID> = [.openInBrowser, .runShellCommand, .quit]
-
-        @Test func launcherSearchKeepsTheExplicitEnglishName() {
-            #expect(CommandID.createCustomCommand.englishName == "Create Custom Command")
-        }
+        nonisolated private static let unbindable: Set<CommandID> = [.openInBrowser, .quit]
 
         @Test func microphoneMutePersistsUnderItsOwnKey() {
             let microphone = HotKeyAction.systemAction(id: .toggleMicrophoneMute).defaultsKey
@@ -348,17 +335,6 @@ extension HotKeysSuite {
             #expect(HotKeyAction.builtInActions.contains(.togglePalette))
         }
 
-        @Test(arguments: BuiltInQuickAction.allCases)
-        func eachQuickActionsCommandCarriesItsTitle(_ action: BuiltInQuickAction) {
-            #expect(CommandID(action).name == action.title)
-        }
-
-        @Test func noTwoQuickActionsShareALauncherCommand() {
-            #expect(
-                Set(BuiltInQuickAction.allCases.map(CommandID.init)).count
-                    == BuiltInQuickAction.allCases.count)
-        }
-
         @Test func noTwoBuiltInActionsShareADefaultsKey() {
             let actions = HotKeyAction.builtInActions
             #expect(Set(actions.map(\.defaultsKey)).count == actions.count)
@@ -376,8 +352,7 @@ extension HotKeysSuite {
             let chord = KeyShortcut.hyperChord(includesShift: includesShift)
             #expect(Self.caps(chord, includesShift: includesShift) == ["✦"])
             #expect(
-                Self.caps(chord.union(.capsLock), includesShift: includesShift) == ["✦"],
-                "despite a stray flag")
+                Self.caps(chord.union(.capsLock), includesShift: includesShift) == ["✦"], "despite a stray flag")
         }
 
         @Test(arguments: [false, true])
@@ -403,8 +378,7 @@ extension HotKeysSuite {
             let recorded = KeyShortcut(
                 keyCode: kVK_ANSI_G, modifierFlags: KeyShortcut.hyperChord(includesShift: true))
             #expect(
-                recorded?.carbonModifiers
-                    == Self.shortcut([.control, .option, .shift, .command]).carbonModifiers)
+                recorded?.carbonModifiers == Self.shortcut([.control, .option, .shift, .command]).carbonModifiers)
         }
 
         private static let narrow = shortcut([.control, .option, .command])
@@ -438,9 +412,7 @@ extension HotKeysSuite {
         @Test(
             arguments: [[.command, .shift], [.option], [.control, .option], []] as [NSEvent.ModifierFlags],
             [false, true])
-        func aShortcutThatIsNotAHyperChordStaysAsRecorded(
-            _ flags: NSEvent.ModifierFlags, _ includesShift: Bool
-        ) {
+        func aShortcutThatIsNotAHyperChordStaysAsRecorded(_ flags: NSEvent.ModifierFlags, _ includesShift: Bool) {
             let shortcut = Self.shortcut(flags)
             #expect(shortcut.retargetingHyper(includesShift: includesShift) == shortcut)
         }
@@ -450,8 +422,7 @@ extension HotKeysSuite {
             let chord = KeyShortcut.hyperChord(includesShift: includesShift)
             #expect(Self.shortcut(chord).secureInputEquivalent(of: chord) == Self.shortcut(.control))
             #expect(
-                Self.shortcut([.control, .command]).secureInputEquivalent(of: chord) == nil,
-                "short of the chord")
+                Self.shortcut([.control, .command]).secureInputEquivalent(of: chord) == nil, "short of the chord")
         }
 
         @Test func aModifierBeyondTheChordSurvivesIntoTheSecureInputEquivalent() {
@@ -465,8 +436,7 @@ extension HotKeysSuite {
 
         @Test(arguments: [
             (ModifierKey.leftControl, "L", "⌃"), (.rightControl, "R", "⌃"), (.leftOption, "L", "⌥"),
-            (.rightOption, "R", "⌥"), (.leftShift, "L", "⇧"), (.rightShift, "R", "⇧"),
-            (.leftCommand, "L", "⌘"),
+            (.rightOption, "R", "⌥"), (.leftShift, "L", "⇧"), (.rightShift, "R", "⇧"), (.leftCommand, "L", "⌘"),
             (.rightCommand, "R", "⌘")
         ])
         func aSidedKeyShowsACompactSideLabelAndOneCap(_ key: ModifierKey, _ prefix: String, _ glyph: String) {
@@ -493,8 +463,7 @@ extension HotKeysSuite {
 
             static let all = [false, true].flatMap { includesShift in
                 [
-                    .capsLock, .rightControl, .rightOption, .rightCommand, .rightShift, .leftControl,
-                    .leftOption,
+                    .capsLock, .rightControl, .rightOption, .rightCommand, .rightShift, .leftControl, .leftOption,
                     .leftCommand, .leftShift
                 ]
                 .map { HyperPress(key: $0, includesShift: includesShift) }
@@ -547,7 +516,7 @@ extension HotKeysSuite {
             let keys = hyper.keys
             let modifiers = Set(keys.compactMap(\.modifier))
             for time in [0.0, 1.0] {
-                #expect(sided.handle(keys, at: time) == .cancelled, "no lone-key hold at \(time)")
+                #expect(sided.handle(keys, at: time) == .cancelled, "no lone-key press at \(time)")
                 #expect(sided.handle(keys, at: time + 0.01) == nil, "repeated flags start no hold at \(time)")
                 #expect(sided.handle([], at: time + duration) == nil, "release completes no tap at \(time)")
                 #expect(
@@ -565,14 +534,12 @@ extension HotKeysSuite {
             var detector = ModifierKeyDetector()
             _ = detector.handle([survivor], at: 0)
             #expect(
-                detector.handle(keys.union([survivor]), at: 0.05) == .cancelled,
-                "adding Hyper cancels the hold")
+                detector.handle(keys.union([survivor]), at: 0.05) == .cancelled, "adding Hyper cancels the hold")
             #expect(detector.handle([survivor], at: 0.1) == .cancelled, "releasing Hyper restarts no hold")
             #expect(detector.handle([], at: 0.15) == nil, "unwinding Hyper fires no tap")
             _ = detector.handle([survivor], at: 0.2)
             #expect(
-                detector.handle([], at: 0.25) == .released(survivor, doubleTap: false, held: false),
-                "a fresh tap"
+                detector.handle([], at: 0.25) == .released(survivor, doubleTap: false, held: false), "a fresh tap"
             )
             _ = detector.handle(keys, at: 0.3)
             _ = detector.handle([], at: 0.35)
@@ -592,9 +559,7 @@ extension HotKeysSuite {
             mutating func press(
                 _ modifiers: Set<DoubleTapModifier>, withOthers: Bool = false, at time: TimeInterval
             ) {
-                if let modifier = detector.handle(
-                    .modifiers(modifiers, hasOtherModifiers: withOthers), at: time)
-                {
+                if let modifier = detector.handle(.modifiers(modifiers, hasOtherModifiers: withOthers), at: time) {
                     fired.append(modifier)
                 }
             }
@@ -607,8 +572,7 @@ extension HotKeysSuite {
                 if let modifier = detector.handle(.otherInput, at: time) { fired.append(modifier) }
             }
 
-            mutating func tap(_ modifier: DoubleTapModifier, at time: TimeInterval, hold: TimeInterval = 0.05)
-            {
+            mutating func tap(_ modifier: DoubleTapModifier, at time: TimeInterval, hold: TimeInterval = 0.05) {
                 press([modifier], at: time)
                 release(at: time + hold)
             }
@@ -658,8 +622,7 @@ extension HotKeysSuite {
             let hold = DoubleTapDetector.maxHold - epsilon
             var taps = Taps()
             taps.tap(.command, at: 0, hold: hold)
-            taps.tap(
-                .command, at: DoubleTapDetector.maxHold + DoubleTapDetector.maxGap - 2 * epsilon, hold: hold)
+            taps.tap(.command, at: DoubleTapDetector.maxHold + DoubleTapDetector.maxGap - 2 * epsilon, hold: hold)
             #expect(taps.fired == [.command])
         }
 

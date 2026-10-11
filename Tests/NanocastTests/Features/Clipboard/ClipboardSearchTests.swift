@@ -132,6 +132,7 @@ extension ClipboardSuite {
             init() throws {
                 scratch = try ScratchDirectory("clipboard-search")
                 store = ClipboardStore(directory: scratch.url)
+                store.open()
                 store.maxAge = ClipboardRetention.forever.maxAge
                 let now = Date()
                 // The rare hit at index 1604 must be fetched beyond the in-memory window.

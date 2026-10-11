@@ -5,8 +5,8 @@ import Testing
 @testable import Nanocast
 
 extension FileSearchSuite {
-    @Suite("Session", .timeLimit(.minutes(1)))
     @MainActor
+    @Suite("Session", .timeLimit(.minutes(1)))
     struct FileSearchSessionTests {
         @Test func exactRootCanPublishBeforeThereIsAnIndexSnapshot() async throws {
             let index = FileIndex()

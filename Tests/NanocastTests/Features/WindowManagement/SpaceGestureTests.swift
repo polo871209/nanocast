@@ -6,8 +6,6 @@ import Testing
 extension WindowManagementSuite {
     @Suite("Space Gesture")
     struct SpaceGestureTests {
-        static let legacyProgress = Double(Float.leastNonzeroMagnitude)
-
         // MARK: Direction
 
         @Test func onlyTheTwoSpaceSwitchesAreDirections() {
@@ -28,8 +26,7 @@ extension WindowManagementSuite {
         /// The floor is what keeps a deliberately tiny progress from quantizing away to a no-op.
         @Test(
             arguments: [
-                (0, 0), (1, 65_536), (-1, -65_536), (0.5, 32_768), (1000, 65_536_000), (1e-9, 1), (-1e-9, -1),
-                (legacyProgress, 1)
+                (0, 0), (1, 65_536), (-1, -65_536), (0.5, 32_768), (1000, 65_536_000), (1e-9, 1), (-1e-9, -1)
             ] as [(Double, Int32)])
         func aValueEncodesAsSixteenDotSixteen(_ value: Double, _ expected: Int32) {
             #expect(SpaceGesture.fixed1616(value) == expected)
@@ -37,11 +34,9 @@ extension WindowManagementSuite {
 
         // MARK: Fields
 
-        @Test(arguments: [false, true], SpaceGesture.Phase.allCases)
-        func everyPhaseIsAHorizontalDockSwipeWithEachFieldWrittenOnce(
-            _ augmented: Bool, _ phase: SpaceGesture.Phase
-        ) {
-            let fields = Self.fields(phase, .next, augmented: augmented)
+        @Test(arguments: SpaceGesture.Phase.allCases)
+        func everyPhaseIsAHorizontalDockSwipeWithEachFieldWrittenOnce(_ phase: SpaceGesture.Phase) {
+            let fields = Self.fields(phase, .next)
             #expect(Self.integer(fields, 55) == 30, "a DockControl event")
             #expect(Self.integer(fields, 110) == 23, "a dock-swipe HID type")
             #expect(Self.integer(fields, 132) == phase.rawValue)
@@ -54,31 +49,15 @@ extension WindowManagementSuite {
         }
 
         @Test(arguments: SpaceGesture.Phase.allCases)
-        func theLegacyPathSignsTheSmallestProgressAndVelocityOnEveryPhase(_ phase: SpaceGesture.Phase) {
-            let next = Self.fields(phase, .next, augmented: false)
-            let previous = Self.fields(phase, .previous, augmented: false)
-            #expect(Self.double(next, 124) == Self.legacyProgress)
-            #expect(Self.double(previous, 124) == -Self.legacyProgress)
-            #expect(Self.double(next, 129) == 1000)
-            #expect(Self.double(next, 130) == 1000, "velocity on both axes")
-            #expect(Self.double(previous, 129) == -1000)
-            #expect(Self.value(next, 4205) == nil, "the payload is never an ordinary field")
-        }
-
-        @Test func theLegacyPathWritesNoPhaseAlias() {
-            #expect(Self.fields(.began, .next, augmented: false).allSatisfy { $0.raw != 134 })
-        }
-
-        @Test(arguments: SpaceGesture.Phase.allCases)
-        func theAugmentedPathCarriesTheMacOS27Fields(_ phase: SpaceGesture.Phase) throws {
-            let next = Self.fields(phase, .next, augmented: true)
-            let previous = Self.fields(phase, .previous, augmented: true)
+        func everyPhaseCarriesTheMacOS27Fields(_ phase: SpaceGesture.Phase) throws {
+            let next = Self.fields(phase, .next)
+            let previous = Self.fields(phase, .previous)
             #expect(Self.integer(next, 134) == phase.rawValue, "the phase alias mirrors the phase")
             #expect(Self.double(next, 138) == 3, "the zoom delta the Dock expects")
             #expect(Self.double(next, 125) == 0.1, "the swipe starts at a nonzero position")
             #expect(Self.double(next, 169) == 12_345, "the process alias carries the timestamp")
             #expect(Self.value(next, 130) == nil, "no Y velocity")
-            // Sign stays consistent with the legacy path; inverting it moves the wrong way.
+            #expect(Self.value(next, 4205) == nil, "the payload is never an ordinary field")
             let progress = try #require(Self.double(next, 124))
             #expect(progress > 0)
             #expect(try #require(Self.double(previous, 124)) < 0)
@@ -86,11 +65,11 @@ extension WindowManagementSuite {
         }
 
         /// Velocity before the last phase would bounce the Space back.
-        @Test func onlyTheAugmentedEndedPhaseFlings() {
-            #expect(Self.value(Self.fields(.began, .next, augmented: true), 129) == nil)
-            #expect(Self.value(Self.fields(.changed, .next, augmented: true), 129) == nil)
-            #expect(Self.double(Self.fields(.ended, .next, augmented: true), 129) == 1000)
-            #expect(Self.double(Self.fields(.ended, .previous, augmented: true), 129) == -1000)
+        @Test func onlyTheEndedPhaseFlings() {
+            #expect(Self.value(Self.fields(.began, .next), 129) == nil)
+            #expect(Self.value(Self.fields(.changed, .next), 129) == nil)
+            #expect(Self.double(Self.fields(.ended, .next), 129) == 1000)
+            #expect(Self.double(Self.fields(.ended, .previous), 129) == -1000)
         }
 
         // MARK: Payload
@@ -160,9 +139,9 @@ extension WindowManagementSuite {
         // MARK: Reading results
 
         private static func fields(
-            _ phase: SpaceGesture.Phase, _ direction: SpaceDirection, augmented: Bool
+            _ phase: SpaceGesture.Phase, _ direction: SpaceDirection
         ) -> [SpaceGesture.Field] {
-            SpaceGesture.fields(phase: phase, direction: direction, augmented: augmented, timestamp: 12_345)
+            SpaceGesture.fields(phase: phase, direction: direction, timestamp: 12_345)
         }
 
         private static func value(_ fields: [SpaceGesture.Field], _ raw: UInt32) -> SpaceGesture.FieldValue? {

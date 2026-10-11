@@ -5,7 +5,6 @@ protocol RemappableKeyboard {
     var name: String { get }
 }
 
-/// What the remapper needs from the HID system, so a suite never writes to a real keyboard.
 @MainActor
 protocol KeyboardMappingSystem: AnyObject, SendableMetatype {
     associatedtype Keyboard: RemappableKeyboard

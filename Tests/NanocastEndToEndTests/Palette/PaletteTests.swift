@@ -34,26 +34,26 @@ extension DesktopTests {
 
         @Test func compactShortcutsSkipDisabledCommandsAndGiveTypingBackToSearch() async throws {
             let preferences = [
-                "emojiEnabled": "YES", "quicklinksEnabled": "YES",
+                "emojiEnabled": "YES", "customCommandsEnabled": "YES",
                 "compactBarCommands":
-                    #"("command:search-emoji","command:search-files","command:search-quicklinks")"#
+                    #"("command:search-emoji","command:search-files","command:search-custom-commands")"#
             ]
             try await EndToEnd.run(.compact, preferences: preferences) { desktop in
                 let search = desktop.search()
                 let emoji = desktop.app.buttons["Search Emoji & Symbols"]
-                let links = desktop.app.buttons["Search Quicklinks"]
-                try links.requireVisible()
+                let commands = desktop.app.buttons["Search Custom Commands"]
+                try commands.requireVisible()
                 try desktop.app.buttons["Search Files"].requireGone()
                 desktop.key(.rightArrow)
                 try #require(emoji.isSelected)
                 desktop.key(.rightArrow)
-                try #require(links.isSelected)
+                try #require(commands.isSelected)
                 desktop.key(.rightArrow)
-                try #require(links.isSelected)
+                try #require(commands.isSelected)
                 desktop.key(.downArrow)
-                try desktop.search("quicklinks").requireText("")
+                try desktop.search("customCommands").requireText("")
                 desktop.key(.escape)
-                try links.requireVisible()
+                try commands.requireVisible()
                 let y = search.frame.midY
                 desktop.key(.rightArrow)
                 try #require(emoji.isSelected)
@@ -63,8 +63,8 @@ extension DesktopTests {
                 #expect(abs(search.frame.midY - y) <= 1)
                 desktop.key(.escape)
                 try search.requireText("")
-                try links.clickWhenReady()
-                try desktop.search("quicklinks").requireText("")
+                try commands.clickWhenReady()
+                try desktop.search("customCommands").requireText("")
             }
         }
 
@@ -127,41 +127,6 @@ extension DesktopTests {
                 try desktop.search().requireText("")
                 desktop.key(.escape)
                 try desktop.search().requireGone()
-            }
-        }
-
-        @Test(arguments: Launch.palettes)
-        func escapeUnwindsNestedCommandsWhileTabResetsTheStack(_ layout: Launch) async throws {
-            try await EndToEnd.run(layout, preferences: ["quicklinksEnabled": "YES"]) { desktop in
-                try desktop.launch("Search Quicklinks")
-                let browser = desktop.search("quicklinks")
-                try browser.requireText("")
-                desktop.app.typeText("Memo")
-                try browser.requireText("Memo")
-                try await desktop.openHistory()
-                let history = desktop.search("calculatorHistory")
-                try history.requireText("")
-                desktop.key(.escape)
-                try browser.requireText("Memo")
-                desktop.key(.escape)
-                try browser.requireText("")
-                desktop.key(.escape)
-                try desktop.search().requireText("Search Quicklinks")
-
-                desktop.key(.return)
-                try browser.requireText("")
-                try await desktop.openHistory()
-                try history.requireText("")
-                desktop.app.typeText("42")
-                try history.requireText("42")
-                desktop.key(.tab)
-                try desktop.search().requireText("42")
-                desktop.key(.escape)
-                try desktop.search().requireText("")
-                desktop.key(.escape)
-                try desktop.search().requireGone()
-                try browser.requireGone()
-                try history.requireGone()
             }
         }
 
@@ -255,25 +220,6 @@ extension DesktopTests {
                 try desktop.search().requireText("")
                 desktop.key(.escape)
                 try desktop.search().requireGone()
-            }
-        }
-
-        @Test(arguments: Launch.palettes)
-        func escapeAndBackspaceHaveDifferentDestinationsOnADirectlyOpenedScreen(_ layout: Launch) async throws
-        {
-            try await EndToEnd.run(layout) { desktop in
-                let history = desktop.search("calculatorHistory")
-                desktop.key(.escape)
-                try desktop.search().requireGone()
-                try await desktop.openHistory()
-                try history.requireText("")
-                desktop.key(.escape)
-                try history.requireGone()
-                try desktop.search().requireGone()
-                try await desktop.openHistory()
-                try history.requireText("")
-                desktop.key(.delete)
-                try desktop.search().requireText("")
             }
         }
 

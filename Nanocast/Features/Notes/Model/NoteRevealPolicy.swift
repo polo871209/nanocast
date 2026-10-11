@@ -1,8 +1,6 @@
 import Foundation
 
-/// Decides which lines show their raw Markdown rather than its rendered form.
 enum NoteRevealPolicy {
-    /// Lines that show raw syntax: those under the selection, widened to whole fenced blocks.
     static func revealedLines(
         selection: NSRange, markdown: NoteMarkdown, isFocused: Bool
     ) -> IndexSet {
@@ -16,12 +14,10 @@ enum NoteRevealPolicy {
         return revealed
     }
 
-    /// Bullets keep their dot under the caret, so their marker stays hidden on a revealed line too.
     static func hidesMarker(of line: NoteMarkdown.Line, isRevealed: Bool) -> Bool {
         line.markerRange != nil && (!isRevealed || line.kind == .bullet)
     }
 
-    /// Never inside syntax its line hides: every spot there looks the same, and typing splits it.
     static func restingCaret(
         _ proposed: Int, from previous: Int, steppingByCharacter: Bool, markdown: NoteMarkdown,
         revealed: IndexSet
@@ -33,7 +29,6 @@ enum NoteRevealPolicy {
             hidesMarker(of: line, isRevealed: isRevealed)
         {
             let contentStart = line.contentRange.location
-            // Only a character step off the content start crosses back; a repeat click there stays put.
             guard steppingByCharacter, previous == contentStart, index > 0 else { return contentStart }
             return NSMaxRange(markdown.lines[index - 1].contentRange)
         }
@@ -53,7 +48,6 @@ enum NoteRevealPolicy {
         return proposed
     }
 
-    /// Carries a revealed set across an edit so stale lines can still be found and re-hidden.
     static func shifted(
         _ revealed: IndexSet, editedOldLines: Range<Int>, editedNewLines: Range<Int>
     ) -> IndexSet {

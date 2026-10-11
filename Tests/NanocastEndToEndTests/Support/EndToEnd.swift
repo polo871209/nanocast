@@ -21,10 +21,9 @@ enum Launch: String, Sendable {
 }
 
 enum EndToEnd {
-    static let bundleID = "com.abueammar.tinycast.dev.e2e"
+    static let bundleID = "com.nanocast.app.dev.e2e"
     static let testCommandEscape = ProcessInfo.processInfo.environment["NANOCAST_TEST_COMMAND_ESCAPE"] == "1"
     static let testClipboard = ProcessInfo.processInfo.environment["NANOCAST_TEST_CLIPBOARD"] == "1"
-    static let helloPath = ProcessInfo.processInfo.environment["NANOCAST_TEST_HELLO_BUNDLE"]
 
     static var isSelected: Bool {
         #if SWIFT_PACKAGE
@@ -80,9 +79,7 @@ enum EndToEnd {
             }
             app.launchArguments = [
                 "-AppleLanguages", "(en)", "-animationsEnabled", "NO", "-automaticallyCheckForUpdates", "NO",
-                "-iCloudSyncEnabled", "NO", "-fileSearchEnabled", "NO",
-                "-appleShortcutsEnabled", "NO", "-calendarEnabled", "NO",
-                "-compactMode", launch == .compact ? "YES" : "NO"
+                "-fileSearchEnabled", "NO", "-compactMode", launch == .compact ? "YES" : "NO"
             ]
             if preferences["clipboardEnabled"] == nil { app.launchArguments += ["-clipboardEnabled", "NO"] }
             for (key, value) in preferences { app.launchArguments += ["-\(key)", value] }
@@ -171,7 +168,6 @@ enum EndToEnd {
                 environment["TEST_RUNNER_NANOCAST_UI_LAYOUT"] = launch.rawValue
                 if testCommandEscape { environment["TEST_RUNNER_NANOCAST_TEST_COMMAND_ESCAPE"] = "1" }
                 if testClipboard { environment["TEST_RUNNER_NANOCAST_TEST_CLIPBOARD"] = "1" }
-                if let helloPath { environment["TEST_RUNNER_NANOCAST_TEST_HELLO_BUNDLE"] = helloPath }
                 process.environment = environment
             }
             process.standardOutput = output

@@ -48,7 +48,6 @@ struct EmojiSettingsView: View {
     }
 }
 
-/// Five previews make the picker's starting density legible before the user opens it.
 private struct EmojiColumnCountPicker: View {
     @Binding var selection: EmojiGridColumns
 
@@ -80,7 +79,7 @@ private struct EmojiColumnCountPicker: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(columns.rawValue) columns")
+        .accessibilityLabel(columns.rawValue == 1 ? "1 column" : "\(columns.rawValue) columns")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -107,12 +106,10 @@ private struct EmojiColumnCountPreview: View {
     }
 }
 
-/// Dots share one lattice, so horizontal and vertical runs meet on the exact same point.
 private struct EmojiGridDots: Shape {
     let columns: Int
 
     private static let pointsPerCell = 4
-    /// Match the outline's raster weight; subpixel circles render visibly fainter at the same alpha.
     private static let dotDiameter = Theme.Size.hairline
 
     func path(in rect: CGRect) -> Path {

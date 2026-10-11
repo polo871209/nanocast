@@ -186,8 +186,7 @@ extension ClipboardSuite {
             board.types?.contains(ClipboardManager.internalType) == true
         }
 
-        private func history(of text: String = "draft selected", pinned: Bool = false) throws -> ClipboardItem
-        {
+        private func history(of text: String = "draft selected", pinned: Bool = false) throws -> ClipboardItem {
             store.addText("other pin", sourceBundleID: nil)
             store.togglePinned(try #require(store.items.first))
             store.addText(text, sourceBundleID: "test.source")

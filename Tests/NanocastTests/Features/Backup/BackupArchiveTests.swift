@@ -24,7 +24,7 @@ extension BackupSuite {
             try bundle.write(png, to: bundle.clipboardImagesDirectory.appending(path: "a.png"))
             let noteName = "Café — notes.md"
             try bundle.write(Data("héllo\nwörld".utf8), to: bundle.notesDirectory.appending(path: noteName))
-            try bundle.write(Data(), to: bundle.snippetsDirectory.appending(path: "empty.md"))
+            try bundle.write(Data(), to: bundle.notesDirectory.appending(path: "empty.txt"))
             let manifest = BackupManifest(
                 appVersion: "1.2.3", createdAt: date, counts: ["clipboard": 1, "notes": 1])
             try bundle.writeManifest(manifest)
@@ -39,15 +39,14 @@ extension BackupSuite {
             let note = try #require(reopened.documents(in: reopened.notesDirectory, extension: "md").first)
             #expect(note.contents == "héllo\nwörld")
             #expect(note.name == noteName)
-            let snippet = try #require(
-                reopened.documents(in: reopened.snippetsDirectory, extension: "md").first)
-            #expect(snippet.contents.isEmpty)
+            let empty = try #require(reopened.documents(in: reopened.notesDirectory, extension: "txt").first)
+            #expect(empty.contents.isEmpty)
 
             let decoded = try reopened.readManifest()
             #expect(decoded == manifest)
             #expect(decoded.categories == [.clipboard, .notes])
             #expect(decoded.count(.clipboard) == 1)
-            #expect(decoded.count(.snippets) == 0)
+            #expect(decoded.count(.learning) == 0)
 
             let attributes = try FileManager.default.attributesOfItem(atPath: image.path)
             let owner = try #require(attributes[.ownerAccountID] as? NSNumber)
@@ -67,8 +66,7 @@ extension BackupSuite {
             let items = [
                 BackupClipboardItem(
                     kind: .text, text: "one\ntwo\nthree", imageName: nil,
-                    createdAt: Date(timeIntervalSince1970: 10), sourceBundleID: "com.apple.Safari",
-                    pinnedAt: nil),
+                    createdAt: Date(timeIntervalSince1970: 10), sourceBundleID: "com.apple.Safari", pinnedAt: nil),
                 BackupClipboardItem(
                     kind: .text, text: "carriage\r\nreturn", imageName: nil,
                     createdAt: Date(timeIntervalSince1970: 20), sourceBundleID: nil,
@@ -233,17 +231,13 @@ extension BackupSuite {
             #expect(!FileManager.default.fileExists(atPath: path))
         }
 
-        private func archiveWithOneEntry(
-            named name: String, write: (ArchiveStream) throws -> Void
-        ) throws -> URL {
+        private func archiveWithOneEntry(named name: String, write: (ArchiveStream) throws -> Void) throws -> URL {
             let file = root.appending(path: name)
             try ArchiveByteStream.withFileStream(
                 path: FilePath(file.path), mode: .writeOnly, options: [.create, .truncate],
                 permissions: FilePermissions(rawValue: 0o600)
             ) { destination in
-                try ArchiveByteStream.withCompressionStream(
-                    using: .lzfse, writingTo: destination
-                ) { compressor in
+                try ArchiveByteStream.withCompressionStream(using: .lzfse, writingTo: destination) { compressor in
                     try ArchiveStream.withEncodeStream(writingTo: compressor, write)
                 }
             }
@@ -256,9 +250,8 @@ extension BackupSuite {
             backup.hotkeys = SettingsBackup.HotkeyBackup(
                 togglePalette: .globe, commands: [:], apps: [:], panes: [:],
                 customCommands: [UUID().uuidString: .doubleGlobe], systemActions: [:], windowCommands: [:],
-                quicklinks: [:], windowLayouts: [:], windowRooms: [:], customWindowSizes: [:])
+                windowLayouts: [:], windowRooms: [:], customWindowSizes: [:])
             backup.customCommands = [CustomCommand(name: "Crafted", command: "echo crafted")]
-            backup.quicklinks = []
             backup.windowLayouts = []
             backup.windowRooms = []
             backup.customWindowSizes = []

@@ -7,17 +7,6 @@ import Testing
 struct UnitsTests {
     @Test(
         arguments: [
-            ("de", "Uhrzeit"), ("en", "Time"), ("es", "Hora"), ("fr", "Durée"), ("ja", "時刻"),
-            ("ko", "시간"), ("pt", "Hora"), ("ru", "Время"), ("zh-Hans", "时间")
-        ])
-    func theTimeUnitCategoryUsesItsOwnTranslation(_ language: String, _ expected: String) throws {
-        let table = try #require(Bundle.module.url(forResource: language, withExtension: "lproj"))
-        let bundle = try #require(Bundle(url: table))
-        #expect(bundle.localizedString(forKey: "unit-category-time", value: nil, table: nil) == expected)
-    }
-
-    @Test(
-        arguments: [
             .display("10km to mi", "6.213711922 mi"),
             .display("10 km in miles", "6.213711922 mi"),
             .display("5ft in cm", "152.4 cm"),

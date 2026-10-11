@@ -2,26 +2,15 @@ import SwiftUI
 
 struct SectionHeader: View {
     @Environment(\.metrics) private var metrics
-    let title: String?
-    var subtitle: String?
-    /// The first header hugs the top; later ones get spacing above, reading as below.
+    let title: String
     var isFirst = false
     var configure: (() -> Void)?
-    var configureHelp = String(localized: "Configure…")
+    var configureHelp = "Configure…"
 
     var body: some View {
         HStack(spacing: metrics.spacing.sm) {
-            if let title {
-                Text(title)
-                    .lineLimit(1)
-                    .layoutPriority(subtitle == nil ? 0 : 1)
-            }
-            if let subtitle {
-                Text(subtitle)
-                    .font(metrics.typography.rowTrailing)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .lineLimit(1)
-            }
+            Text(title)
+                .lineLimit(1)
             if let configure {
                 Button(action: configure) {
                     Image(systemName: "gearshape")

@@ -18,12 +18,6 @@ enum SetupFeature: Hashable, Codable, Sendable {
         case .app: return .pane(.applications)
         case .settingsPane: return .pane(.systemSettings)
         case .systemAction: return .pane(.systemActions)
-        case .quicklink: return .pane(.quicklinks)
-        case .quickAction: return .pane(.quickActions)
-        case .appleShortcut: return .pane(.appleShortcuts)
-        case .snippet: return .pane(.snippets)
-        case .extensionCommand: return .pane(.extensions)
-        case .dictation: return .pane(.dictation)
         case .togglePalette: return nil
         }
     }
@@ -39,19 +33,11 @@ enum SetupFeature: Hashable, Codable, Sendable {
         case .pane(.systemActions): !visibility.isKindEnabled(.systemAction)
         case .pane(.commands): !visibility.isKindEnabled(.command)
         case .pane(.notes): !settings.notesEnabled
-        case .pane(.snippets): !settings.snippetsEnabled
-        case .pane(.quicklinks): !settings.quicklinksEnabled
         case .pane(.fileSearch): !settings.fileSearchEnabled
         case .pane(.windowManagement): !settings.windowManagementEnabled
         case .pane(.clipboard): !settings.clipboardEnabled
         case .pane(.emoji): !settings.emojiEnabled
-        case .pane(.extensions): !settings.extensionsEnabled
         case .pane(.navigation): !settings.navigationEnabled
-        case .pane(.calendar): !settings.calendarEnabled
-        case .pane(.ai): !settings.aiEnabled
-        case .pane(.quickActions): !settings.quickActionsEnabled
-        case .pane(.dictation): !settings.dictationEnabled
-        case .pane(.appleShortcuts): !settings.appleShortcutsEnabled
         case .pane: false
         }
     }
@@ -64,7 +50,7 @@ enum SetupFeature: Hashable, Codable, Sendable {
         if needsSetup(settings: settings, visibility: visibility) { return true }
         switch self {
         case .pane(.fileSearch): return fileIndex == .needsAccess || !settings.fileSearchShowInLauncher
-        case .pane(.windowManagement), .pane(.snippets): return !hasAppControl
+        case .pane(.windowManagement): return !hasAppControl
         case .hyperKey: return hyperKey != .active
         case .modifierShortcuts: return modifierTapsNeedAccessibility
         default: return false
@@ -75,7 +61,7 @@ enum SetupFeature: Hashable, Codable, Sendable {
         switch self {
         case .pane(let tab): tab.title
         case .hyperKey: SettingsAnchor.generalHyperKey.title
-        case .modifierShortcuts: String(localized: "Modifier-only shortcuts")
+        case .modifierShortcuts: "Modifier-only shortcuts"
         case .customCommands: SettingsAnchor.commandsCustomCommands.title
         }
     }

@@ -1,6 +1,5 @@
 import Foundation
 
-/// The parsed catalog: sections precomputed at load, search memoized one query deep.
 @MainActor
 @Observable
 final class EmojiIndex {
@@ -11,14 +10,12 @@ final class EmojiIndex {
         let foldedEntries: [FoldedEntry]
     }
 
-    /// `order` is the catalog index, the tie-break that keeps equal scores in catalog order.
     private struct ScoredEntry {
         let entry: EmojiEntry
         let score: Int
         let order: Int
     }
 
-    /// An entry's text folded once at load, so a keystroke folds only the query.
     private struct FoldedEntry: Sendable {
         let name: FuzzyMatch.Candidate
         let keywords: FuzzyMatch.Candidate
@@ -31,6 +28,11 @@ final class EmojiIndex {
         }
     }
 
+    private struct TextMatch {
+        let order: Int
+        let score: Int
+    }
+
     private struct SearchKey: Equatable {
         let query: String
         let frequentID: ObjectIdentifier
@@ -39,10 +41,14 @@ final class EmojiIndex {
     }
 
     private var catalog: Catalog? {
-        didSet { searchMemo = Memo() }
+        didSet {
+            searchMemo = Memo()
+            textMatches = nil
+        }
     }
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var searchMemo = Memo<SearchKey, [EmojiEntry]>()
+    @ObservationIgnored private var textMatches: (query: String, matches: [TextMatch])?
 
     var entries: [EmojiEntry] { catalog?.entries ?? [] }
     var categorySections: [(category: EmojiCategory, entries: [EmojiEntry])] {
@@ -50,10 +56,10 @@ final class EmojiIndex {
     }
     var isLoaded: Bool { !entries.isEmpty }
 
-    func start(languages: [String]) {
+    func start() {
         guard !isLoaded, loadTask == nil else { return }
         loadTask = Task(priority: .utility) { [weak self] in
-            await self?.load(languages: languages)
+            await self?.load()
             if !Task.isCancelled { self?.loadTask = nil }
         }
     }
@@ -64,17 +70,16 @@ final class EmojiIndex {
         catalog = nil
     }
 
-    /// `languages` pick which of the bundle's keyword packs join the catalog's English keywords.
-    func load(_ raw: String = EmojiData.raw, languages: [String] = [], bundle: Bundle = .nanocast) async {
+    func load(_ raw: String = EmojiData.raw) async {
         guard !Task.isCancelled else { return }
-        let result = await Self.build(raw, languages: languages, bundle: bundle)
+        let result = await Self.build(raw)
         guard !Task.isCancelled else { return }
         catalog = result
     }
 
     @concurrent
-    private static func build(_ raw: String, languages: [String], bundle: Bundle) async -> Catalog? {
-        let parsed = EmojiCatalog.parse(raw, localized: keywordPacks(for: languages, in: bundle))
+    private static func build(_ raw: String) async -> Catalog? {
+        let parsed = EmojiCatalog.parse(raw)
         guard !Task.isCancelled else { return nil }
         let grouped = Dictionary(grouping: parsed, by: \.category)
         let sections = EmojiCategory.allCases.compactMap { category in
@@ -86,19 +91,8 @@ final class EmojiIndex {
             foldedEntries: parsed.map(FoldedEntry.init))
     }
 
-    /// Plain files let search follow macOS languages independently of the app's UI language.
-    private nonisolated static func keywordPacks(for languages: [String], in bundle: Bundle) -> [String] {
-        let urls = bundle.urls(forResourcesWithExtension: "txt", subdirectory: "EmojiKeywords") ?? []
-        let byLanguage = Dictionary(
-            urls.map { ($0.deletingPathExtension().lastPathComponent, $0) },
-            uniquingKeysWith: { first, _ in first })
-        return EmojiCatalog.keywordLanguages(available: byLanguage.keys.sorted(), preferred: languages)
-            .compactMap { byLanguage[$0].flatMap { try? String(contentsOf: $0, encoding: .utf8) } }
-    }
-
     func entry(for glyph: String) -> EmojiEntry? { catalog?.byGlyph[glyph] }
 
-    /// Ranked fuzzy matches over names and keywords; an empty query returns nothing.
     func search(_ query: String, frequent: FrequentEmojiStore, limit: Int = 320) -> [EmojiEntry] {
         guard let catalog else { return [] }
         let trimmed = FuzzyMatch.normalized(query).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -119,13 +113,11 @@ final class EmojiIndex {
                 frequentGlyphs.enumerated().map {
                     ($0.element, Self.frecencyLimit - $0.offset)
                 }, uniquingKeysWith: max)
-            var scored: [ScoredEntry] = []
-            for (order, entry) in catalog.entries.enumerated() {
-                guard
-                    let textScore = Self.textScore(query, terms: terms, folded: catalog.foldedEntries[order])
-                else { continue }
-                let score = textScore + (frecency[entry.glyph] ?? 0)
-                scored.append(ScoredEntry(entry: entry, score: score, order: order))
+            let entries = catalog.entries
+            let scored = textMatches(for: q, query: query, terms: terms, in: catalog).map {
+                ScoredEntry(
+                    entry: entries[$0.order], score: $0.score + (frecency[entries[$0.order].glyph] ?? 0),
+                    order: $0.order)
             }
             return
                 scored
@@ -135,12 +127,28 @@ final class EmojiIndex {
         }
     }
 
-    /// Just under half a tier, so an equal-quality name match always wins.
+    private func textMatches(
+        for q: String, query: FuzzyMatch.Query, terms: [String], in catalog: Catalog
+    ) -> [TextMatch] {
+        if let previous = textMatches, previous.query == q { return previous.matches }
+        var matches: [TextMatch] = []
+        func collect(_ order: Int) {
+            if let score = Self.textScore(query, terms: terms, folded: catalog.foldedEntries[order]) {
+                matches.append(TextMatch(order: order, score: score))
+            }
+        }
+        if let previous = textMatches, q.hasPrefix(previous.query) {
+            for match in previous.matches { collect(match.order) }
+        } else {
+            for order in catalog.entries.indices { collect(order) }
+        }
+        textMatches = (q, matches)
+        return matches
+    }
+
     private static let keywordPenalty = 500
     private static let frecencyLimit = 100
-    /// A complete leading name word: above an exact keyword, below the exact name.
     private static let leadingWordScore = 95_000
-    /// Scattered query words rank below every literal phrase, name-only words first.
     private static let nameWordsScore = 60_000
     private static let mixedWordsScore = 50_000
 

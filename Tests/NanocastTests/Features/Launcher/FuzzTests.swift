@@ -61,8 +61,7 @@ extension LauncherSuite {
         ) {
             let queryText = SearchText(query, transliterated: true)
             let result = LauncherMatch.match(queryText, in: SearchText(title, transliterated: true))
-            #expect(
-                (result.map { level.accepts($0, queryLength: queryText.units.count) } ?? false) == accepted)
+            #expect((result.map { level.accepts($0, queryLength: queryText.units.count) } ?? false) == accepted)
         }
 
         @Test func highSensitivityAcceptsAnExactMatchRegardlessOfLength() {
@@ -114,44 +113,27 @@ extension LauncherSuite {
         @Test func aLaterAliasWordHelpsOnlyWhenItsScoreIsStrongEnough() {
             let appearance = Entry("Toggle System Appearance", alias: "toggle light / dark")
             #expect(ranked("dark", [Entry("Safari"), appearance]) == ["Toggle System Appearance"])
-            #expect(
-                ranked("dark", [appearance, Entry("Darkroom")]) == ["Darkroom", "Toggle System Appearance"])
+            #expect(ranked("dark", [appearance, Entry("Darkroom")]) == ["Darkroom", "Toggle System Appearance"])
             #expect(ranked("term", [Entry("Ghostty", alias: "myterm")]).isEmpty)
         }
 
         @Test(arguments: [
-            ("chat", [Entry("ChatGPT"), Entry("AI Chat", boosts: ["ai", "chat"])], "AI Chat"),
-            (
-                "chat", [Entry("ChatGPT", frecency: 300), Entry("AI Chat", frecency: 101, boosts: ["chat"])],
-                "ChatGPT"
-            ),
             ("notes", [Entry("Search Notes", frecency: 900, terms: ["notes"]), Entry("Notes")], "Notes"),
             ("not", [Entry("Not"), Entry("Notes", frecency: 200, terms: ["not"])], "Notes"),
             ("sa", [Entry("Safari"), Entry("Slack", frecency: 150, terms: ["sa"])], "Slack"),
-            (
-                "s", [Entry("Slack", frecency: 400), Entry("Safari", frecency: 101, terms: ["safari"])],
-                "Safari"
-            ),
+            ("s", [Entry("Slack", frecency: 400), Entry("Safari", frecency: 101, terms: ["safari"])], "Safari"),
             (
                 "cale",
-                [
-                    Entry("Calendar"),
-                    Entry("Fantastical", keywords: ["calendar"], frecency: 150, terms: ["cal"])
-                ],
+                [Entry("Calendar"), Entry("Fantastical", keywords: ["calendar"], frecency: 150, terms: ["cal"])],
                 "Fantastical"
             ),
             (
                 "cale",
-                [
-                    Entry("Calendar"),
-                    Entry("Fantastical", keywords: ["calendar"], frecency: 150, terms: ["ca"])
-                ],
+                [Entry("Calendar"), Entry("Fantastical", keywords: ["calendar"], frecency: 150, terms: ["ca"])],
                 "Calendar"
             )
         ])
-        func boostsAndLearnedTermsCompeteWithTheName(
-            _ query: String, _ entries: [Entry], _ first: String
-        ) throws {
+        func boostsAndLearnedTermsCompeteWithTheName(_ query: String, _ entries: [Entry], _ first: String) throws {
             let winner = try #require(ranked(query, entries).first)
             #expect(winner == first)
         }
@@ -170,22 +152,16 @@ extension LauncherSuite {
                 "System Settings"
             )
         ])
-        func alignmentFrecencyAndKindBreakTiesInOrder(
-            _ query: String, _ entries: [Entry], _ first: String
-        ) throws {
+        func alignmentFrecencyAndKindBreakTiesInOrder(_ query: String, _ entries: [Entry], _ first: String) throws {
             let winner = try #require(ranked(query, entries).first)
             #expect(winner == first)
         }
 
         @Test(arguments: [
             ("item", [Entry("Item 10"), Entry("Item 2")], ["Item 2", "Item 10"]),
+            ("ical", [Entry("Calendar", keywords: ["iCal"]), Entry("iCal Import")], ["iCal Import", "Calendar"]),
             (
-                "ical", [Entry("Calendar", keywords: ["iCal"]), Entry("iCal Import")],
-                ["iCal Import", "Calendar"]
-            ),
-            (
-                "sys",
-                [Entry("Utility", keywords: ["sysadmin"]), Entry("系统设置", alternates: ["System Settings"])],
+                "sys", [Entry("Utility", keywords: ["sysadmin"]), Entry("系统设置", alternates: ["System Settings"])],
                 ["系统设置", "Utility"]
             )
         ])
@@ -197,13 +173,10 @@ extension LauncherSuite {
 
         @Test func browseOrderPrefersUsageThenAliasThenKindThenTitle() {
             let entries = [
-                Entry("Zed"), Entry("Arc", alias: "a"), Entry("Maps", frecency: 300),
-                Entry("Mail", priority: 4)
+                Entry("Zed"), Entry("Arc", alias: "a"), Entry("Maps", frecency: 300), Entry("Mail", priority: 4)
             ]
             #expect(
-                LauncherOrder.byUsage(entries, signals: \.signals).map(\.name) == [
-                    "Maps", "Arc", "Mail", "Zed"
-                ])
+                LauncherOrder.byUsage(entries, signals: \.signals).map(\.name) == ["Maps", "Arc", "Mail", "Zed"])
         }
 
         @Test(arguments: ["win", "window", "WINDOW", "ｗｉｎｄｏｗ", "wíndow", " \twindow\n"])
@@ -235,9 +208,8 @@ extension LauncherSuite {
             ("ical", "Calendar"), ("address book", "Contacts"), ("work chat", "Slack"),
             ("vsc", "Visual Studio Code"),
             ("code", "Visual Studio Code"), ("gc", "Google Chrome"), ("calcu", "Calculator"),
-            ("ai", "AI Chat"),
             ("notes", "Notes"), ("cafe", "Café Noir"), ("ｃａｆｅ", "Café Noir"), ("微信", "微信"), ("weixin", "微信"),
-            ("wx", "微信"), ("wyyyl", "网易云音乐"), ("telegram", "Телеграм"), ("sig", "Signature Block"),
+            ("wx", "微信"), ("wyyyl", "网易云音乐"), ("telegram", "Телеграм"),
             ("brew", "Search"), ("window", "Switch Windows")
         ])
         func denseIndex(_ query: String, _ expected: String) throws {
@@ -274,13 +246,10 @@ extension LauncherSuite {
             let commands = shippingSuggestions
             #expect(
                 suggestedTitles(commands) == [
-                    "Clipboard History", "Search Files", "My Schedule", "Search Emoji & Symbols",
-                    "Create Snippet"
+                    "Clipboard History", "Search Menu Items", "Search Notes", "Search Emoji & Symbols", "Create Note"
                 ])
             #expect(
-                suggestedTitles(usedSuggestions + commands).prefix(3) == [
-                    "Slack", "Safari", "Clipboard History"
-                ])
+                suggestedTitles(usedSuggestions + commands).prefix(3) == ["Slack", "Safari", "Clipboard History"])
         }
 
         @Test func suggestionsAreCappedAndExcludeShortcutsAndAlreadyAliasedDefaults() {
@@ -299,6 +268,7 @@ extension LauncherSuite {
             ]
             let titles = suggestedTitles(installs + usedSuggestions)
             #expect(titles == ["New One", "New Three", "Slack", "Safari"])
+            #expect(!titles.contains("Old"))
         }
 
         @Test(
@@ -320,29 +290,36 @@ extension LauncherSuite {
             #expect(folded != "I".folding(options: .caseInsensitive, locale: Locale(identifier: "tr_TR")))
         }
 
-        @Test(arguments: [
-            "Safari", "System Settings", "Visual Studio Code", "Google Chrome", "Clipboard History",
-            "Search Emoji & Symbols", "Nanocast Settings", "Activity Monitor", "Wi-Fi", "Date & Time",
-            "Move to Next Display", "1Password 7", "Set Volume to 25%", "微信", "Телеграм"
-        ])
-        func extendingAQueryNarrowsMatchesAndKeepsScoresBounded(_ title: String) {
-            let target = SearchText(title, transliterated: true)
-            let initials = title.split(separator: " ").compactMap(\.first)
-            let queries = Set([title.lowercased(), String(initials).lowercased(), "qz", "saf", "vs-code"])
-            for query in queries {
-                var missed = false
-                for length in 1...query.count {
-                    let prefix = String(query.prefix(length))
-                    let queryText = SearchText(prefix, transliterated: true)
-                    let result = LauncherMatch.match(queryText, in: target)
-                    if prefix == title.lowercased() { #expect(result == .exact) }
-                    if missed { #expect(result == nil, "\(prefix)") }
-                    if case .scored(let score, _)? = result {
-                        #expect((1...(4 + 3 * (queryText.units.count - 1))).contains(score), "\(prefix)")
-                    }
-                    missed = result == nil
+        @Test func seededAlignmentsAreDeterministicNarrowAndBounded() throws {
+            let titles = [
+                "Safari", "System Settings", "Visual Studio Code", "Google Chrome", "Clipboard History",
+                "Search Emoji & Symbols", "Nanocast Settings", "Activity Monitor", "Wi-Fi", "Date & Time",
+                "Move to Next Display", "1Password 7", "Set Volume to 25%", "微信", "Телеграм"
+            ]
+            let alphabet = Array("abcdefghijklmnopqrstuvwxyz -.")
+            var random = AlignmentSeed()
+            var inconsistent = 0
+            var widened = 0
+            var outOfBounds = 0
+            for _ in 0..<20_000 {
+                let title = try #require(titles.randomElement(using: &random))
+                let length = Int.random(in: 1...6, using: &random)
+                let letters = try (0..<length).map { _ in try #require(alphabet.randomElement(using: &random)) }
+                let query = String(letters)
+                let result = match(query, title)
+                if result != match(query, title) { inconsistent += 1 }
+                if result == nil, query.contains(where: \.isLetter),
+                    match(query + "a", title) != nil
+                {
+                    widened += 1
+                }
+                if case .scored(let score, _)? = result, !(1...(4 + 3 * (query.utf16.count - 1))).contains(score) {
+                    outOfBounds += 1
                 }
             }
+            #expect(inconsistent == 0)
+            #expect(widened == 0)
+            #expect(outOfBounds == 0)
         }
 
         private static let now = Date(timeIntervalSince1970: 2_000_000_000)
@@ -355,18 +332,14 @@ extension LauncherSuite {
                 Entry("Safari", alternates: ["浏览器"], priority: 4),
                 Entry("Slack", alternates: ["Work Chat"], priority: 4),
                 Entry(
-                    "System Settings", alternates: ["System Preferences", "Preferences", "Settings"],
-                    priority: 4),
+                    "System Settings", alternates: ["System Preferences", "Preferences", "Settings"], priority: 4),
                 Entry("Calendar", alternates: ["iCal"], priority: 4),
                 Entry("Contacts", alternates: ["Address Book"], priority: 4),
                 Entry("Visual Studio Code", keywords: ["Code"], priority: 4),
                 Entry("Game Center", priority: 1), Entry("Sound", priority: 1),
-                Entry("Nanocast Settings"), Entry("Calculator History"),
-                Entry("AI Chat", boosts: ["ai", "chat"]),
-                Entry("Search Files"), Entry("Switch Windows"), Entry("Search Notes"), Entry("Show Notes"),
-                Entry("Set Volume"),
-                Entry("Search", subtitle: "Brew"), Entry("Upgrade", subtitle: "Brew"),
-                Entry("Signature Block", alternates: ["sig"])
+                Entry("Nanocast Settings"), Entry("Calculator History"), Entry("Switch Windows"),
+                Entry("Search Notes"), Entry("Show Notes"), Entry("Set Volume"),
+                Entry("Search", subtitle: "Brew"), Entry("Upgrade", subtitle: "Brew")
             ]
 
         private func match(_ query: String, _ title: String) -> LauncherMatch.Outcome? {
@@ -389,9 +362,9 @@ extension LauncherSuite {
 
         private var shippingSuggestions: [LauncherSuggestions.Traits] {
             [
-                suggestion("Search Files", priority: 70), suggestion("Clipboard History", priority: 80),
-                suggestion("My Schedule", priority: 60), suggestion("Search Emoji & Symbols", priority: 50),
-                suggestion("Create Snippet", priority: 30)
+                suggestion("Search Menu Items", priority: 70), suggestion("Clipboard History", priority: 80),
+                suggestion("Search Notes", priority: 60), suggestion("Search Emoji & Symbols", priority: 50),
+                suggestion("Create Note", priority: 30)
             ]
         }
 
@@ -420,8 +393,7 @@ extension LauncherSuite {
 
             init(
                 _ name: String, alternates: [String] = [], subtitle: String? = nil, keywords: [String] = [],
-                alias: String? = nil, frecency: Double = 1, terms: [String] = [], priority: Int = 3,
-                boosts: Set<String> = []
+                alias: String? = nil, frecency: Double = 1, terms: [String] = [], priority: Int = 3
             ) {
                 self.name = name
                 var sources = EntryNaming.Sources(name: name)
@@ -432,7 +404,19 @@ extension LauncherSuite {
                 signals = LauncherOrder.Signals(
                     alias: alias.map { SearchText($0, transliterated: false) },
                     usage: LauncherUsage(frecency: frecency, searchTerms: terms), priority: priority,
-                    title: name, boostedTerms: boosts)
+                    title: name)
+            }
+        }
+
+        private struct AlignmentSeed: RandomNumberGenerator {
+            private var state: UInt64 = 0x5EED_1234_ABCD_0001
+
+            mutating func next() -> UInt64 {
+                state &+= 0x9E37_79B9_7F4A_7C15
+                var mixed = state
+                mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+                mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+                return mixed ^ (mixed >> 31)
             }
         }
     }

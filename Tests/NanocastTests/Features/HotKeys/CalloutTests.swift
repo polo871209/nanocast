@@ -146,13 +146,8 @@ extension HotKeysSuite {
             #expect(Theme.Size.checkbox > 0)
         }
 
-        // MARK: Localized instructions
-
-        @Test(arguments: instructions, AppLanguage.allCases)
-        func anInstructionFitsTwoLines(_ key: String, _ language: AppLanguage) throws {
-            let table = try #require(
-                Bundle.nanocast.url(forResource: language.rawValue, withExtension: "lproj"))
-            let label = try #require(Bundle(url: table)).localizedString(forKey: key, value: nil, table: nil)
+        @Test(arguments: instructions)
+        func anInstructionFitsTwoLines(_ label: String) {
             let text = Text(verbatim: label)
                 .font(Theme.Typography.compactKeyCap)
                 .frame(width: Self.size.width - Theme.Spacing.md * 2)

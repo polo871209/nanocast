@@ -3,7 +3,7 @@
 The local [CalculatorEngine](../../Packages/CalculatorEngine/Package.swift) package evaluates
 queries and formats answers. Its `Dates/`, `Currency/` and `Units/` directories own their lookup
 tables. The app owns `CalcMemo`, the rate store, region monitoring, history and the palette UI in
-`Nanocast/Features/Calculator/`. Widgets use the same clock formatting as the calculator.
+`Nanocast/Features/Calculator/`.
 
 ## Invariants
 
@@ -32,7 +32,7 @@ tables. The app owns `CalcMemo`, the rate store, region monitoring, history and 
 - **A workday is 8 hours, and nothing consults a calendar.** Weekends and public holidays would make
   the same query answer differently on two Macs, and the only supported source for them is EventKit,
   whose Full Calendar Access grant a calculator must never provoke mid-keystroke. `workdays` is
-  therefore an ordinary time unit, and `calendarEnabled` stays the Calendar feature's own consent.
+  therefore an ordinary time unit.
 - **`CurrencyData.generated.swift` is emitted by `node Scripts/gen-currencies.js`** and never hand-edited.
   Four currency tables are hand-maintained, all in `CalcCurrency`: `contested`, the nouns several
   currencies share (`dollars`, `pounds`); `isoNames`, the standard's own names where CLDR substitutes
@@ -861,10 +861,6 @@ The fetch runs on a private **cacheless** `URLSession` (`.ephemeral`, `urlCache 
 `URLSession.shared`, so `currency-rates.json` stays the only copy on disk. The feed serves the table
 `Cache-Control: public, max-age=…`, so the shared session would keep a second copy in the on-disk
 `URLCache` that deleting the snapshot doesn't touch.
-
-Nanocast fetches fiat rates from `tinycast.dev/api/v1/currencies` and cryptocurrency prices
-from `tinycast.dev/api/v1/currencies/crypto`. The `symbols` query parameter lists the coin codes
-supported by the calculator.
 
 Rates come from `CurrencyRateStore` (`Features/Calculator/`, owned by `AppCore`), which issues two
 requests concurrently: the fiat table, keyed `<base><code>` with the base's own row omitted, and the

@@ -10,40 +10,40 @@ enum UnitCategory: String, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .length: return String(localized: "Length", bundle: .module)
-        case .weight: return String(localized: "Weight", bundle: .module)
-        case .temperature: return String(localized: "Temperature", bundle: .module)
-        case .time: return String(localized: "unit-category-time", defaultValue: "Time", bundle: .module)
-        case .area: return String(localized: "Area", bundle: .module)
-        case .volume: return String(localized: "Volume", bundle: .module)
-        case .digitalStorage: return String(localized: "Digital Storage", bundle: .module)
-        case .angle: return String(localized: "Angle", bundle: .module)
-        case .speed: return String(localized: "Speed", bundle: .module)
-        case .pressure: return String(localized: "Pressure", bundle: .module)
-        case .dataRate: return String(localized: "Data Transfer Rate", bundle: .module)
-        case .acceleration: return String(localized: "Acceleration", bundle: .module)
-        case .force: return String(localized: "Force", bundle: .module)
-        case .energy: return String(localized: "Energy", bundle: .module)
-        case .power: return String(localized: "Power", bundle: .module)
-        case .frequency: return String(localized: "Frequency", bundle: .module)
-        case .electricCurrent: return String(localized: "Electric Current", bundle: .module)
-        case .voltage: return String(localized: "Voltage", bundle: .module)
-        case .resistance: return String(localized: "Resistance", bundle: .module)
-        case .electricCharge: return String(localized: "Electric Charge", bundle: .module)
-        case .volumeFlow: return String(localized: "Volume Flow Rate", bundle: .module)
-        case .capacitance: return String(localized: "Capacitance", bundle: .module)
-        case .inductance: return String(localized: "Inductance", bundle: .module)
-        case .conductance: return String(localized: "Conductance", bundle: .module)
-        case .magneticFlux: return String(localized: "Magnetic Flux", bundle: .module)
-        case .magneticFluxDensity: return String(localized: "Magnetic Flux Density", bundle: .module)
-        case .torque: return String(localized: "Torque", bundle: .module)
-        case .substance: return String(localized: "Amount of Substance", bundle: .module)
-        case .fuelEconomy: return String(localized: "Fuel Economy", bundle: .module)
-        case .fuelConsumption: return String(localized: "Fuel Consumption", bundle: .module)
-        case .compound: return String(localized: "Compound Units", bundle: .module)
-        case .pixels: return String(localized: "Pixels", bundle: .module)
-        case .pixelArea: return String(localized: "Pixel Area", bundle: .module)
-        case .pixelDensity: return String(localized: "Pixel Density", bundle: .module)
+        case .length: return "Length"
+        case .weight: return "Weight"
+        case .temperature: return "Temperature"
+        case .time: return "Time"
+        case .area: return "Area"
+        case .volume: return "Volume"
+        case .digitalStorage: return "Digital Storage"
+        case .angle: return "Angle"
+        case .speed: return "Speed"
+        case .pressure: return "Pressure"
+        case .dataRate: return "Data Transfer Rate"
+        case .acceleration: return "Acceleration"
+        case .force: return "Force"
+        case .energy: return "Energy"
+        case .power: return "Power"
+        case .frequency: return "Frequency"
+        case .electricCurrent: return "Electric Current"
+        case .voltage: return "Voltage"
+        case .resistance: return "Resistance"
+        case .electricCharge: return "Electric Charge"
+        case .volumeFlow: return "Volume Flow Rate"
+        case .capacitance: return "Capacitance"
+        case .inductance: return "Inductance"
+        case .conductance: return "Conductance"
+        case .magneticFlux: return "Magnetic Flux"
+        case .magneticFluxDensity: return "Magnetic Flux Density"
+        case .torque: return "Torque"
+        case .substance: return "Amount of Substance"
+        case .fuelEconomy: return "Fuel Economy"
+        case .fuelConsumption: return "Fuel Consumption"
+        case .compound: return "Compound Units"
+        case .pixels: return "Pixels"
+        case .pixelArea: return "Pixel Area"
+        case .pixelDensity: return "Pixel Density"
         }
     }
 

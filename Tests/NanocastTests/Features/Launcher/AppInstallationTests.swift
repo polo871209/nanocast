@@ -11,9 +11,7 @@ extension LauncherSuite {
     struct AppInstallationTests {
         @Test func overlappingScopesAndSymlinksKeepOneRowPerInstallation() async throws {
             let apps = try await Installations()
-            let copies = apps.launcher.results("Android Studio").entries.filter {
-                $0.bundleID == apps.bundleID
-            }
+            let copies = apps.launcher.results("Android Studio").entries.filter { $0.bundleID == apps.bundleID }
             #expect(copies.count == 4)
             #expect(Set(copies.map(\.id)).count == 4)
             #expect(Set(copies.map(\.url)) == [apps.stable, apps.old, apps.backup, apps.preview])
@@ -43,8 +41,7 @@ extension LauncherSuite {
 
         @Test func aDistinctVersionNeedsNoFolderAndASingleInstallationNeedsNoSubtitle() async throws {
             let apps = try await Installations()
-            let older = try #require(
-                apps.launcher.results("Android Studio").entries.first { $0.url == apps.old })
+            let older = try #require(apps.launcher.results("Android Studio").entries.first { $0.url == apps.old })
             let utility = try #require(apps.launcher.index.apps.first { $0.url == apps.utility })
             #expect(older.subtitle == "2025.2")
             #expect(utility.subtitle == nil)
@@ -115,8 +112,7 @@ extension LauncherSuite {
             }
             await launcher.index.refresh()
 
-            #expect(
-                launcher.results("Android Studio").entries.filter { $0.bundleID == apps.bundleID }.count == 1)
+            #expect(launcher.results("Android Studio").entries.filter { $0.bundleID == apps.bundleID }.count == 1)
             let remaining = try #require(launcher.index.apps.first { $0.bundleID == apps.bundleID })
             #expect(remaining.subtitle == nil)
             #expect(remaining.primaryInstallationID == nil)
@@ -152,8 +148,7 @@ extension LauncherSuite {
 
             #expect(
                 store.keys == [
-                    mixed.app.preferenceKey, "unavailable-app", mixed.folder.favoriteKey,
-                    mixed.file.favoriteKey
+                    mixed.app.preferenceKey, "unavailable-app", mixed.folder.favoriteKey, mixed.file.favoriteKey
                 ])
             #expect(store.orderedItems(entries: [], files: []).isEmpty)
             #expect(store.keys.count == 4)
@@ -193,64 +188,16 @@ extension LauncherSuite {
             #expect(!restored.isFavorite(mixed.file))
         }
 
-        @Test(arguments: ["ru", "ja", "ko", "de", "fr", "es", "pt", "it", "nl", "sv"])
-        func interfaceOnlyTranslationsDoNotChangeIndexedNamesOrSearchTerms(_ language: String) async throws {
-            let launcher = try Launcher(systemLanguages: ["en"])
-            let app = try LocalizedApp(in: launcher.root, systemLanguage: "en", interfaceLanguage: language)
-            let bundle = try #require(Bundle(url: app.url))
-            let preferred = Bundle.preferredLocalizations(
-                from: bundle.localizations, forPreferences: [language])
-            let bestLanguage = try #require(preferred.first)
-            #expect(bestLanguage == language)
-            let resources = try #require(bundle.resourceURL)
-            let table = try #require(
-                Bundle(url: resources.appending(path: "\(language).lproj", directoryHint: .isDirectory)))
-            #expect(
-                table.localizedString(forKey: "CFBundleDisplayName", value: nil, table: "InfoPlist")
-                    == "InterfaceOnlyFixture")
+        @Test func appNamesReadTheEnglishLocalizationAndKeepTheDeclarationSearchable() async throws {
+            let launcher = try Launcher()
+            let app = try LocalizedApp(in: launcher.root)
 
             await launcher.scan(scopes: [app.url])
             let indexed = try #require(launcher.index.apps.first { $0.bundleID == app.bundleID })
-            #expect(indexed.name == "SystemLanguageFixture")
+            #expect(indexed.name == "EnglishFixtureName")
             #expect(indexed.keywords == ["DeclaredFixtureName"])
             #expect(launcher.results("DeclaredFixtureName").entries.contains { $0.bundleID == app.bundleID })
-            #expect(
-                launcher.results("SystemLanguageFixture").entries.contains { $0.bundleID == app.bundleID })
-            #expect(
-                !launcher.results("InterfaceOnlyFixture").entries.contains { $0.bundleID == app.bundleID })
-        }
-
-        @Test func theDefaultIndexReadsMacOSLanguagePreferences() async throws {
-            let globalLanguages =
-                CFPreferencesCopyValue(
-                    "AppleLanguages" as CFString, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser,
-                    kCFPreferencesAnyHost) as? [String]
-            let interfaceLanguages = Locale.preferredLanguages
-            let systemLanguage = (globalLanguages ?? interfaceLanguages).first ?? "en"
-            let interfaceLanguage = interfaceLanguages.first ?? "en"
-            let launcher = try Launcher()
-            let app = try LocalizedApp(
-                in: launcher.root, systemLanguage: systemLanguage, interfaceLanguage: interfaceLanguage)
-
-            await launcher.scan(scopes: [app.url])
-
-            let indexed = try #require(launcher.index.apps.first { $0.bundleID == app.bundleID })
-            #expect(indexed.name == "SystemLanguageFixture")
-            #expect(
-                launcher.results("SystemLanguageFixture").entries.contains { $0.bundleID == app.bundleID })
-        }
-
-        @Test func theIndexUsesSystemLanguageWhenFoundationResolvesTheInterfaceName() async throws {
-            let launcher = try Launcher(systemLanguages: ["ru"])
-            let app = try LocalizedApp(in: launcher.root, systemLanguage: "ru", interfaceLanguage: "en")
-            let interfaceLanguage = try #require(Bundle.main.preferredLocalizations.first)
-            #expect(interfaceLanguage == "en")
-            let bundle = try #require(Bundle(url: app.url))
-            #expect(bundle.appDisplayName == "InterfaceOnlyFixture")
-
-            await launcher.scan(scopes: [app.url])
-            let indexed = try #require(launcher.index.apps.first { $0.bundleID == app.bundleID })
-            #expect(indexed.name == "SystemLanguageFixture")
+            #expect(launcher.results("EnglishFixtureName").entries.contains { $0.bundleID == app.bundleID })
         }
 
         @MainActor
@@ -296,7 +243,7 @@ extension LauncherSuite {
             let favorites: FavoritesStore
             let index: AppIndex
 
-            init(systemLanguages: [String]? = nil) throws {
+            init() throws {
                 scratch = try ScratchDirectory("app-installations")
                 preferences = try ScratchDefaults("app-installations")
                 root = scratch.url.resolvingSymlinksInPath()
@@ -305,16 +252,12 @@ extension LauncherSuite {
                 aliases = AliasStore(defaults: defaults)
                 visibility = VisibilityStore(defaults: defaults)
                 favorites = FavoritesStore(defaults: defaults)
-                hotKeys = HotKeyManager(defaults: defaults, center: FakeHotKeyCenter())
-                if let systemLanguages {
-                    index = AppIndex(ranking: ranking, aliases: aliases, systemLanguages: { systemLanguages })
-                } else {
-                    index = AppIndex(ranking: ranking, aliases: aliases)
-                }
+                hotKeys = HotKeyManager(defaults: defaults)
+                index = AppIndex(ranking: ranking, aliases: aliases)
             }
 
             func scan(scopes: [URL]) async {
-                let settings = AppSettings(defaults: preferences.defaults, domain: preferences.name)
+                let settings = AppSettings(defaults: preferences.defaults)
                 settings.searchScopes = scopes.map(\.path)
                 settings.launcherShowsSuggestions = true
                 settings.rootSearchSensitivity = .default
@@ -323,8 +266,7 @@ extension LauncherSuite {
             }
 
             func results(_ query: String) -> AppIndex.Results {
-                index.orderedResults(
-                    query: query, visibility: visibility, favorites: favorites, hotKeys: hotKeys)
+                index.orderedResults(query: query, visibility: visibility, favorites: favorites, hotKeys: hotKeys)
             }
         }
 
@@ -361,20 +303,14 @@ extension LauncherSuite {
             let url: URL
             let bundleID = "com.nanocast.localized-fixture.\(UUID())"
 
-            init(in root: URL, systemLanguage: String, interfaceLanguage: String) throws {
+            init(in root: URL) throws {
                 url = root.appending(path: "Localized.app", directoryHint: .isDirectory)
                 try writeApp(
                     at: url, id: bundleID, version: "1.0",
                     names: ["CFBundleDevelopmentRegion": "en", "CFBundleDisplayName": "DeclaredFixtureName"])
-                let resources = url.appending(path: "Contents/Resources", directoryHint: .isDirectory)
                 try writePlist(
-                    ["CFBundleDisplayName": "SystemLanguageFixture"],
-                    to: resources.appending(path: "\(systemLanguage).lproj/InfoPlist.strings"))
-                if interfaceLanguage != systemLanguage {
-                    try writePlist(
-                        ["CFBundleDisplayName": "InterfaceOnlyFixture"],
-                        to: resources.appending(path: "\(interfaceLanguage).lproj/InfoPlist.strings"))
-                }
+                    ["CFBundleDisplayName": "EnglishFixtureName"],
+                    to: url.appending(path: "Contents/Resources/en.lproj/InfoPlist.strings"))
             }
         }
 
@@ -396,8 +332,7 @@ extension LauncherSuite {
         nonisolated private static func writePlist(_ plist: [String: String], to url: URL) throws {
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(
-                to: url)
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: url)
         }
     }
 }

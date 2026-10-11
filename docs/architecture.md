@@ -17,20 +17,16 @@ test suites and the purity check in `./Scripts/lint.sh` are what hold them apart
 │ SearchRelevance · LauncherMatch · EntryNaming · ScriptRomanization ·       │
 │ LauncherOrder · LauncherSuggestions · LauncherRankingStore · SearchScopes · │
 │ FileSearch{Query,Result,Scope} ·                                           │
-│ CalculatorEngine · EmojiCatalog · EmojiGridGeometry · PaletteGridGeometry · │
-│ SystemAction ·                                                             │
+│ CalculatorEngine · EmojiCatalog · EmojiGridGeometry · SystemAction ·        │
 │ VolumeLevel ·                                                              │
 │ WindowCommand · WindowPlacementEngine · WindowActionMemory · WindowLayout/* ·      │
 │ CustomWindowSize{,Store} · Room/* ·                                        │
 │ Uninstall{Target,SearchRoot,Rules,Protection,Plan} ·                       │
-│ Quicklink{,Destination,Store,Archive} · AppleShortcut · Notes/Model/* ·    │
-│ Snippets/Model/* ·                                                         │
+│ LinkDestination · Notes/Model/* ·                                          │
 │ ShellCommandRunner · DoubleTap{Modifier,Detector} · ClipboardStore ·       │
 │ RaycastDecoder · Scrypt · AppSettingsKey · SettingsBackupCoverage          │
 │ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity} ·               │
 │ HotKeySpelling · WindowManagementFileFormat ·                              │
-│ MeetingLink · MeetingEvent · UpcomingWindow · MeetingDay · MenuBarSummary  │
-│ AutoJoinPolicy · EventDraft · SupportReminderSchedule ·                    │
 │ MenuSearch{Item,Shortcut,Query,TreeNode,SnapshotPolicy,Target} ·           │
 │ WindowSwitch{Entry,Order,Query}                                            │
 └──────────────────────────────────┬─────────────────────────────────────────┘
@@ -41,13 +37,13 @@ test suites and the purity check in `./Scripts/lint.sh` are what hold them apart
 │ AXWindowAccess · AXScreens · WindowInventory · WindowLayoutRunner ·        │
 │ RoomWindowSweep · RoomRunner ·                                             │
 │ IconCache · WindowMover · UninstallScanner · UninstallRunner ·             │
-│ SystemActionRunner · QuicklinkLauncher · TextInjector ·             │
-│ SnippetKeywordListener · NotesRepository · CurrencyRateStore · Paster ·    │
+│ SystemActionRunner · NotesRepository · CurrencyRateStore ·                 │
+│ Paster ·                                                                   │
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
 │ SecureInputMonitor · RunningAppsMonitor ·                                  │
-│ CalendarStore · MeetingLauncher · MeetingClock · CameraSession ·           │
-│ SupportReminderStore · AXMenuAccess · WindowZOrder · WindowSwitchSweep ·   │
-│ AppleShortcutRunner · SettingsFileRepository · SettingsFileMonitor ·       │
+│ CameraSession ·                                                            │
+│ AXMenuAccess · WindowZOrder · WindowSwitchSweep ·                          │
+│ SettingsFileRepository · SettingsFileMonitor ·                             │
 │ WindowManagementSettingsFile                                               │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ published through
@@ -65,15 +61,15 @@ Larger features group related work together and use the following directories wh
 - **`Model/`: pure.** Foundation only, plus SQLite3 or CoreGraphics where the data demands it.
   Everything from the environment is **injected**: `CalcEngine` takes `now` / `calendar` / `rates`,
   `LauncherRankingStore` takes `now` and its file URL, `WindowActionMemory` takes `now` as a parameter,
-  `UninstallRules` is handed directory _names_ rather than URLs, and `QuicklinkStore` is handed the home
-  directory. This is the layer that **decides** things.
+  `UninstallRules` is handed directory _names_ rather than URLs, and `LinkDestination` is handed the
+  home directory. This is the layer that **decides** things.
 - **`Service/`: effects.** Stores, monitors, runners, scanners and AppKit glue. Every `AXUIElement`
   call, `CGEventTap`, `NSWorkspace.open`, `URLSession` request, `FileManager` walk and CoreAudio read
   lives here. This is the layer that **does** things.
 - **`UI/` and `Settings/`: views**, plus the feature's coordinator. Declarative, thin, holding no policy.
 
-The rule is checkable, which is the point: **a file under `Model/` may not import AppKit or SwiftUI**,
-and `./Scripts/lint.sh` fails when one does. A `Model/` type that a suite cannot build without the
+The rule is checkable, which is the point: **a file under `Model/` may not import AppKit, SwiftUI or
+Cocoa**, and the `model_purity` rule in `.swiftlint.yml` fails `./Scripts/lint.sh` when one does. A `Model/` type that a suite cannot build without the
 running app is the signal that an effect leaked into the decision layer.
 
 The boundary keeps effects out of decisions: `CalcEngine.evaluate` is handed a finished
@@ -89,36 +85,28 @@ selection to that row count. The shared primitives in `DesignSystem/` and system
 
 The [root package](../Package.swift) compiles the app sources as a library for indexing and tests.
 Only Xcode builds the app entry point, which requires the signed bundle's identity and Info.plist.
-Both build systems compile the three helper executables and link the same shared libraries.
-`FileIndexing` owns the index format, crawler and queries. `DictationCore` defines the models,
-audio segmentation and worker messages. `ProcessIO` handles length-prefixed messages for the
-dictation helper and the app's other processes.
+Both build systems compile the two helper executables and link the same shared libraries.
+`FileIndexing` owns the index format, crawler and queries. `ProcessIO` handles length-prefixed
+messages between the app and its other processes.
 
 Each local package owns its tests. The root manifest points to those same test directories so
-SwiftPM and VS Code can run the app and both packages together. The `Nanocast` scheme includes
+SwiftPM and VS Code can run the app and the package together. The `Nanocast` scheme includes
 each package’s test target directly. The root manifest also exposes `NanocastEndToEndTests` for
 discovery. Selecting a UI test runs it in Xcode’s [isolated app](testing.md#end-to-end-ui-tests).
 
 - [CalculatorEngine](../Packages/CalculatorEngine/Package.swift) owns evaluation, number formatting,
-  clock formatting, the generated tables and localized answers. The app supplies the clock, calendar,
-  regional preferences and rate snapshot. It also owns history and network access.
-- [SyntaxHighlighting](../Packages/SyntaxHighlighting/Package.swift) returns token kinds and UTF-16
-  ranges for a code block. Chat chooses the colours and renders the text.
+  clock formatting and the generated tables. The app supplies the clock, calendar, regional
+  preferences and rate snapshot. It also owns history and network access.
 
 ## Single-owner core
 
 `AppCore.shared` (`App/AppCore.swift`) is a `@MainActor` singleton owning every long-lived thing in the
-app: the stores (`AppIndex`, `ClipboardStore`, `SnippetsStore`, `QuicklinkStore`, `CustomCommandStore`,
-`FavoritesStore`, `VisibilityStore`, `AliasStore`, `LauncherRankingStore`, `CalculatorHistoryStore`,
-`CurrencyRateStore`, `FrequentEmojiStore`, `CalendarStore`), the managers, monitors and clocks
-(`ClipboardManager`, the opt-in `ClipboardTextIndexer`, the opt-in `SettingsFileRepository`, the
-`SettingsBindingSet` it shares with iCloud Sync,
-`HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`,
-`SnippetKeywordListener`), the shared state
-(`AppSettings`, `PaletteState`, `FileSearchSession`, `MenuSearchSession`, `UninstallSession`,
-`MeetingClock`), `NotesStore`, the twenty-two feature coordinators (`CloudSyncCoordinator` owns the
-opt-in iCloud Sync session) and the
-window controllers.
+app: the stores (`AppIndex`, `ClipboardStore`, `CustomCommandStore`, `FavoritesStore`,
+`VisibilityStore`, `AliasStore`, `LauncherRankingStore`, `CalculatorHistoryStore`, `CurrencyRateStore`,
+`FrequentEmojiStore`), the managers and monitors (`ClipboardManager`, the opt-in `ClipboardTextIndexer`,
+the `SettingsFileRepository`, `HotKeyManager`, `HyperKeyManager`,
+`RunningAppsMonitor`), the shared state (`AppSettings`, `PaletteState`, `FileSearchSession`,
+`MenuSearchSession`, `UninstallSession`), `NotesStore`, the feature coordinators, and the window controllers.
 
 `AppDelegate.applicationDidFinishLaunching` calls `AppCore.shared.start(launchedByUser:)` and nothing
 else; the delegate only reads the launch Apple Event to tell a plain open from a login-item or URL
@@ -127,7 +115,7 @@ launch. That is the one wiring point, and `start` reads as the app's whole boot 
 **Feature actions live on that feature's coordinator, and a view must never reach past a coordinator
 into a store to mutate it.** That is the rule; `AppCore` holds only the closure wiring that connects a
 hotkey to a coordinator. Views inject `AppCore` through `@Environment` and use it as the _locator_ for
-those coordinators: `core.quicklinkCoordinator.deleteQuicklink(…)` is the shape, and the alternative
+those coordinators — `core.customCommandCoordinator.deleteCustomCommand(…)` is the shape, and the alternative
 is injecting fifteen coordinators separately for no gain. Reading a store off `AppCore` to render it is
 fine too; deciding something with one is what the rule forbids. `showNotice`, `confirm`,
 `reportFailure`, `showMessage` and `pickVolume` are forwarders on `AppCore` itself, so
@@ -148,19 +136,11 @@ to a process that exits, and the helper (which has no database, clipboard or set
 handed an input path and answers with bounded text down a pipe. Its `thumbnail` mode writes the
 clipboard's downscaled image copies, so a full-size decode stays out of the app unless that fails.
 
-Dictation similarly runs its model adapters in a bundled helper, with bounded in-memory audio and
-text over pipes. The coordinator keeps microphone capture, UI and insertion in Nanocast; the model
-store starts the helper on demand and reaps it after the selected idle delay or a model switch.
-`AppCore` owns the audio ducker and starts volume recovery on every launch, even when Dictation is off.
-
 ## Entry points and windows
 
-`NanocastLaunch` (`@main`) pins the interface language, then runs `NanocastApp`, which declares
-only two `MenuBarExtra` scenes: Nanocast's own item and the
-calendar's, each inserted by one preference and independent of the other; everything else visible is
-driven imperatively from AppKit. Notes' item and the AI usage gauge are `NSStatusItem`s their
-coordinators add and remove (`NotesCoordinator`, `PlanUsageCoordinator`), since a gauge drawn per
-read and a menu of hosted rows are AppKit's to own.
+`NanocastApp` (`@main`) declares
+only Nanocast's own `MenuBarExtra`, inserted by one preference; everything else visible is driven
+imperatively from AppKit.
 
 - **Command palette**: a borderless floating `NSPanel` (`Palette/PalettePanel.swift`) hosting SwiftUI
   via `NSHostingView`, managed by `PaletteWindowController`. It toggles between a compact bar and the
@@ -184,27 +164,17 @@ read and a menu of hosted rows are AppKit's to own.
   Markdown over the literal source, switches among local Markdown files and stays visible on focus
   loss. The displayed string is the canonical file source; there is no source/display mapping.
   See [features/notes.md](features/notes.md).
-- **AI Chat**: a titled `AppWindowController` window owned by `AIChatCoordinator`: an
-  `NSSplitViewController` with a collapsible sidebar of saved chats beside the open conversation, as
-  Settings is built. The conversation lives on `AppCore.aiChats`, not the window, so closing it cancels
-  nothing. Quick AI is the same feature's palette screen. See [features/ai.md](features/ai.md).
-- **The main menu**: shaped by `NanocastApp`'s `.commands`, which rebinds ⌘Q to Close Window for the AI
-  Chat window. It is only ever on screen while a titled window is open, so it is those windows' menu
-  bar. It must stay declarative. Settings' process declares its own, in `SettingsApp`.
+- **The main menu**: shaped by `NanocastApp`'s `.commands`, which drops Quit. It is only ever on
+  screen while a titled window is open, so it is those windows' menu bar. It must stay declarative.
+  Settings' process declares its own, in `SettingsApp`, which rebinds ⌘Q to close Settings.
 - **Dialogs**: borderless `DialogPanel`s driven by `DialogController`, the app's only presenter for
   confirmations, failure reports and value prompts outside Settings, whose panes ask with SwiftUI's
   sheet-style `confirmationDialog` or `alert`. Presentation is `async`, so nothing blocks the main
   actor, and the presenter refuses a second dialog while one is up; that, not a flag, is what stops a
   held hotkey stacking dialogs.
-- **Support**: a titled `AppWindowController` window owned by `SupportCoordinator`, sized to the
-  height its content measured. Every route into it (the palette's menu circle, Settings → About, the
-  menu bar, the launcher, and the 30-day reminder) lands on `showSupport()`, which is what moves the
-  reminder's anchor. See [features/support.md](features/support.md).
-- **The camera surfaces**: a borderless, non-activating `CameraPanel` at `.floating`, in two
-  shapes over one `CameraSession`: `CameraPreviewController`, owned by `CalendarCoordinator`, gates a
-  join and doubles as auto join's confirmation; `CameraCoordinator`, owned by `AppCore`, is the
-  standalone `Open Camera` command. See [features/camera.md](features/camera.md) and
-  [features/calendar.md](features/calendar.md).
+- **The camera** — a borderless, non-activating `CameraPanel` at `.floating` over one
+  `CameraSession`, driven by `CameraCoordinator` on `AppCore` for the `Open Camera` command. See
+  [features/camera.md](features/camera.md).
 - **HUDs** are separate, because a dialog asks and a HUD reports: `MessageHUDController` (the pill) and
   `VolumeHUDController` (the level box), both over a shared `HUDPresenter` that owns the
   one-at-a-time, auto-dismiss and fade policy. See [ui.md](ui.md#dialogs--hud).
@@ -224,11 +194,8 @@ Nanocast is the main app and the processes it starts, and each of those links to
 | --------------------- | ----------------------------------------------------------------- | -------------------------------------- |
 | Main app              | every engine and every long-lived store                           | launch to quit                         |
 | Settings              | this executable again, `--role=settings`                          | while its window is open               |
-| Color sampler         | this executable again, `--role=color-sampler`, with AppKit’s picker | one foreground color selection         |
 | `ClipboardTextHelper` | text recognition and the thumbnail for one clipboard item         | one item                               |
 | `FileIndexHelper`     | the File Search crawl                                             | one crawl                              |
-| Nanocast Dictation    | the dictation model adapters, as a helper app with its own bundle | until the idle delay or a model switch |
-| An extension          | one installed extension's commands, never a `ProcessRole`         | until `stop` or the idle delay         |
 
 Three rules decide where new work runs:
 
@@ -236,16 +203,15 @@ Three rules decide where new work runs:
   Keychain items, preferences and `AppPaths`, and only Nanocast's own code runs in one. Code from anyone
   else never runs as a role, so it never holds Nanocast's identity.
 - **The main app is the hub.** Only it runs engines. Another process asks it for work and mirrors what it
-  knows, and never talks to a third: Settings sends a backup import to the main app rather than running
-  it.
+  knows, and never talks to a third: Settings sends shortcut and backup work to the main app rather
+  than running it.
 - **A process lives as long as its work.** On macOS 27 a long-lived process keeps the pages its freed
   memory used, so work with a large passing peak gets a process that exits when the work ends. A headless
   Swift process also costs about 4 MB before it does anything, so always-on work joins a process that is
   already running rather than starting one of its own.
 
-`ProcessLink.spawn` starts any executable with a typed link on its stdin and stdout, its own frame
-limit and, when asked, a pipe for its stderr, and `App/ProcessLink+Role.swift` starts this one as a
-role. A role speaks this build's `Codable` types, so
+`ProcessLink.spawn` starts any executable with a typed link on its stdin and stdout, and
+`App/ProcessLink+Role.swift` starts this one as a role. A role speaks this build's `Codable` types, so
 both ends must be one build: `Platform/Processes/LaunchedExecutable.swift` pins the executable's file identity at
 launch, and a role never starts once an update or a rebuild has replaced it; Settings then offers a
 relaunch.
@@ -280,7 +246,7 @@ and nothing is copied.
   collections are atomic. Settings reapplies later unacknowledged edits when a value arrives, so a
   pane keeps the user's latest input while the main app catches up. Each process writes the
   resulting values into its defaults before its stores reload, since cfprefsd delivers writes late.
-  Quicklinks, chat presets, custom quick actions, the login item and the learning stores (ranking,
+  The login item and the learning stores (ranking,
   frequent emoji, calculator history) are domains, re-read whole; the ranking's write settles before the
   peer is told. A store a pane writes outside defaults must be a `SharedDomain`, or the main app writes
   its stale copy back; `AppCore` binds every case in a switch, so a new one fails to build until both
@@ -289,18 +255,16 @@ and nothing is copied.
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
 - **Work only the main app can do** goes as a `SettingsAction`: the palette editors, rooms, running a
-  layout, iCloud Sync, the file index, dictation models, the settings file, updates and Support. MCP
-  edits, authentication, backup operations and an extension's settings use the same request and reply
-  lifecycle. Losing the
-  connection finishes all pending requests. Status comes back as `MainAppStatus`, rebuilt under
-  observation and sent when it changes. While the log is visible, Developer Mode requests the
-  selected run's current standard error. Panes use `MainAppLink` for both.
+  layout, the file index, the settings file, updates and onboarding. Backup operations use the same
+  request and reply lifecycle. Losing the connection finishes all pending requests. What only the main app
+  knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach
+  both through `MainAppLink` in the environment.
 - **Shortcut recording** pauses the main app's engines through `HotKeyManager.isRecordingInSettings`; the
   child's own `HotKeyManager` is loaded but never activated, so it registers nothing.
 
 ## Observation
 
-35 types are `@MainActor @Observable`. Nothing uses `ObservableObject` or `@Published`, and views read
+52 types are `@MainActor @Observable`. Nothing uses `ObservableObject` or `@Published`, and views read
 state through `@Environment` rather than `@EnvironmentObject`.
 
 Three things about this model are easy to get wrong:
@@ -314,17 +278,11 @@ Three things about this model are easy to get wrong:
   from a hierarchy nobody injected into compiles fine and traps at runtime, so check the injection when
   adding a hosting view.
 
-`AppCore.track` is the pattern for reacting to a settings change outside a view.
-`withObservationTracking`'s `onChange` is a **willSet** hook (it fires before the write lands and is
-one-shot), so the closure defers the re-read into a `Task` and re-arms the tracking there. Both halves
-are required; removing the `Task` reads the old value.
+`AppCore.track` is the pattern for reacting to a settings change outside a view. It calls `observeChanges(of:onChange:)`, which wraps `withContinuousObservation` and keeps the returned token in `AppCore`, so the observation ends with its owner. `withContinuousObservation` delivers its first event one main-actor turn late. `observeChanges` therefore compares that first read against the value read at registration, so a change made in the same turn is not lost.
 
 ## Concurrency
 
-The target builds in **Swift 6 language mode**, so data-race violations are hard errors. Almost
-everything is `@MainActor`; cross-actor model types are `Sendable`. Heavy and IO-bound work (the app
-scan, image decode, the settings-pane scan, shell execution, the FX rate fetch) is pushed off-main as
-`nonisolated static` functions driven by `Task.detached`. There is exactly one actor, deliberately.
+The target builds in **Swift 6 language mode**, so data-race violations are hard errors. Almost everything is `@MainActor`; cross-actor model types are `Sendable`. `SWIFT_APPROACHABLE_CONCURRENCY` is on, so a `nonisolated` async function runs on its caller's actor. Heavy and IO-bound work, such as the app scan, image decode, the settings-pane scan, shell execution and the FX rate fetch, is pushed off-main by `@concurrent` functions or `Task.detached`. There is exactly one actor, deliberately.
 
 House idioms for the sharp edges:
 
@@ -333,33 +291,31 @@ House idioms for the sharp edges:
 - `ClipboardStore` uses `isolated deinit` for its SQLite teardown.
 - Raw Carbon and C pointers are decoded to plain values before crossing into actor code (see
   `hotKeyCarbonEventHandler`).
-- `HealthTicker` (`Platform/HealthTicker.swift`) is the one shared timer for periodic health checks, so
-  the event taps do not each own one.
+- `HealthTicker` (`Platform/HealthTicker.swift`) runs every health check when macOS reports a
+  permission or event-tap change, so the event taps do not each poll. Only a subscriber with no such
+  signal passes `polling: true` and gets its one-second timer.
 
 ## The tree
 
-Start with the feature in `Nanocast/Features/`. Small features such as Apple Shortcuts stay flat.
-Chat, plan usage, layouts and rooms each keep their own models and UI together.
+Start with the feature in `Nanocast/Features/`. Small features such as Calculator stay flat.
+Layouts and rooms each keep their own models and UI together.
 
 ```
 Nanocast/
   App/              @main, AppDelegate, AppCore (the composition root), ProcessRole, SettingsApp,
                     SharedStateMirror
-  DesignSystem/     Theme (the token source), KeyCapChip, SymbolImage,
+  DesignSystem/     Theme (the token source), KeyCapChip, Tooltip, SymbolImage,
                     GlassEffectView, PopoverMenu, SettingsComponents, Scrolling/, Interaction/
   Platform/         system shims and shared utilities, including Files/, Images/, Input/,
                     Localization/, Permissions/, Processes/ and Compression/
-  Resources/        the string catalogs, emoji keyword tables and NowPlaying.js
   Palette/          the palette shell: PalettePanel, PaletteWindowController, RootPaletteView,
                     the PaletteScreen protocol, PaletteCoordinator, PaletteState, PaletteMode
   Windows/          the non-palette AppKit surfaces: AppWindowController, Dialog/, HUD/, About/
   nanocast.icon/    the app icon
   Assets.xcassets/  bundled image sets
   Features/
-    AI/             Chat/, Markdown/, PlanUsage/, Providers/, Settings/ and Tools/
     Calculator/     palette, history, preferences and exchange-rate fetching
     Clipboard/      Model/, Service/, UI/ and Settings/
-    Extensions/     Model/, Service/, UI/ and Settings/
     WindowManagement/
                     shared placement and window access, Layouts/ and Rooms/
     …               one directory per feature
@@ -367,45 +323,41 @@ Nanocast/
                     the main app link, the root/sidebar/detail views, the chrome,
                     navigation types, SettingsTab, AppSettings, AppSettingsKey, the settings file
                     (Model/, Service/, SettingsFileSchema), and Panes/ for cross-feature settings
-Helpers/            ClipboardTextHelper/, DictationHelper/ and FileIndexHelper/
-Sources/            DictationCore/, FileIndexing/ and ProcessIO/
+Helpers/            ClipboardTextHelper/ and FileIndexHelper/
+Sources/            FileIndexing/ and ProcessIO/
 Packages/
-  CalculatorEngine/    Package.swift, Sources/CalculatorEngine/, Tests/CalculatorEngineTests/
-  SyntaxHighlighting/  Package.swift, Sources/SyntaxHighlighting/, Tests/SyntaxHighlightingTests/
+  CalculatorEngine/ Package.swift, Sources/CalculatorEngine/, Tests/CalculatorEngineTests/
 Tests/
   NanocastTests/
     Features/       one folder per feature, with subfolders for larger areas
     App/            app composition and shared state
     DesignSystem/   shared controls, appearance and keyboard focus
-    Migrations/     tests removed with their migration
     Palette/        palette shell, selection and navigation
     Platform/       system services and helpers
     Support/        shared test utilities
     Fixtures/       bundled test inputs
   NanocastEndToEndTests/
     Calculator/     history deletion, cancellation and persistence
+    Clipboard/      new copies, filtering, pinning and clearing
     CustomCommands/ argument entry, confirmation, execution and output
-    DeepLinks/      cold launch, repeated opens and input consent
     Dictionary/     local lookups and keyboard navigation
     Emoji/          search, pinning and skin tone rendering
-    Extensions/     launcher fields for a developer extension
     Notes/          empty state, editing, formatting, switching and cancelling Trash
     Onboarding/     first-run navigation, completion and relaunch
     Palette/        selection, visibility, favorites, menus, Escape and Pop to Root Search
-    Quicklinks/     link creation, inline fields and option menus
-    Snippets/       template editing, expansion into Notes, rename and deletion
+    Settings/       the Settings process lifetime and feature switches across relaunch
     Support/        isolated launches, keyboard actions and Xcode test selection
 Scripts/            data generation, packaging, linting and formatting
 ```
 
-Each helper has its own executable target. A new file under `Helpers/DictationHelper/`, for example,
-goes into the dictation helper alone. Put code shared by the app and helper in the relevant library.
+Each helper has its own executable target. A new file under `Helpers/FileIndexHelper/`, for example,
+goes into the file index helper alone. Put code shared by the app and helper in the relevant library.
 
 Every `SettingsTab` maps to one `…SettingsView`, and each is a stock `Form` with
 `.formStyle(.grouped)` (see [ui.md](ui.md#settings)). A pane lives with its feature; only a pane no
 feature owns (General, Navigation, Permissions) lives in `Settings/Panes/`. The four launcher-category panes
 (Applications, System Settings, System Actions, Commands) are thin wrappers over the shared
-`LauncherItemsSection`; Apple Shortcuts pairs its feature switch with the same `LauncherItemsList`.
+`LauncherItemsSection`.
 
 `SettingsTab` and `SettingsSection` both identify by the case itself, never by an index. A selectable
 `List` flattens section and row IDs into one namespace, so overlapping `Int` IDs make SwiftUI drop

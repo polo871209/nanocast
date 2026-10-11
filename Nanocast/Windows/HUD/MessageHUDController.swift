@@ -16,41 +16,10 @@ final class MessageHUDController {
             MessageHUDView(message: message, accessory: .tone(tone)).environment(\.metrics, metrics))
     }
 
-    /// Stays up until the work it reports ends and something replaces it, or `dismiss()` runs.
-    func showProgress(message: String, onCancel: (() -> Void)? = nil) {
+    func showProgress(message: String) {
         presenter.show(
-            MessageHUDView(message: message, accessory: .progress, onCancel: onCancel)
-                .environment(\.metrics, metrics),
-            dwells: false,
-            interactive: onCancel != nil)
-    }
-
-    func showToast(
-        _ toast: ExtensionWire.Toast, id: UUID, announce: Bool,
-        onDismiss: @escaping (_ actionSelected: Bool) -> Void
-    ) {
-        let accessory: MessageHUDView.Accessory =
-            switch toast.style {
-            case .progress: .progress
-            case .success: .tone(.success)
-            case .failure: .tone(.danger)
-            }
-        let action = toast.action.map { title in
-            MessageHUDView.Action(title: title) { [weak presenter] in
-                presenter?.dismiss(id, actionSelected: true)
-            }
-        }
-        presenter.show(
-            MessageHUDView(message: toast.message, accessory: accessory, action: action)
-                .environment(\.metrics, metrics),
-            dwells: toast.style != .progress, interactive: action != nil,
-            presentation: .init(
-                id: id, dwell: action == nil ? nil : Theme.Duration.messageHUDAction, onDismiss: onDismiss))
-        if announce { AccessibilityNotification.Announcement(toast.message).post() }
-    }
-
-    func dismissToast(_ id: UUID) {
-        presenter.dismiss(id)
+            MessageHUDView(message: message, accessory: .progress).environment(\.metrics, metrics),
+            dwells: false)
     }
 
     func dismiss() {

@@ -11,8 +11,8 @@ final class ClipboardTextIndexer {
     private var task: Task<Void, Never>?
     private var isEnabled = false
     private var waitingForRetry = false
-    /// Recognition only starts in a lull, and a busy Mac is rechecked no sooner than the same lull.
     private static let idleWindow: TimeInterval = 2
+    private static let maxIdleWait: TimeInterval = 60
     private static let delay = Duration.milliseconds(250)
     private static let logger = Logger(subsystem: "com.nanocast", category: "ClipboardText")
 
@@ -65,6 +65,7 @@ final class ClipboardTextIndexer {
                 self?.waitingForRetry = false
                 if Task.isCancelled, self?.isEnabled == true { self?.schedule() }
             }
+            var idleWait = Self.idleWindow
             while !Task.isCancelled {
                 do { try await wait(Self.delay) } catch { return }
                 guard let self, self.isEnabled else { return }
@@ -78,9 +79,11 @@ final class ClipboardTextIndexer {
                     continue
                 }
                 guard self.canRun() else {
-                    do { try await wait(.seconds(Self.idleWindow)) } catch { return }
+                    do { try await wait(.seconds(idleWait)) } catch { return }
+                    idleWait = min(idleWait * 2, Self.maxIdleWait)
                     continue
                 }
+                idleWait = Self.idleWindow
                 let generation = self.store.extractionGeneration
                 let extract = self.extract
                 let worker = Task.detached(priority: .background) { try await extract(item) }

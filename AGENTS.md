@@ -1,13 +1,14 @@
 # Nanocast
 
 A native macOS menu-bar launcher: fuzzy app launcher, global and per-app hotkeys, a text/image
-clipboard history, an inline calculator, a floating note, snippets, quicklinks, window management
-and an emoji picker. SwiftUI + AppKit, running as an accessory with no Dock icon (`LSUIElement`).
-Zero third-party dependencies.
+clipboard history, an inline calculator, a floating note, file search, window management and an
+emoji picker.
+SwiftUI + AppKit, running as an accessory with no Dock icon (`LSUIElement`). Zero third-party
+dependencies.
 
 ## Posture: modern-first, always
 
-**Nanocast supports macOS 26 and later, with macOS 27 strongly preferred.** Swift 6+ with complete
+**Nanocast supports macOS 27 and later, on Apple silicon only.** Swift 6+ with complete
 strict concurrency is required. Prefer the latest Swift patterns and modern Apple APIs.
 
 Prefer current APIs and language features:
@@ -20,13 +21,13 @@ Prefer current APIs and language features:
   synchronous callback returns and event ordering. When concurrency is needed, prefer structured
   concurrency with clear ownership and cancellation. Strict concurrency checking enforces safety;
   it does not require making operations asynchronous.
-- **Adopt modern APIs directly.** Delete obsolete call sites and wrappers that only preserve an old
-  spelling.
+- **Migrate, never wrap.** Adopt modern replacements directly and delete obsolete call sites. Do not
+  keep wrappers that only preserve an old spelling.
 - **A deprecated API is a defect**, not a warning to live with.
 - **Verify API and language-feature availability** against the SDK and compiler used by the build
-  and CI. Use direct availability checks where macOS 27+ APIs require them to preserve macOS 26 support.
-- **No compatibility layers, legacy workarounds or obsolete patterns.** No support below macOS 26 or
-  speculative fallbacks. Keep the implementation direct.
+  and CI. Every macOS 27 API is available unconditionally: no `#available` check or OS-version branch.
+- **No compatibility layers, legacy workarounds or obsolete patterns.** No migration scaffolding,
+  support below macOS 27, an Intel slice, or speculative fallbacks. Keep the implementation direct.
 
 Carbon is a deliberate capability-gap dependency rather than inertia: nothing modern registers a
 system-wide chord, and HIToolbox's TIS APIs remain the public input-source mechanism. Full reasoning in
@@ -34,20 +35,21 @@ system-wide chord, and HIToolbox's TIS APIs remain the public input-source mecha
 
 ## Where things are
 
-| Folder                   | Holds                                                                                  |
-| ------------------------ | -------------------------------------------------------------------------------------- |
-| `Nanocast/App/`          | `@main`, the process roles, `AppDelegate`, `AppCore` (the composition root)            |
-| `Nanocast/DesignSystem/` | shared visual primitives; `Theme.swift` is the only design-token source                |
-| `Nanocast/Platform/`     | system shims: `Permissions`, `AppPaths`, `Signposts`, `NotificationToken`, …           |
-| `Nanocast/Palette/`      | the palette shell: panel, window controller, `RootPaletteView`, `PaletteScreen`        |
-| `Nanocast/Windows/`      | the non-palette AppKit surfaces: `Dialog/`, `HUD/`, `About/`, `AppWindowController`    |
-| `Nanocast/Features/`     | one folder per feature, with subfolders for larger areas such as `AI/Chat/`            |
-| `Sources/`               | Swift libraries shared by the app and its helpers                                   |
-| `Helpers/`               | one folder per embedded helper executable                                           |
-| `Packages/`              | independent Swift packages with their own sources, resources and Swift Testing suites |
-| `Tests/NanocastTests/`   | app suites in `Features/` and shared areas, with `Support/` and `Fixtures/`          |
-| `Tests/NanocastEndToEndTests/` | Xcode UI automation grouped by feature, run with the `NanocastEndToEnd` scheme |
-| `Scripts/`               | data generators, packaging, linting and formatting tools                              |
+| Folder                          | Holds                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| `Nanocast/App/`                 | `@main`, the process roles, `AppDelegate`, `AppCore` (the composition root)          |
+| `Nanocast/DesignSystem/`        | shared visual primitives; `Theme.swift` is the only design-token source              |
+| `Nanocast/Platform/`            | system shims: `Permissions`, `AppPaths`, `Signposts`, `NotificationToken`, …         |
+| `Nanocast/Palette/`             | the palette shell: panel, window controller, `RootPaletteView`, `PaletteScreen`      |
+| `Nanocast/Windows/`             | the non-palette AppKit surfaces: `Dialog/`, `HUD/`, `About/`, `AppWindowController`  |
+| `Nanocast/Features/`            | one folder per feature, with subfolders for larger areas such as `WindowManagement/` |
+| `Sources/`                      | Swift libraries shared by the app and its helpers                                    |
+| `Helpers/`                      | one folder per embedded helper executable                                            |
+| `Packages/`                     | independent Swift packages with their own sources and Swift Testing suites           |
+| `Tests/NanocastTests/`          | app suites in `Features/` and shared areas, with `Support/` and `Fixtures/`          |
+| `Tests/NanocastEndToEndTests/`  | Xcode UI automation grouped by feature, run with the `NanocastEndToEnd` scheme       |
+| `Scripts/`                      | data generators, packaging, linting and formatting tools                             |
+| `Casks/`                        | the Homebrew cask; this repo is its own tap and `release.yml` bumps it               |
 
 | Read it before you                                         | Doc                                                          |
 | ---------------------------------------------------------- | ------------------------------------------------------------ |
@@ -72,14 +74,11 @@ feature's doc, under its own `## Invariants`.
   never anyone else's. Every other process links to the main app and to no other. A store a Settings
   pane writes outside `UserDefaults` is a `SharedDomain`, or the main app writes its stale copy back.
   See [architecture.md](docs/architecture.md#processes).
-- **Feature models and pure package sources may not import AppKit, SwiftUI or Cocoa.** This includes
-  nested `Model/` folders. Inject environment facts such as the clock and rates for deterministic tests.
-  Keep the purity check in `.swiftlint.yml` covering models when flattening a feature.
-- **Swift 6 treats data-race diagnostics as errors.** Use `@MainActor` for UI and app state.
-  Make shared model values `Sendable` and use `sending` for exclusive ownership transfer.
-  Heavy or IO-bound work goes off-main. Prefer `@concurrent` async functions when work
-  must leave the caller's actor; use `Task.detached` when an independent task is needed. Do not add a
-  second actor.
+- **Feature models and package sources may not import AppKit, SwiftUI or Cocoa**, nested `Model/`
+  folders included. They take every environment fact (clock, filesystem, home directory, rates) as an
+  injected parameter, which lets a suite test them deterministically. The `model_purity` rule in
+  `.swiftlint.yml` fails `./Scripts/lint.sh` on such an import; keep it covering a model you move.
+- **Swift 6 language mode: data-race violations are hard errors.** Write `@MainActor` on a type by default, because the compiler default stays `nonisolated`. Model values shared across isolation boundaries are `Sendable`, and exclusive ownership transfer uses `sending`. Approachable concurrency is on, so a `nonisolated` async function runs on its caller's actor. Mark one that blocks or computes `@concurrent`, and use `Task.detached` when an independent task is needed. Do not add a second actor.
 - **Async results can become stale across suspension.** Before applying them, validate cancellation,
   operation identity and destination where they can change. Long-lived work has an owner and teardown;
   detached or callback-backed work owned by a caller follows that caller's cancellation.
@@ -95,35 +94,28 @@ feature's doc, under its own `## Invariants`.
 - **A networked feature fetches on a private `.ephemeral`, `urlCache = nil` session**, never
   `URLSession.shared`, so its own cache file stays the only copy on disk. `CurrencyRateStore` is the
   reference: copy it rather than inventing a second shape. A flag that grants a capability is never
-  carried by a backup or by `settings.json`: `snippetsEnabled` is excluded from settings backups so an
-  import cannot grant keystroke listening.
+  carried by a backup or by `settings.json`: `clipboardTextSearchEnabled` is excluded from settings
+  backups so an import cannot turn on background text recognition.
 - **`AppEntry.Kind` is the only thing that says what an entry is.** One case per launcher section and
   per `VisibilityStore` category; never re-derive a category by sniffing an entry ID. Which _pane_
   lists a command is a separate fact, and `SettingsTab.ownedCommands` is the only place that states it.
-- **Track every temporary migration in [migrations.md](docs/migrations.md).** Keep its removal
-  checklist current and verify that no migration-only code remains when you remove it.
-- **Generated files are never hand-edited.** `EmojiData.generated.swift` and
-  `Resources/EmojiKeywords/` come from `node Scripts/gen-emoji.js`, `CurrencyData.generated.swift` from `node Scripts/gen-currencies.js`,
-  `CountryZoneData.generated.swift` from `node Scripts/gen-countries.js`, and
-  `Features/Extensions/Model/Protocol/*.generated.swift` from
-  `./Scripts/sync-extension-protocol.sh <tag>`, which vendors `NanocastProtocol` at that tag.
+- **Generated files are never hand-edited.** `EmojiData.generated.swift` comes from
+  `node Scripts/gen-emoji.js`, `CurrencyData.generated.swift` from `node Scripts/gen-currencies.js`,
+  and `CountryZoneData.generated.swift` from `node Scripts/gen-countries.js`.
 - **`DesignSystem/Scrolling/EdgeDissolve.swift` and `ThinScrollbar.swift` are off-limits.** Both are
   tuned by eye against the palette's floating bars, so any edit is a visual regression. Needing to touch
   one to fix a scroll bug means the real fix belongs elsewhere.
 
 ## Conventions worth knowing up front
 
-- **User-facing text uses the owning target's `Localizable.xcstrings`.** Use one literal per sentence.
-  Keep SwiftUI literals as they are and use `String(localized:)` for strings, with `bundle: .module`
-  in a package. Run `./Scripts/sync-strings.sh` once after batching source text edits, then translate
-  all eight languages. Lint checks the app, privacy prompt and calculator catalogs.
-  See [development.md](docs/development.md#localization).
-- **Match symbol icons to the surface.** Settings, the main launcher list and widgets use `IconTile`.
-  System actions and built-in commands pair an SF Symbol with an `IconTint` in their catalog.
-  A user-made item keeps its symbol and takes its feature tab's tint. Dedicated feature lists use
-  `ResultRowSymbol` for the plain Clipboard History style. See [ui.md#icon-pack](docs/ui.md#icon-pack).
+- **Nanocast is English only.** Write user-facing text as plain literals, never `String(localized:)` or a
+  string catalog. See [standards.md](docs/standards.md#language).
+- **Every symbol icon comes from the icon pack.** Settings tabs, system actions and built-in commands
+  pair an SF Symbol with an `IconTint` in their catalog; a user-made item keeps its symbol and takes its
+  feature tab's tint. All draw as `IconTile`. To add one, follow
+  [ui.md#adding-an-icon](docs/ui.md#adding-an-icon).
 - **A new preference also gets a `SettingsFileKey`** and its binding in `SettingsFileSchema`, so the
-  opt-in `settings.json` mirror carries it; the exhaustive switch fails the build until it is bound.
+  `settings.json` mirror carries it; the exhaustive switch fails the build until it is bound.
   See [settings-file.md](docs/features/settings-file.md).
 - **A type's suffix says what it _is_**: `Store`, `Coordinator`, `Controller`, `Manager`, `Engine`,
   `Policy` and the rest each name a specific responsibility. **Semantic correctness always wins over
@@ -135,25 +127,26 @@ feature's doc, under its own `## Invariants`.
   constant or type instead. Cap 100 characters, delete rather than update, and never comment a change
   you just made. Nothing lints this; get it right the first time.
   Full rules: [standards.md#comments](docs/standards.md#comments).
-- **Debug builds are their own channel** (`Nanocast Dev.app` / `com.abueammar.tinycast.dev`), so a
-  local run never shares prefs, caches, TCC grants or the login item with an installed copy. Anything
-  newly persisted must stay keyed by `Bundle.main.bundleIdentifier`.
+- **Debug builds are their own channel** (`Nanocast Dev.app` / `com.nanocast.app.dev`), so a local run
+  never shares prefs, caches, TCC grants or the login item with an installed copy. Anything newly
+  persisted must stay keyed by `Bundle.main.bundleIdentifier`.
 - **Tests are Swift Testing suites** (`@Suite`, `@Test`, `#expect`). Xcode hosts `NanocastTests` in the
   Debug app. SwiftPM runs them against the same sources as a library. Each package owns its tests,
   which also run in the shared Xcode scheme. UI automation uses Swift Testing and XCUIAutomation
-  in the separate `EndToEnd` configuration. A suite never touches state the machine
-  shares: no `UserDefaults.standard`, `NSPasteboard.general` or real `AppPaths`; scratch state is the
+  in the separate `EndToEnd` configuration. A suite never touches state the machine shares: no `UserDefaults.standard`, `NSPasteboard.general` or real `AppPaths`; scratch state is the
   suite's own. See [testing.md](docs/testing.md#writing-a-suite).
-- **Xcode owns signing and app packaging.** Keep `Nanocast.xcodeproj` and the root `Package.swift`
-  in sync when changing targets, dependencies or resources. Xcode's synchronized folders and
-  SwiftPM pick up new Swift files automatically. Keep independent packages under `Packages/`.
+- **Xcode owns signing and app packaging.** Keep the committed `Nanocast.xcodeproj` and the root
+  `Package.swift` in sync when changing targets, dependencies or resources. Xcode's synchronized
+  folders and SwiftPM pick up new Swift files automatically. Keep independent packages under
+  `Packages/`.
 
 ## Before you finish
 
 Follow the [definition of done](docs/testing.md#definition-of-done) for the files you changed.
 
-- For app, package and test changes, run the full suite and `./Scripts/lint.sh` once on the final inputs.
-  The test action builds Debug. Check its output for **no new warnings**.
+- For app, package and test changes, run the full suite and `./Scripts/lint.sh` once on the final
+  inputs. The test action builds Debug. Check its output for **no new warnings**.
 - Keep `build/DerivedData` for normal builds. Use `test-without-building` only with matching test
   products. Reuse passing results when the inputs are unchanged.
 - Check documentation and tooling changes directly. Fix any docs made inaccurate in the same commit.
+- The change is folded into the fork commit it belongs to, without asking: `git commit --fixup=<commit>`, then `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash <snapshot>`, where `<snapshot>` is the `Rename upstream <sha> to Nanocast` commit. A new feature gets its own `feat` commit. Pushing stays with the human.

@@ -25,7 +25,6 @@ extension BackupSuite {
                 command("window-management", "topRightQuarter", code: 124),
                 command("notes", "showNotes", code: 45),
                 command("file-search", "searchFiles", code: 3),
-                command("snippets", "searchSnippets", code: 1),
                 command("emoji-picker", "searchEmoji", code: 49),
                 command("clipboard-history", "history", code: 9)
             ]
@@ -34,18 +33,14 @@ extension BackupSuite {
             let hotkeys = try #require(shortcuts.backup.hotkeys)
             #expect(hotkeys.windowCommands?["left-half"]?.shortcut?.carbonKeyCode == 123)
             #expect(hotkeys.windowCommands?["top-right-quarter"]?.shortcut?.carbonKeyCode == 124)
-            let ids: [CommandID] = [
-                .showNotes, .searchFiles, .searchSnippets, .searchEmoji, .clipboardHistory
-            ]
+            let ids: [CommandID] = [.showNotes, .searchFiles, .searchEmoji, .clipboardHistory]
             #expect(Set(hotkeys.commands?.keys.map { $0 } ?? []) == Set(ids.map(\.rawValue)))
             #expect(shortcuts.backup.settings?.hyperKey == HyperKeyPhysicalKey.leftOption.rawValue)
             #expect(shortcuts.backup.settings?.hyperKeyIncludesShift == true)
             #expect(shortcuts.skipped == .init())
-            #expect(shortcuts.snippets.isEmpty)
-            let snippets = result.selecting(.snippets)
-            #expect(snippets.backup.settings == nil)
-            #expect(snippets.backup.hotkeys == nil)
-            #expect(snippets.snippets.count == 1)
+            let favorites = result.selecting(.favorites)
+            #expect(favorites.backup.settings == nil)
+            #expect(favorites.backup.hotkeys == nil)
         }
 
         @Test func unsupportedHotkeysNeverTurnIntoSimplerGlobalChords() throws {
@@ -69,7 +64,7 @@ extension BackupSuite {
             #expect(result.skipped.unsupportedWindows == 1)
             #expect(result.skipped.unsupported == invalid.count - 1)
             #expect(result.skipped.unsupportedHyperKey)
-            #expect(result.selecting(.snippets).skipped == .init())
+            #expect(result.selecting(.favorites).skipped == .init())
         }
 
         @Test func duplicateTargetsKeepTheFirstShortcutAndMissingAppsAreReported() throws {
@@ -102,10 +97,7 @@ extension BackupSuite {
 
         private func mapped(_ commands: [[String: Any]], hyper: String) throws -> RaycastImport.Result {
             let general: [String: Any] = ["hyperKeyCode": hyper, "hyperKeyIncludeShift": true]
-            let json: [String: Any] = [
-                "settings": ["general": general, "commands": commands],
-                "snippets": ["snippets": [["title": "Signature", "text": "Sam", "keyword": "!sig"]]]
-            ]
+            let json: [String: Any] = ["settings": ["general": general, "commands": commands]]
             return try RaycastImportReader.map(JSONSerialization.data(withJSONObject: json))
         }
 
@@ -137,7 +129,7 @@ extension BackupSuite {
 
         @Test func anUnknownContainerSchemaIsCorrupt() throws {
             #expect(try Zlib.gunzip(Export.gzippedHeader) == Export.header(schemaVersion: 3))
-            let file = try Export(gzippedHeader: Export.gzip(Export.header(schemaVersion: 4))).file
+            let file = try Export(gzippedHeader: Zlib.gzip(Export.header(schemaVersion: 4))).file
             #expect(throws: RaycastImportError.corrupt) {
                 try RaycastDecoder.decrypt(file, passphrase: Export.passphrase)
             }
@@ -240,17 +232,6 @@ private struct Export {
         return Data(
             #"{"appVersion":"2.0.5.0","encryption":{"iv":"\#(iv)","salt":"\#(salt)"},"#
                 .appending(#""schemaVersion":\#(schemaVersion)}"#).utf8)
-    }
-
-    /// `gunzip` reads the frame and the DEFLATE stream only, so the trailer's CRC is left zero.
-    static func gzip(_ data: Data) throws -> Data {
-        var out = Data([0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff])
-        out.append(try (data as NSData).compressed(using: .zlib) as Data)
-        out.append(Data(count: 4))
-        withUnsafeBytes(of: UInt32(truncatingIfNeeded: data.count).littleEndian) {
-            out.append(contentsOf: $0)
-        }
-        return out
     }
 
     let file: Data

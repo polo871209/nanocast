@@ -45,7 +45,7 @@ enum CalcSpokenMath {
         else { return nil }
         let result = dividend.truncatingRemainder(dividingBy: divisor)
         return result.isFinite
-            ? .phrase(query, .number(result), target: String(localized: "Remainder", bundle: .module)) : nil
+            ? .phrase(query, .number(result), target: "Remainder") : nil
     }
 
     // MARK: - Primality
@@ -65,7 +65,7 @@ enum CalcSpokenMath {
         let text = isPrime(UInt64(value)) ? "true" : "false"
         return .phrase(
             query, .value(display: text, copyText: text),
-            target: String(localized: "Prime Number", bundle: .module),
+            target: "Prime Number",
             canChain: false)
     }
 
@@ -133,7 +133,7 @@ enum CalcSpokenMath {
                     + [.comma] + parts[2] + [.op(.close), .op(.close)])
         else { return nil }
         return .phrase(
-            query, .quantity(clamped), target: String(localized: "Clamped", bundle: .module),
+            query, .quantity(clamped), target: "Clamped",
             isCurrency: clamped.isCurrency)
     }
 
@@ -146,7 +146,7 @@ enum CalcSpokenMath {
             let value = CalcExpressionParser.scalar(parts[1]),
             let result = CalcMath.evaluate("root", [value, degree])
         else { return nil }
-        return .phrase(query, .number(result), target: String(localized: "Root", bundle: .module))
+        return .phrase(query, .number(result), target: "Root")
     }
 
     // MARK: - Proportions
@@ -173,7 +173,7 @@ enum CalcSpokenMath {
         }
         guard let value = CalcExpressionParser.value(product), value.amount.isFinite else { return nil }
         return .phrase(
-            query, .quantity(value), target: String(localized: "Proportion", bundle: .module),
+            query, .quantity(value), target: "Proportion",
             isCurrency: value.isCurrency)
     }
 
@@ -199,8 +199,8 @@ enum CalcSpokenMath {
             else { return nil }
             let badge =
                 shape.combination
-                ? String(localized: "Combinations", bundle: .module)
-                : String(localized: "Permutations", bundle: .module)
+                ? "Combinations"
+                : "Permutations"
             return .phrase(query, .number(count), target: badge)
         }
         return nil
@@ -251,7 +251,7 @@ enum CalcSpokenMath {
                 return CalcMath.evaluate("log", [value, base])
             }).first
         else { return nil }
-        return .phrase(query, .number(result), target: String(localized: "Logarithm", bundle: .module))
+        return .phrase(query, .number(result), target: "Logarithm")
     }
 
     // MARK: - Multipliers
@@ -283,7 +283,7 @@ enum CalcSpokenMath {
     static func multiplierCard(_ value: Double, query: String) -> CalcResult? {
         guard value.isFinite else { return nil }
         return .phrase(
-            query, .number(value, suffix: "x"), target: String(localized: "Multiplier", bundle: .module),
+            query, .number(value, suffix: "x"), target: "Multiplier",
             canChain: false)
     }
 }

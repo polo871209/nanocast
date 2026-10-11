@@ -440,7 +440,11 @@ private final class NoteSession {
     }
 
     func create(source: String = "") async throws -> NoteID {
-        try #require(await store.create(source: source))
+        try #require(await store.create())
+        if !source.isEmpty {
+            store.updateSource(source)
+            try #require(await store.flush())
+        }
         return try #require(store.activeID)
     }
 

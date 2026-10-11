@@ -17,7 +17,7 @@ enum LaunchedExecutable {
     }
 
     /// The inode catches a swapped bundle; the timestamp, a binary rewritten in place.
-    nonisolated struct Identity: Equatable, Sendable {
+    struct Identity: Equatable {
         let device: dev_t
         let inode: ino_t
         let seconds: Int

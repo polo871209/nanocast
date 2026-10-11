@@ -52,19 +52,19 @@ enum CalcDateFacts {
         switch fact {
         case .week:
             return card(
-                query, day, String(localized: "Week of the Year", bundle: .module),
+                query, day, "Week of the Year",
                 calendar.component(.weekOfYear, from: date)
             )
         case .dayOfYear:
             guard let ordinal = calendar.ordinality(of: .day, in: .year, for: date) else { return nil }
-            return card(query, day, String(localized: "Day of the Year", bundle: .module), ordinal)
+            return card(query, day, "Day of the Year", ordinal)
         case .weekOfMonth:
             return card(
-                query, day, String(localized: "Week of the Month", bundle: .module),
+                query, day, "Week of the Month",
                 calendar.component(.weekOfMonth, from: date))
         case .dayOfMonth:
             return card(
-                query, day, String(localized: "Day of the Month", bundle: .module),
+                query, day, "Day of the Month",
                 calendar.component(.day, from: date))
         case .age:
             return age(query, born: date, rest: rest, day: day, now: now, calendar: calendar)
@@ -72,7 +72,7 @@ enum CalcDateFacts {
             let name = format(date, "EEEE", calendar: calendar)
             return CalcResult(
                 expression: query, sourceBadge: format(date, "d MMMM, yyyy", calendar: calendar),
-                targetBadge: String(localized: "Day of the Week", bundle: .module),
+                targetBadge: "Day of the Week",
                 payload: .value(display: name, copyText: name), canChain: false)
         }
     }
@@ -108,7 +108,7 @@ enum CalcDateFacts {
             + format(end, "EEE, d MMM, yyyy", calendar: calendar)
         return CalcResult(
             expression: query, sourceBadge: String(year),
-            targetBadge: String(localized: "Week of the Year", bundle: .module),
+            targetBadge: "Week of the Year",
             payload: .value(display: text, copyText: text), canChain: false)
     }
 
@@ -120,7 +120,7 @@ enum CalcDateFacts {
             let years = calendar.dateComponents([.year], from: born, to: now).year
         else { return nil }
         return CalcResult(
-            expression: query, sourceBadge: day, targetBadge: String(localized: "Age", bundle: .module),
+            expression: query, sourceBadge: day, targetBadge: "Age",
             payload: .number(Double(years), suffix: years == 1 ? " year" : " years"), canChain: false)
     }
 
@@ -158,8 +158,8 @@ enum CalcDateFacts {
         return CalcResult(
             expression: query, sourceBadge: period.label,
             targetBadge: remaining
-                ? String(localized: "Remaining", bundle: .module)
-                : String(localized: "Total", bundle: .module),
+                ? "Remaining"
+                : "Total",
             payload: .number(value, suffix: " " + (value == 1 ? unit.singular : unit.plural)), canChain: false
         )
     }

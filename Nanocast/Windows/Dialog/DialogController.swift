@@ -6,26 +6,17 @@ import SwiftUI
 final class DialogController: NSObject, NSWindowDelegate {
     private let settings: AppSettings
     private let onPresentationChanged: (Bool) -> Void
-    private let orderPanel: (DialogPanel) -> Void
     private var panel: DialogPanel?
-    private var accessory: DialogAccessory?
-    private var presentation: (id: UUID, onChoose: (Int) -> Void, openPage: (() -> Void)?)?
+    private var continuation: CheckedContinuation<Int, Never>?
 
-    init(
-        settings: AppSettings, onPresentationChanged: @escaping (Bool) -> Void,
-        orderPanel: @escaping (DialogPanel) -> Void = { panel in
-            panel.makeKeyAndOrderFront(nil)
-            panel.orderFrontRegardless()
-        }
-    ) {
+    init(settings: AppSettings, onPresentationChanged: @escaping (Bool) -> Void) {
         self.settings = settings
         self.onPresentationChanged = onPresentationChanged
-        self.orderPanel = orderPanel
     }
 
     func confirm(
         title: String, message: String?, symbol: String?, tone: DialogTone, confirmTitle: String,
-        confirmRole: DialogAction.Role, dismissTitle: String = String(localized: "Cancel")
+        confirmRole: DialogAction.Role, dismissTitle: String = "Cancel"
     ) async -> Bool {
         let request = DialogRequest(
             title: title, message: message, symbol: symbol, tone: tone,
@@ -37,39 +28,6 @@ final class DialogController: NSObject, NSWindowDelegate {
         return await present(request) == 0
     }
 
-    func presentDestructiveConfirmation(
-        title: String, message: String, destructiveLabel: String,
-        onChoice: @escaping @MainActor (Bool) -> Void
-    ) -> (@MainActor () -> Void)? {
-        let request = DialogRequest(
-            title: title, message: message, symbol: nil,
-            actions: [
-                DialogAction(title: destructiveLabel, role: .destructive),
-                DialogAction(title: String(localized: "Cancel"), role: .cancel)
-            ],
-            defaultIndex: 1, cancelIndex: 1)
-        guard let id = present(request, onChoose: { onChoice($0 == 0) }) else { return nil }
-        return { [weak self, cancelIndex = request.cancelIndex] in self?.finish(cancelIndex, for: id) }
-    }
-
-    func presentDeviceCode(
-        _ code: String, at url: URL, open: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
-        onCancel: @escaping @MainActor () -> Void
-    ) -> (@MainActor () -> Void)? {
-        let request = DialogRequest(
-            title: code, message: String(localized: "Enter this code at \(url.absoluteString) to sign in."),
-            symbol: nil,
-            actions: [
-                DialogAction(title: String(localized: "Open in Browser")),
-                DialogAction(title: String(localized: "Cancel"), role: .cancel)
-            ], defaultIndex: 0, cancelIndex: 1)
-        guard let id = present(request, openPage: { open(url) }, onChoose: { _ in onCancel() }) else {
-            return nil
-        }
-        return { [weak self] in self?.finish(nil, for: id) }
-    }
-
-    /// More than two ways forward; `options` is in dispatch order and the last one is the cancel.
     func choose(
         title: String, message: String?, symbol: String?, tone: DialogTone,
         options: [DialogAction], defaultIndex: Int
@@ -83,20 +41,18 @@ final class DialogController: NSObject, NSWindowDelegate {
     func notice(title: String, message: String, symbol: String, tone: DialogTone) async {
         let request = DialogRequest(
             title: title, message: message, symbol: symbol, tone: tone,
-            actions: [DialogAction(title: String(localized: "OK"), role: .cancel)], defaultIndex: 0,
+            actions: [DialogAction(title: "OK", role: .cancel)], defaultIndex: 0,
             cancelIndex: 0)
         _ = await present(request)
     }
 
-    /// Something already went wrong, unlike `confirm`; true if recovery was taken.
     func reportFailure(
         title: String, message: String, symbol: String, recovery: String?
     ) async
         -> Bool
     {
-        var actions = [DialogAction(title: String(localized: "OK"), role: .cancel)]
+        var actions = [DialogAction(title: "OK", role: .cancel)]
         if let recovery { actions.append(DialogAction(title: recovery)) }
-        // ↵ lands on the recovery action when there is one to take, not on the OK dismissal.
         let recoveryIndex = recovery == nil ? nil : actions.count - 1
         let request = DialogRequest(
             title: title, message: message, symbol: symbol, tone: .danger,
@@ -107,53 +63,25 @@ final class DialogController: NSObject, NSWindowDelegate {
     func pickVolume(current: Float32) async -> Float32? {
         let volume = VolumeState(level: Double(current))
         let request = DialogRequest(
-            title: String(localized: "Set Volume"),
-            message: String(localized: "Choose the output volume."), symbol: "speaker.wave.2",
+            title: "Set Volume",
+            message: "Choose the output volume.", symbol: "speaker.wave.2",
             tone: .neutral,
             actions: [
-                DialogAction(title: String(localized: "Set Volume")),
-                DialogAction(title: String(localized: "Cancel"), role: .cancel)
+                DialogAction(title: "Set Volume"),
+                DialogAction(title: "Cancel", role: .cancel)
             ],
             defaultIndex: 0, cancelIndex: 1, accessory: .volume(volume))
         guard await present(request) == 0 else { return nil }
         return Float32(volume.level)
     }
 
-    func chooseApplication(for file: URL, names: [String], defaultIndex: Int?) async -> Int? {
-        let choice = ApplicationChoice(names: names, defaultIndex: defaultIndex)
-        let request = DialogRequest(
-            title: String(localized: "Open With"), message: file.lastPathComponent, symbol: nil,
-            actions: [
-                DialogAction(title: String(localized: "Open")),
-                DialogAction(title: String(localized: "Cancel"), role: .cancel)
-            ],
-            defaultIndex: 0, cancelIndex: 1, accessory: .applications(choice))
-        guard await present(request) == 0 else { return nil }
-        return choice.selection
-    }
-
-    func fillSnippetArguments(
-        snippetName: String, arguments: [SnippetTemplateEngine.MissingArgument]
-    ) async -> [String: String]? {
-        let state = SnippetArgumentsState(arguments: arguments)
-        let request = DialogRequest(
-            title: snippetName, message: nil, symbol: "curlybraces", tone: .neutral,
-            actions: [
-                DialogAction(title: String(localized: "Expand")),
-                DialogAction(title: String(localized: "Cancel"), role: .cancel)
-            ],
-            defaultIndex: 0, cancelIndex: 1, accessory: .snippetArguments(state))
-        guard await present(request) == 0 else { return nil }
-        return state.values
-    }
-
     func editClipboardText(_ text: String) async -> String? {
         let state = ClipboardEditState(text: text)
         let request = DialogRequest(
-            title: String(localized: "Edit Entry"), message: String(localized: "⌘↵ saves."), symbol: nil,
+            title: "Edit Entry", message: "⌘↵ saves.", symbol: nil,
             actions: [
-                DialogAction(title: String(localized: "Save")),
-                DialogAction(title: String(localized: "Cancel"), role: .cancel)
+                DialogAction(title: "Save"),
+                DialogAction(title: "Cancel", role: .cancel)
             ],
             defaultIndex: 0, cancelIndex: 1, accessory: .clipboardText(state))
         guard await present(request) == 0 else { return nil }
@@ -161,92 +89,55 @@ final class DialogController: NSObject, NSWindowDelegate {
     }
 
     private func present(_ request: DialogRequest) async -> Int {
-        let id = UUID()
-        let cancelIndex = request.cancelIndex
-        return await withTaskCancellationHandler {
-            guard !Task.isCancelled else { return cancelIndex }
-            return await withCheckedContinuation { continuation in
-                if present(request, id: id, onChoose: { continuation.resume(returning: $0) }) == nil {
-                    continuation.resume(returning: cancelIndex)
-                }
-            }
-        } onCancel: {
-            Task { @MainActor [weak self] in self?.finish(cancelIndex, for: id) }
-        }
-    }
-
-    private func present(
-        _ request: DialogRequest, id: UUID = UUID(), openPage: (() -> Void)? = nil,
-        onChoose: @escaping (Int) -> Void
-    ) -> UUID? {
-        guard presentation == nil else { return nil }
-        presentation = (id, onChoose, openPage)
-        onPresentationChanged(true)
-        let width =
-            switch request.accessory {
-            case nil, .volume: metrics.size.dialogCompactWidth
-            case .snippetArguments(let arguments) where arguments.asksOnlyForChoices:
-                metrics.size.dialogCompactWidth
-            case .applications, .snippetArguments, .clipboardText: metrics.size.dialogWidth
-            }
-        let content = hostingView(
-            DialogView(
-                request: request, width: width,
-                onChoose: { [weak self] index in
-                    self?.finish(index, for: id)
-                }),
-            width: width, minHeight: 0)
-        let panel = DialogPanel(content: content, cornerRadius: metrics.radius.panel)
-        if openPage != nil {
-            panel.isMovableByWindowBackground = true
-            panel.hidesOnDeactivate = false
-        }
-        panel.handlesArrowKeys = request.accessory?.claimsArrowKeys ?? false
-        panel.acceptsLineBreaks = request.accessory?.acceptsLineBreaks ?? false
-        panel.handlesTabKey = request.accessory?.claimsTabKey ?? false
-        panel.delegate = self
-        panel.onKey = { [weak self] key in
-            guard let self else { return }
-            switch key {
-            case .cancel:
-                finish(request.cancelIndex, for: id)
-            case .confirm:
-                finish(request.defaultIndex, for: id)
-            case .increment, .decrement:
+        guard continuation == nil else { return request.cancelIndex }
+        return await withCheckedContinuation { continuation in
+            self.continuation = continuation
+            onPresentationChanged(true)
+            let width =
                 switch request.accessory {
-                case .volume(let volume):
-                    volume.level = VolumeLevel.stepped(volume.level, up: key == .increment)
-                case .applications(let choice):
-                    choice.move(by: key == .increment ? -1 : 1)
-                default: break
+                case nil, .volume: metrics.size.dialogCompactWidth
+                case .clipboardText: metrics.size.dialogWidth
                 }
-            case .tab, .backtab:
-                guard case .snippetArguments(let arguments) = request.accessory else { return }
-                arguments.moveFocus(backwards: key == .backtab)
+            let content = hostingView(
+                DialogView(
+                    request: request, width: width,
+                    onChoose: { [weak self] index in
+                        self?.finish(index)
+                    }),
+                width: width, minHeight: 0)
+            let panel = DialogPanel(content: content, cornerRadius: metrics.radius.panel)
+            panel.handlesArrowKeys = request.accessory?.claimsArrowKeys ?? false
+            panel.acceptsLineBreaks = request.accessory?.acceptsLineBreaks ?? false
+            panel.delegate = self
+            panel.onKey = { [weak self] key in
+                guard let self else { return }
+                switch key {
+                case .cancel:
+                    finish(request.cancelIndex)
+                case .confirm:
+                    finish(request.defaultIndex)
+                case .increment, .decrement:
+                    guard case .volume(let volume) = request.accessory else { return }
+                    volume.level = VolumeLevel.stepped(volume.level, up: key == .increment)
+                }
             }
+            self.panel = panel
+            place(panel)
+            panel.makeKeyAndOrderFront(nil)
+            panel.orderFrontRegardless()
         }
-        self.panel = panel
-        accessory = request.accessory
-        panel.placeOnCursorScreen()
-        orderPanel(panel)
-        return id
     }
 
-    private func finish(_ index: Int?, for id: UUID) {
-        guard let presentation, presentation.id == id else { return }
-        if index == 0, let openPage = presentation.openPage {
-            openPage()
-            return
-        }
-        self.presentation = nil
+    private func finish(_ index: Int) {
+        guard let continuation else { return }
+        self.continuation = nil
+        onPresentationChanged(false)
         let closing = panel
         panel = nil
-        accessory = nil
         closing?.delegate = nil
         closing?.onKey = nil
-        onPresentationChanged(false)
+        continuation.resume(returning: index)
         closing?.orderOut(nil)
-        if let index { presentation.onChoose(index) }
     }
 
     private var metrics: InterfaceMetrics { settings.interfaceSize.metrics }
@@ -254,33 +145,30 @@ final class DialogController: NSObject, NSWindowDelegate {
     private func hostingView(_ view: some View, width: CGFloat, minHeight: CGFloat) -> NSView {
         let hosting = NSHostingView(
             rootView: AnyView(view.environment(\.metrics, metrics).motionScope()))
-        // Measure at the fixed width first: the message wraps, so height follows width.
         hosting.setFrameSize(NSSize(width: width, height: minHeight))
         let fitted = hosting.fittingSize
         hosting.setFrameSize(NSSize(width: width, height: max(fitted.height, minHeight)))
         return hosting
     }
 
-    // MARK: - NSWindowDelegate
-
-    /// After AppKit's own first-responder pick, which a view's focus request can't outlast.
-    func windowDidBecomeKey(_ notification: Notification) {
-        guard let panel, notification.object as? NSWindow === panel else { return }
-        // A text field must be made first responder by AppKit; SwiftUI's request for one is lost.
-        if case .snippetArguments(let arguments) = accessory,
-            arguments.arguments.first?.options.isEmpty == false
-        {
-            arguments.focusFirstArgument()
-        } else {
-            panel.focusFirstTextField()
-        }
+    private func place(_ panel: NSPanel) {
+        guard let visible = NSScreen.underCursor?.visibleFrame else { return }
+        let size = panel.frame.size
+        panel.setFrameOrigin(
+            NSPoint(
+                x: visible.midX - size.width / 2,
+                y: visible.midY - size.height / 2 + visible.height * Self.centerLift))
     }
 
-    /// The code must stay visible while the user enters it in the browser.
+    private static let centerLift: CGFloat = 0.08
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        guard let panel, notification.object as? NSWindow === panel else { return }
+        panel.focusFirstTextField()
+    }
+
     func windowDidResignKey(_ notification: Notification) {
-        guard let panel, notification.object as? NSWindow === panel, presentation?.openPage == nil else {
-            return
-        }
+        guard let panel, notification.object as? NSWindow === panel else { return }
         panel.onKey?(.cancel)
     }
 }

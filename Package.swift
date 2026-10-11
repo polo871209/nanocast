@@ -4,56 +4,33 @@ import PackageDescription
 
 let package = Package(
     name: "NanocastWorkspace",
-    defaultLocalization: "en",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v27)],
     products: [
         .library(name: "FileIndexing", targets: ["FileIndexing"]),
-        .library(name: "DictationCore", targets: ["DictationCore"]),
         .library(name: "ProcessIO", targets: ["ProcessIO"])
     ],
     dependencies: [
-        .package(path: "Packages/CalculatorEngine"),
-        .package(path: "Packages/SyntaxHighlighting")
+        .package(path: "Packages/CalculatorEngine")
     ],
     targets: [
         .target(name: "FileIndexing"),
-        .target(name: "DictationCore"),
         .target(name: "ProcessIO"),
         .target(
             name: "Nanocast",
-            dependencies: [
-                "CalculatorEngine", "SyntaxHighlighting", "FileIndexing", "DictationCore", "ProcessIO"
-            ],
+            dependencies: ["CalculatorEngine", "FileIndexing", "ProcessIO"],
             path: "Nanocast",
-            exclude: [
-                "Assets.xcassets", "nanocast.icon", "Info.plist", "Nanocast.entitlements",
-                "NanocastCloud.entitlements"
-            ],
-            resources: [
-                .process("Resources/Localizable.xcstrings"), .process("Resources/InfoPlist.xcstrings"),
-                .copy("Resources/EmojiKeywords"),
-                .copy("Resources/NowPlaying.js")
-            ]),
+            exclude: ["Assets.xcassets", "nanocast.icon", "Info.plist", "Nanocast.entitlements"]),
         .executableTarget(name: "ClipboardTextHelper", path: "Helpers/ClipboardTextHelper"),
         .executableTarget(
             name: "FileIndexHelper", dependencies: ["FileIndexing"], path: "Helpers/FileIndexHelper"),
-        .executableTarget(
-            name: "DictationHelper", dependencies: ["DictationCore", "ProcessIO"],
-            path: "Helpers/DictationHelper", exclude: ["Info.plist"]),
         .testTarget(
             name: "NanocastTests",
-            dependencies: [
-                "Nanocast", "CalculatorEngine", "FileIndexing", "DictationCore", "ProcessIO",
-                "ClipboardTextHelper", "DictationHelper"
-            ],
+            dependencies: ["Nanocast", "CalculatorEngine", "FileIndexing", "ProcessIO", "ClipboardTextHelper"],
             resources: [.copy("Fixtures")]),
         .testTarget(
             name: "NanocastEndToEndTests", exclude: ["NanocastEndToEndTests.entitlements"]),
         .testTarget(
             name: "CalculatorEngineTests", dependencies: ["CalculatorEngine"],
-            path: "Packages/CalculatorEngine/Tests/CalculatorEngineTests"),
-        .testTarget(
-            name: "SyntaxHighlightingTests", dependencies: ["SyntaxHighlighting"],
-            path: "Packages/SyntaxHighlighting/Tests/SyntaxHighlightingTests")
+            path: "Packages/CalculatorEngine/Tests/CalculatorEngineTests")
     ]
 )

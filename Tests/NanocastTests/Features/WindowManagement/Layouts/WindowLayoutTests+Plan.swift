@@ -25,7 +25,7 @@ extension WindowManagementSuite.WindowLayoutTests {
         #expect(plan.placements.count == 1, "the connected display still places")
         #expect(plan.skipped.count == 1)
         #expect(plan.skipped.first?.reason == .displayDisconnected(name: "Display 2"), "the stored display")
-        #expect(plan.skippedSummary == String(localized: "\(1) displays not connected"))
+        #expect(plan.skippedSummary == "1 display not connected")
     }
 
     @Test func noDisplayPlacesNothingAndCountsEverySkip() {

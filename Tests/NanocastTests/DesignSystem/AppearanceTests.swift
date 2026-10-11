@@ -28,8 +28,7 @@ extension DesignSystemSuite {
             DarkLiteral(
                 testDescription: "dialogDimming", color: colors.dialogDimming, shipped: .black.opacity(0.34)),
             DarkLiteral(
-                testDescription: "contextCardShadow", color: colors.contextCardShadow,
-                shipped: .black.opacity(0.18)),
+                testDescription: "tooltipShadow", color: colors.tooltipShadow, shipped: .black.opacity(0.18)),
             DarkLiteral(testDescription: "selection", color: colors.selection, shipped: .white.opacity(0.10)),
             DarkLiteral(testDescription: "rowHover", color: colors.rowHover, shipped: .white.opacity(0.05)),
             DarkLiteral(testDescription: "menuHover", color: colors.menuHover, shipped: .white.opacity(0.10)),
@@ -116,22 +115,6 @@ extension DesignSystemSuite {
         }
 
         // MARK: System icon style
-
-        @Test(arguments: InterfaceSize.allCases)
-        func resultRowSymbolsMatchClipboardIcons(_ size: InterfaceSize) throws {
-            let side = size.metrics.size.resultRowIcon
-            let symbol = "bubble.left"
-            let clipboard = Image(nsImage: IconCache.symbolIcon(named: symbol))
-                .resizable()
-                .frame(width: side, height: side)
-            let row = ResultRowSymbol(name: symbol).environment(\.metrics, size.metrics)
-            let expected = try #require(ImageRenderer(content: clipboard).cgImage)
-            let actual = try #require(ImageRenderer(content: row).cgImage)
-            #expect(actual.width == expected.width)
-            #expect(actual.height == expected.height)
-            let pixels = try #require(actual.dataProvider?.data)
-            #expect(pixels == expected.dataProvider?.data)
-        }
 
         @Test(arguments: [nil, "Sepia", "Clear"] as [String?])
         func anUnsetUnknownOrShadelessStyleIsDefault(_ stored: String?) {

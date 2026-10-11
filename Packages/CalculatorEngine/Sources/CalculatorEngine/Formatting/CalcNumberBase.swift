@@ -1,3 +1,5 @@
+import Foundation
+
 enum CalcNumberBase: Int, Sendable {
     case binary = 2
     case octal = 8
@@ -16,10 +18,10 @@ enum CalcNumberBase: Int, Sendable {
 
     var name: String {
         switch self {
-        case .binary: String(localized: "Binary", bundle: .module)
-        case .octal: String(localized: "Octal", bundle: .module)
-        case .decimal: String(localized: "Decimal", bundle: .module)
-        case .hexadecimal: String(localized: "Hexadecimal", bundle: .module)
+        case .binary: "Binary"
+        case .octal: "Octal"
+        case .decimal: "Decimal"
+        case .hexadecimal: "Hexadecimal"
         }
     }
 

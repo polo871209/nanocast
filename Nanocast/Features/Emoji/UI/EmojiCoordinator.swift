@@ -1,6 +1,5 @@
 import AppKit
 
-/// Owns emoji delivery: frequency tallies the base glyph, the configured tone applies at copy time.
 @MainActor
 final class EmojiCoordinator {
     private let index: EmojiIndex
@@ -24,17 +23,14 @@ final class EmojiCoordinator {
 
     func applyEnabled() {
         appIndex.setCommandsVisible([.searchEmoji], settings.emojiEnabled)
-        if settings.emojiEnabled {
-            index.start(languages: SystemLanguages.preferred)
-        } else {
-            palette.removeScreen(.emoji)
-            index.stop()
-        }
+        guard !settings.emojiEnabled else { return }
+        palette.removeScreen(.emoji)
+        index.stop()
     }
 
-    func show(seeding query: String? = nil) {
+    func show() {
         guard settings.emojiEnabled else { return }
-        paletteCoordinator.togglePalette(mode: .emoji, seeding: query)
+        paletteCoordinator.togglePalette(mode: .emoji)
     }
 
     func pasteEmoji(_ entry: EmojiEntry) {

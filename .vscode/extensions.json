@@ -1,4 +1,0 @@
-{
-  // The Swift extension provides SourceKit-LSP and test discovery and installs LLDB DAP.
-  "recommendations": ["swiftlang.swift-vscode"]
-}

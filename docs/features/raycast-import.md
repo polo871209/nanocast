@@ -30,8 +30,7 @@ key  = scrypt(passphrase, salt, N=16384, r=8, p=1, dkLen=32)
 
 The header carries `schemaVersion`, `iv` and `salt`, hex-encoded, 16 bytes each. `schemaVersion` is
 Raycast's own container number and is **3**; anything else is rejected. The payload is category-keyed
-JSON: `settings`, `clipboardHistory`, a top-level `snippets` whose entries name themselves `title`,
-and a `quicklinks` object holding `quicklinks` plus `openWithPlatforms`.
+JSON, and Nanocast reads two of its keys: `settings` and `clipboardHistory`.
 
 Raycast always encrypts. Raycast 2.x asks for a passphrase (at least 8 characters) on the first run
 of its **Export Settings & Data** command; it is changed in Raycast → Settings → Advanced → Export.
@@ -43,10 +42,11 @@ An applications command hides the launched app's path after `::=::` in its id, r
 `Bundle` to a bundle ID, the same resolution the hotkey, favorite and alias mappers all use. The reader
 accepts single-step global shortcuts with layout-independent macOS key codes and supported modifiers.
 An unknown modifier, a side-specific chord, a local binding or a different gesture skips the entire
-shortcut. Dropping one modifier could capture an unrelated global chord.
+shortcut. Dropping one modifier could capture an unrelated global chord. Raycast has no double-tap
+binding, so every imported shortcut is a `.combo`.
 
 The reader matches the built-in command ID and extension ID together. It recognizes Clipboard
-History, Emoji, Notes, File Search, Snippets and matching Window Management actions. For example,
+History, Emoji, Notes, File Search and matching Window Management actions. For example,
 `c:r:window-management::-::leftHalf` maps to `left-half`. An unknown command stays unassigned.
 The first binding for a target wins. The reader imports Caps Lock and left or right Control,
 Option, Shift and Command for Hyper Key. It applies Include Shift only with a recognized physical
@@ -54,16 +54,11 @@ key. Unsupported keys leave both local choices alone and offer setup in the revi
 
 The Shortcuts selection owns the shortcut warnings too. The import summary reports unsupported
 bindings, unavailable apps, duplicate targets and conflicts. Both onboarding and Settings show
-the same review. Enabling Snippets always goes through the keyword-listening confirmation.
+the same review.
 
 A clipboard record's representations are nested and its timestamps carry fractional seconds.
 Only an `image/*` representation whose file still exists becomes an image clip. The report counts
-missing images. Quicklinks land through `QuicklinkArchive.merge`,
-so they add to the library and never replace it. `{Query}` is rewritten to `{argument}`; an `openWith`
-app path (or a platform id in `openWithPlatforms`) resolves to a bundle ID the same way application
-hotkeys do. Raycast's ULID is discarded; each imported row gets a fresh UUID, as a JSON quicklink
-import already does. Importing at least one quicklink turns `quicklinksEnabled` on: opening a link
-grants no permission class.
+missing images.
 
 Clipboard entries with the Boolean `pinned: true` remain pinned, for both text and existing images,
 so they are exempt from Nanocast's retention pruning even when their original `createdAt` is old.

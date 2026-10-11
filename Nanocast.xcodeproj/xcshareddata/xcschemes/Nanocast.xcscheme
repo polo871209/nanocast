@@ -28,7 +28,6 @@
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
-      language = "en"
       shouldUseLaunchSchemeArgsEnv = "YES"
       onlyGenerateCoverageForSpecifiedTargets = "NO">
       <MacroExpansion>
@@ -61,17 +60,6 @@
                BuildableName = "CalculatorEngineTests"
                BlueprintName = "CalculatorEngineTests"
                ReferencedContainer = "container:Packages/CalculatorEngine">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "SyntaxHighlightingTests"
-               BuildableName = "SyntaxHighlightingTests"
-               BlueprintName = "SyntaxHighlightingTests"
-               ReferencedContainer = "container:Packages/SyntaxHighlighting">
             </BuildableReference>
          </TestableReference>
       </Testables>

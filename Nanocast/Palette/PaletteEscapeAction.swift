@@ -1,6 +1,5 @@
 import Foundation
 
-/// Ordered like a bare backspace: a screen is only left once the search field is empty.
 enum PaletteEscapeAction: Equatable {
     case clearMenuQuery
     case closeMenu
@@ -15,7 +14,6 @@ enum PaletteEscapeAction: Equatable {
         behavior: EscapeKeyBehavior, compactRootExpanded: Bool = false
     ) -> Self {
         if menuOpen { return menu(query: menuQuery) }
-        // An argument field is a step deeper than the query, so it is left before anything clears.
         if argumentFocused { return .leaveArgumentField }
         // The bar is compact mode's resting state, so returning to it also empties the field.
         if compactRootExpanded { return .collapsePalette }

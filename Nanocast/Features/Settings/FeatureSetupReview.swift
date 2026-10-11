@@ -4,7 +4,6 @@ struct FeatureSetupReview: View {
     let features: Set<SetupFeature>
     var expansion: Binding<Bool>?
     let showSettings: (SettingsTab, SettingsTarget?) -> Void
-    @Environment(SnippetCoordinator.self) private var snippets
     @Environment(AppSettings.self) private var settings
     @Environment(VisibilityStore.self) private var visibility
     @Environment(HotKeyManager.self) private var hotKeys
@@ -46,7 +45,7 @@ struct FeatureSetupReview: View {
     }
 
     private func refreshAccess() {
-        if !features.isDisjoint(with: [.pane(.snippets), .pane(.windowManagement)]) {
+        if features.contains(.pane(.windowManagement)) {
             hasAppControl = Permissions.isAccessibilityTrusted()
         }
     }
@@ -58,8 +57,6 @@ struct FeatureSetupReview: View {
             } else if feature.needsSetup(settings: settings, visibility: visibility) {
                 LabeledContent {
                     switch feature {
-                    case .pane(.snippets):
-                        Button("Set Up…") { snippets.setSnippetsEnabled(true) }
                     case .pane(.notes):
                         Button("Turn On") { settings.notesEnabled = true }
                     case .pane(.windowManagement):
@@ -73,8 +70,6 @@ struct FeatureSetupReview: View {
                     Text(feature.title)
                     if feature == .pane(.fileSearch) {
                         Text("Indexes your disk for instant results. Needs Full Disk Access.")
-                    } else if feature == .pane(.snippets) {
-                        Text("Review keystroke access before using snippet keywords.")
                     }
                 }
             } else if feature == .pane(.fileSearch) {

@@ -2,26 +2,21 @@
 import AppKit
 import SwiftUI
 
-/// One window-to-be in the preview. The same window keeps the same id, so its card can glide.
 struct RoomPreviewCard: Identifiable, Equatable {
     let id: String
-    /// AX coordinates, the space the plan resolves in.
     var frame: CGRect
     var appName: String
     var title: String
     var appURL: URL?
 }
 
-/// What every display's preview panel draws: the cards back to front, and the palette to avoid.
 @MainActor
 @Observable
 final class RoomPreviewModel {
     var cards: [RoomPreviewCard] = []
-    /// The palette's frame in AX space, which a card's icon stays out from under.
     var avoiding: CGRect?
 }
 
-/// Owns the preview's panels: one click-through panel per display, just under the palette.
 @MainActor
 final class RoomPreviewController {
     private let model = RoomPreviewModel()
@@ -30,7 +25,6 @@ final class RoomPreviewController {
     private(set) var roomID: UUID?
     var isShowing: Bool { !panels.isEmpty }
 
-    /// `cards` back to front; `avoiding` is the palette's frame in screen coordinates.
     func show(_ cards: [RoomPreviewCard], roomID: UUID? = nil, avoiding: CGRect?) {
         self.roomID = roomID
         let geometry = AXGeometry(screens: NSScreen.screens)
@@ -48,7 +42,6 @@ final class RoomPreviewController {
         if isShowing, self.roomID == nil { self.roomID = roomID }
     }
 
-    /// `settling` is the hold after ↵: the windows move in under the preview, then it fades.
     func hide(settling: Bool = false) {
         roomID = nil
         guard isShowing else { return }
@@ -62,7 +55,6 @@ final class RoomPreviewController {
         let duration = settling ? Theme.Duration.roomSettle : Theme.Duration.exit
         for panel in closing {
             panel.fadeOut(duration: duration) { [weak self] in
-                // A show that began during the fade owns the cards now.
                 guard let self, !self.isShowing else { return }
                 self.model.cards = []
             }
@@ -75,7 +67,6 @@ final class RoomPreviewController {
             let host = NSHostingView(
                 rootView: RoomPreviewView(model: model, origin: frame.origin, size: frame.size)
                     .motionScope())
-            // The controller owns the frame; without this the hosting view would size the window.
             host.sizingOptions = []
             let panel = RoomPreviewPanel()
             panel.contentView = host
@@ -93,7 +84,6 @@ final class RoomPreviewController {
     }
 }
 
-/// Borderless, click-through, never key: the preview is a readout drawn under the palette.
 private final class RoomPreviewPanel: NSPanel {
     init() {
         super.init(

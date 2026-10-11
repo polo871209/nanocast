@@ -8,34 +8,22 @@ struct SettingsDetailView: View {
         Group {
             switch navigation.tab {
             case .general: GeneralSettingsView()
-            case .iCloudSync: CloudSyncSettingsView()
             case .applications: ApplicationsSettingsView()
             case .systemSettings: SystemSettingsSettingsView()
             case .systemActions: SystemActionsSettingsView()
             case .commands: CommandsSettingsView()
-            case .quicklinks: QuicklinksSettingsView()
-            case .appleShortcuts: AppleShortcutsSettingsView()
-            case .widgets: WidgetsSettingsView()
-            case .fallbacks: FallbacksSettingsView()
-            case .ai: AISettingsView()
-            case .quickActions: QuickActionsSettingsView()
-            case .extensions: ExtensionsSettingsView()
-            case .dictation: DictationSettingsView()
             case .fileSearch: FileSearchSettingsView()
             case .notes: NotesSettingsView()
-            case .snippets: SnippetsSettingsView()
             case .navigation: NavigationSettingsView()
             case .windowManagement: WindowManagementSettingsView()
             case .clipboard: ClipboardSettingsView()
             case .emoji: EmojiSettingsView()
-            case .calendar: CalendarSettingsView()
             case .permissions: PermissionsSettingsView()
             case .backup: BackupSettingsView()
             case .about: AboutView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // One host for every pane, above their scroll views so a callout is never clipped.
         .shortcutRecorderPopoverHost()
     }
 }

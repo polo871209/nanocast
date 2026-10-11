@@ -3,8 +3,8 @@ import Testing
 
 @testable import Nanocast
 
+/// Every board is `NSPasteboard.withUniqueName()`: on `.general` a running Nanocast records the copy.
 extension ClipboardSuite {
-    /// Every board is `NSPasteboard.withUniqueName()`: on `.general` a running Nanocast records the copy.
     @MainActor
     @Suite("Pasteboard")
     struct PasteboardTests {

@@ -5,8 +5,8 @@ verifying a change is [testing.md](testing.md).
 
 ## Requirements
 
-- An Apple silicon Mac running macOS 26 or later.
-- Xcode 27 with Swift 6.4 or later. All three package manifests require Swift tools 6.4.
+- macOS 27 or later, on Apple silicon.
+- Xcode 27 with Swift 6.4 or later. Both package manifests require Swift tools 6.4.
 - SwiftLint for linting (`brew install swiftlint`).
 - Node, for the generators and the local stub servers some test suites start. It is the only
   scripting runtime here; building the app still needs none of it.
@@ -16,9 +16,6 @@ verifying a change is [testing.md](testing.md).
 Create the `Nanocast Self-Signed` code-signing identity once. Builds sign with it, which is what keeps
 macOS from forgetting the Accessibility grant on every rebuild. Follow **[signing.md](signing.md) §1**,
 a few `openssl`/`security` commands.
-
-Working on iCloud Sync needs the team's Apple Development signing instead; see
-[signing.md](signing.md#icloud-sync). Without it everything else builds and runs as before.
 
 That is the whole required setup. Editor configuration is personal and the repo does not prescribe it;
 the section below is a note for anyone who wants it, not a step.
@@ -40,31 +37,28 @@ xcodebuild -project Nanocast.xcodeproj -scheme Nanocast -configuration Debug \
 Xcode, prefix with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (the SwiftUI
 `@State`/`@FocusState` macros need Xcode's macOS platform).
 
-The native Xcode project owns the app bundle, entitlements, signing and helper embedding.
-[Package.swift](../Package.swift) gives SwiftPM the app sources as a library for indexing and tests.
-Launch the app through Xcode or VS Code's F5 so it has a bundle identity. Xcode uses the package's
-`FileIndexing`, `DictationCore` and `ProcessIO` libraries and the two packages under `Packages/`.
-Both Xcode and SwiftPM discover files in their target folders automatically. Add new app sources in
-`Nanocast/`, helper code in `Helpers/<target>/` and shared library code in `Sources/<module>/`.
+The committed `Nanocast.xcodeproj` owns the app bundle, entitlements, signing and helper embedding.
+Edit project settings in Xcode or in `project.pbxproj` directly. [Package.swift](../Package.swift)
+gives SwiftPM the app sources as a library for indexing and tests. Launch the app through Xcode so it
+has a bundle identity. Xcode uses the package's `FileIndexing` and `ProcessIO` libraries and the
+`CalculatorEngine` package under `Packages/`. Both Xcode and SwiftPM discover files in their target
+folders automatically. Add new app sources in `Nanocast/`, helper code in `Helpers/<target>/` and
+shared library code in `Sources/<module>/`.
 
-The app target builds and embeds `ClipboardTextHelper` under `Contents/Helpers`, signing it on copy.
-Build the app scheme to include it; copying only the main executable omits OCR support. The helper's
-executable name stays fixed even when release builds override the app's product name for a channel.
-
-Dictation similarly embeds its Swift/Core ML helper, named `Nanocast Dev Dictation` in Debug and
-`Nanocast Dictation` in Release, in an accessory `.app` bundle without a bundled icon. Model weights
-download on demand; none are app resources.
+The app target builds and embeds `ClipboardTextHelper` and `FileIndexHelper` under `Contents/Helpers`,
+signing each on copy. Build the app scheme to include them; copying only the main executable omits OCR
+support and file indexing. Each helper's executable name stays fixed, so it never follows the app's
+product name.
 
 ### The dev channel
 
-Debug builds are a separate channel: **`Nanocast Dev.app`**, bundle id `com.abueammar.tinycast.dev`.
-Every persisted thing is keyed by bundle id: `~/Library/Preferences/<id>.plist` (settings and hotkey
-bindings), `~/Library/Application Support/<id>/` (the onboarding marker, Notes, snippets, quicklinks,
-clipboard history, calculator history, launch ranking and frequent emoji; Notes and snippets unless
-a folder is chosen),
-`~/Library/Caches/<id>/` (exchange rates, the update check, staged downloads), the opt-in
-`~/.config/nanocast-dev/settings.json` (`nanocast` on stable), the `nanocast-dev://` link scheme
-(`nanocast://` on stable), the `SMAppService`
+Debug builds are a separate channel: **`Nanocast Dev.app`**, bundle id `com.nanocast.app.dev`. Every
+persisted thing is keyed by bundle id — `~/Library/Preferences/<id>.plist` (settings and hotkey
+bindings), `~/Library/Application Support/<id>/` (the onboarding marker, Notes,
+clipboard history, calculator history, launch ranking and frequent emoji; Notes unless a folder is
+chosen),
+`~/Library/Caches/<id>/` (exchange rates, the update check, staged downloads), the
+`~/.config/nanocast-dev/settings.json` (`nanocast` on stable), the `SMAppService`
 login item, and the Accessibility / Input Monitoring (TCC) grants, so a local build can neither read
 nor clobber an installed app's state, and both run side by side.
 
@@ -82,28 +76,6 @@ Consequences worth knowing:
   enable Hyper in one build at a time so their keyboard owners do not compete. An identical mapping
   already installed by another build is left unowned.
 
-### Developer mode for extensions
-
-In Nanocast Dev (Debug), open **Settings › Extensions** and turn on **Enable Extensions** and
-**Run bundles from the developer folder**. Developer Mode skips signature checks, so only
-link bundles you trust.
-
-To set up Hello, run these commands once from the root of `nanocast-extensions`.
-
-```sh
-folder="$HOME/Library/Application Support/com.abueammar.tinycast.dev/DeveloperExtensions"
-swift run nanocast build hello && swift run nanocast pack hello &&
-  mkdir -p "$folder" &&
-  ln -s "$PWD/extensions/hello/.build/hello.tcext" "$folder/"
-```
-
-Open the launcher to find Hello. After editing the extension, rerun the build and pack commands.
-Repacking replaces the bundle at the same path, so the link keeps working.
-
-With Developer Mode on, pick a local extension under **Live Logs**. The pane shows the active
-command's most recent 16 KiB of standard error, including `print` output from NanocastKit.
-The log clears when the run ends or you turn Developer Mode off.
-
 ### Debugging Settings
 
 Settings runs as a second instance of the app, started with `--role=settings` and linked to the main app
@@ -113,55 +85,43 @@ role). See [architecture.md](architecture.md#the-settings-process).
 
 ## Editor
 
-Open the repository root in VS Code with the [Swift extension](https://marketplace.visualstudio.com/items?itemName=swiftlang.swift-vscode).
+Xcode works out of the box. For VS Code, open the repository root with the
+[Swift extension](https://marketplace.visualstudio.com/items?itemName=swiftlang.swift-vscode).
 Choose Xcode under **Swift: Select Toolchain** if the extension is using Command Line Tools.
-SourceKit-LSP reads the root manifest and indexes the workspace in the background. The first
-index takes a few minutes. Saving a new Swift file in a target folder is enough to include it.
-
-**F5** builds the signed Debug app with Xcode and starts the debugger. **⌘⇧B** builds and
-relaunches the same app. Indexing and test discovery work before either command.
-
-If you used the old setup, move the generated `buildServer.json` and `.compile` out of the root
-and run **Developer: Reload Window** once. An old build server can take precedence over SwiftPM.
+SourceKit-LSP reads the root manifest and indexes the workspace in the background. Saving a new
+Swift file in a target folder is enough to include it.
 
 ### Tests in the editor
 
-Open **Testing** in the activity bar. **Run All Tests** runs the app and both packages together.
-Expand **NanocastTests → Clipboard → Search** to run just the clipboard search tests.
+Xcode's test navigator lists and runs the suites with no setup. In VS Code, open **Testing** in the
+activity bar. **Run All Tests** runs the app and the package together. Expand
+**NanocastTests → Clipboard → Search** to run just the clipboard search tests.
 
 To run a [desktop test](testing.md#end-to-end-ui-tests), expand **NanocastEndToEndTests →
-DesktopTests** and choose a feature or a single test. Xcode’s `NanocastEndToEnd` scheme runs the
+DesktopTests** and choose a feature or a single test. Xcode's `NanocastEndToEnd` scheme runs the
 selection. Each palette flow runs in compact and expanded mode. Run All skips UI automation so
-it won’t take focus.
+it won't take focus.
 
 ## Linting
 
 ```sh
-./Scripts/lint.sh          # lint the whole project
-./Scripts/lint.sh --fix    # auto-correct the mechanical subset first
+./Scripts/lint.sh          # lint and check formatting for the whole project
+./Scripts/lint.sh --fix    # auto-correct the mechanical subset and format, then lint
 ```
 
-[SwiftLint](https://github.com/realm/SwiftLint) checks the Swift sources. `.swiftlint.yml` at
-the repo root excludes the generated files and the two off-limits files in `DesignSystem/Scrolling/`.
-The comment policy in [standards.md](standards.md#comments) is deliberately not among its rules.
+`lint.sh` runs three checks, and any failure blocks:
 
-`lint.sh` also runs `check-localizations.js`, which fails on a string missing from any language, a
-missing plural form, a stale entry, or a translation whose format specifiers differ from the source.
+1. `swiftlint lint --strict`, so every [SwiftLint](https://github.com/realm/SwiftLint) violation is an error and no warning can pile up.
+2. `./Scripts/format.sh --check`.
+3. `node Scripts/check-settings-search.js`.
 
-## Localization
+`.swiftlint.yml` excludes every `*.generated.swift` file and the two off-limits files in `DesignSystem/Scrolling/`. Its rules catch defects and leave layout to swift-format. The comment policy in [standards.md](standards.md#comments) is not among its rules. Three rule decisions are easy to undo by mistake:
 
-After batching UI source text changes, run `./Scripts/sync-strings.sh` once. It shares the signed
-Debug build directory with tests. Without a signing identity, use `./Scripts/sync-strings.sh --unsigned`
-to build in `build/strings`.
+- `empty_count` is disabled. `LauncherRankingRecord.count` is a hit count, not a collection count, so its `count == 0` to `isEmpty` rewrite does not compile on it.
+- `optional_data_string_conversion` is disabled. Every `String(decoding:as:)` call site wants invalid UTF-8 repaired, and the suggested `String(bytes:encoding:)` returns nil instead.
+- `force_try` is an error. An AX value is narrowed with `unsafeDowncast(_:to:)` after a `CFGetTypeID` check, because `as?` to a CF type does not compile and `as!` fails `force_cast`.
 
-The script builds, updates the app and calculator catalogs separately and checks translations. If the check
-reports missing or stale entries, translate or remove them and run `./Scripts/lint.sh`. It checks
-the catalogs without rebuilding. Run the [test suite](testing.md#the-test-suite) with `xcodebuild test`
-after catalog changes so the host picks up the updated resources.
-See [standards.md](standards.md#localization) for the localization rules.
-
-To see a language without changing the setting, launch the Debug build with
-`-AppleLanguages '(de)'`; add `-NSDoubleLocalizedStrings YES` to find labels that truncate.
+No CI runs this script, so run it locally before a change lands.
 
 ## Formatting
 
@@ -170,41 +130,26 @@ To see a language without changing the setting, launch the Debug build with
 ./Scripts/format.sh --check    # report what would change, write nothing (exit 1 if any)
 ```
 
-The script uses the Xcode toolchain's `swift-format` and the repo's `.swift-format`. It skips
-generated Swift files, SwiftPM build directories and the two protected scrolling primitives,
-`EdgeDissolve.swift` and `ThinScrollbar.swift`. Review the diff after formatting because the tool
-can also rewrite code.
+`swift-format` from the Xcode toolchain is the formatter. It is the same binary sourcekit-lsp formats with, so ⌘S in VS Code and this script cannot disagree. `.swift-format` at the repo root tunes it to this tree. Its `lineLength` of 130 matches SwiftLint's `line_length`, so code the formatter accepts never fails lint. Without the file, the stock configuration uses 2-space indent and rewrites every file.
 
-Two SwiftLint settings matter when reviewing a formatting change.
-
-- `empty_count` is **disabled**. `LauncherRankingRecord.count` tracks hits, so replacing
-  `count > 0` with `!isEmpty` would fail to compile.
-- `force_try` is an error. `force_cast` warns by default. Accessibility bridges use
-  `swiftlint:disable:next` only where a Core Foundation type ID check guards the cast.
-
-Errors block, warnings do not. No CI runs this script, so run it locally before you open a
-PR.
+Every `*.generated.swift` file and SwiftPM build directory is excluded: formatting one is hand-editing it, and the next
+`node Scripts/gen-emoji.js` would revert it. swift-format also refuses any file that does not parse, so
+a failure from either command is a syntax error rather than a tooling problem, and it is why ⌘S looks
+like it does nothing while a file is mid-edit with unbalanced braces.
+The two protected scrolling primitives, `EdgeDissolve.swift` and `ThinScrollbar.swift`, are also excluded.
 
 ## Generated data
 
-Three Swift files and the extension protocol are emitted by scripts and must never be hand-edited.
-Each downloads its source, so run them online, then commit the result:
+Three Swift files are emitted by scripts and must never be hand-edited. Each downloads its source, so
+run them online, then commit the result:
 
 ```sh
 node Scripts/gen-emoji.js            # -> Nanocast/Features/Emoji/Model/EmojiData.generated.swift
-                                     #    + Nanocast/Resources/EmojiKeywords/<language>.txt
 node Scripts/gen-currencies.js       # -> Packages/CalculatorEngine/Sources/CalculatorEngine/Currency/CurrencyData.generated.swift
 node Scripts/gen-countries.js        # -> Packages/CalculatorEngine/Sources/CalculatorEngine/Dates/CountryZoneData.generated.swift
-./Scripts/sync-extension-protocol.sh v1.0.0
-                                     # -> Nanocast/Features/Extensions/Model/Protocol/*.generated.swift
 ```
 
-`sync-extension-protocol.sh` copies `Sources/NanocastProtocol/` from `nanocast-extensions` at the tag
-it is given, one `.generated.swift` per file with a header naming the tag. That repo is private, so
-the script clones it over SSH. Xcode picks up changes to the synchronized folder automatically.
-
-`gen-emoji.js` also writes one CLDR keyword pack per language in its `KEYWORD_LOCALES`; adding a
-language is one line there. Pass a directory to keep the downloads between runs:
+Pass `gen-emoji.js` a directory to keep the downloads between runs:
 `node Scripts/gen-emoji.js /tmp/emoji-sources`.
 
 `gen-countries.js` joins IANA's `zone.tab` with CLDR's `en` territory names on the ISO 3166 code. Re-run
@@ -223,3 +168,21 @@ left out and decided by hand in `CalcCurrency.contested`. The crypto tickers are
 they have no external source of truth, so `CalcCurrency.crypto` is hand-written, and that same list is
 the set of symbols the fetch asks for. Re-run the script when a currency is added or retired; nothing
 breaks in the meantime, since an unquoted code just reports "no exchange rate".
+
+## Sync with upstream Tinycast
+
+`main` is an untouched copy of upstream Tinycast. Your work lives on `nanocast`, the default branch, on top of a snapshot commit named `Rename upstream <sha> to Nanocast`. That commit is `main` after `Scripts/rename-upstream.sh` renamed every Tinycast name, path and bundle id to Nanocast.
+
+To take new upstream changes:
+
+1. Sync `main` with upstream: `gh repo sync polo871209/nanocast --branch main`. Never commit to `main`.
+2. Run `./Scripts/sync-upstream.sh` on `nanocast`. It renames the new `main` into a fresh snapshot and rebases your commits from the old snapshot onto it.
+3. Run the suites (see [testing.md](testing.md#the-test-suite)), then `git push --force-with-lease`.
+
+To have an agent run the sync, resolve the conflicts and drop upstream changes to removed features, run `/skill:syncing-upstream`. It stops before the push so you can review.
+
+The rename runs on both sides, so only real upstream changes can conflict. The script turns on `git rerere`, so a conflict you resolved once resolves itself next time. If `Nanocast.xcodeproj/project.pbxproj` conflicts, resolve it like any other file and check it with `plutil -lint`.
+
+If a rebase step stops on conflicts, run `./Scripts/port-upstream.sh <sha>...` with the upstream commits you keep. It deletes the paths your commits deleted, takes your version of every other conflicted file, and merges each kept commit's renamed change into it. It stages every file that merged cleanly and prints the files that still hold conflict markers.
+
+Links to `abue-ammar/tinycast` keep pointing upstream. Fork identity lives in `.github/workflows/release.yml`, `Scripts/release-notes.sh`, `ReleaseFeed.repository`, the About window links, `README.md`, `LICENSE` and `NOTICE.md`.

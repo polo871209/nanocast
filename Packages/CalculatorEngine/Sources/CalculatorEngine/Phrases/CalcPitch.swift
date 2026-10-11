@@ -27,7 +27,7 @@ enum CalcPitch {
         let index = Int(midi)
         let text = names[index % 12] + String(index / 12 - 1)
         return .phrase(
-            query, .value(display: text, copyText: text), target: String(localized: "Pitch", bundle: .module),
+            query, .value(display: text, copyText: text), target: "Pitch",
             canChain: false)
     }
 

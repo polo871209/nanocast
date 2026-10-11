@@ -63,7 +63,7 @@ public struct CalcResult: Equatable, Sendable {
     ) -> CalcResult {
         CalcResult(
             expression: query.split(whereSeparator: \.isBlank).joined(separator: " "),
-            sourceBadge: String(localized: "Expression", bundle: .module), targetBadge: target,
+            sourceBadge: "Expression", targetBadge: target,
             payload: payload,
             canChain: canChain, isCurrency: isCurrency)
     }

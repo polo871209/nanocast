@@ -14,7 +14,7 @@ final class SettingsWindowController {
     init(core: AppCore, onClose: @escaping () -> Void) {
         self.core = core
         window = AppWindowController(
-            title: String(localized: "Settings"), contentSize: Theme.Size.settingsWindow, resizable: true,
+            title: "Settings", contentSize: Theme.Size.settingsWindow, resizable: true,
             autosaveName: "SettingsWindow", activation: nil, onClose: onClose)
     }
 
@@ -26,7 +26,6 @@ final class SettingsWindowController {
         switch request.handoff {
         case .backupReport(let report): navigation.importReport = report
         case .editWindowLayout(let edit): core.pendingWindowLayoutEdit = edit
-        case .editExtension(let id): core.pendingExtensionEdit = id
         case nil: break
         }
         if let tab = request.tab { navigation.select(tab, revealing: request.target) }

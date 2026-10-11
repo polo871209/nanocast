@@ -9,26 +9,19 @@ enum PaletteAxis {
     let rowCount: Int
     let preferredSelection: Int?
     let isSelectable: (Int) -> Bool
-    /// Built on demand: `moveMenu` resolves the open menu on every arrow key.
     let view: (MenuPanelCorner) -> AnyView
-    /// Bounds-checked by the caller against `rowCount`, so a row index is always one this menu has.
     let activate: (Int) -> Void
-    let submenuID: (Int) -> String?
-
-    var firstSelectable: Int { (0..<rowCount).first(where: isSelectable) ?? 0 }
 
     init(
         rowCount: Int, preferredSelection: Int? = nil,
         view: @escaping (MenuPanelCorner) -> AnyView,
         activate: @escaping (Int) -> Void,
-        isSelectable: @escaping (Int) -> Bool = { _ in true },
-        submenuID: @escaping (Int) -> String? = { _ in nil }
+        isSelectable: @escaping (Int) -> Bool = { _ in true }
     ) {
         self.rowCount = rowCount
         self.preferredSelection = preferredSelection
         self.view = view
         self.activate = activate
-        self.submenuID = submenuID
         self.isSelectable = isSelectable
     }
 
@@ -36,7 +29,7 @@ enum PaletteAxis {
         popover: PopoverMenuContent, selection: Binding<Int>, width: CGFloat? = nil,
         visibleRows: CGFloat? = nil,
         search: PopoverMenu.Search, onActivate: @escaping (Int) -> Void,
-        preferredSelection: Int? = nil, extraRowsHeight: CGFloat = 0, onBack: (() -> Void)? = nil
+        preferredSelection: Int? = nil, extraRowsHeight: CGFloat = 0
     ) {
         self.init(
             rowCount: popover.items.count, preferredSelection: preferredSelection,
@@ -46,61 +39,43 @@ enum PaletteAxis {
                         header: popover.header, items: popover.items, selection: selection,
                         width: width, visibleRows: visibleRows, onActivate: onActivate,
                         attachment: corner.popoverAttachment, search: search,
-                        extraRowsHeight: extraRowsHeight, onBack: onBack))
+                        extraRowsHeight: extraRowsHeight))
             },
             activate: { popover.items[$0].action() },
-            isSelectable: { popover.items[$0].isSelectable },
-            submenuID: { popover.items[$0].submenu?.id })
+            isSelectable: { popover.items[$0].isSelectable })
     }
 }
 
 private extension MenuPanelCorner {
     var popoverAttachment: PopoverMenu.Attachment {
         switch self {
-        case .bottomLeading: .bottomLeading
         case .bottomTrailing: .bottomTrailing
         case .belowHeaderTrailing, .belowControl: .none
         }
     }
 }
 
-/// One palette mode. `rows` is its single source of visible order, so selection indexes it.
 @MainActor protocol PaletteScreen {
     associatedtype Row: Identifiable
 
     var rows: [Row] { get }
-    var primaryActionTitle: String { get }
-    /// True when the screen owns the keyboard, so the header's field is hidden and unfocused.
     var hidesSearchField: Bool { get }
-    /// True when the footer and ⌘K still act with no rows — a form's action belongs to the screen.
     var actsWithoutRows: Bool { get }
-    /// Where an open, a new query or a new filter puts the highlight; past row 0 it is centred.
     var landingSelection: Int { get }
+    var headerFollowsSelection: Bool { get }
 
-    /// False when the selection can't be acted on, which hides the footer pill and swallows ⌘K.
     func hasPrimaryAction(at selection: Int) -> Bool
-    func isPrimaryActionEnabled(at selection: Int) -> Bool
-    func isPrimaryActionDestructive(at selection: Int) -> Bool
-    /// False when ⌘K would open on nothing, which hides the Actions half of the footer group.
     func hasActions(at selection: Int) -> Bool
-    /// True while the selected row edits with ↑/↓ itself, which leaves those keys to it.
     func ownsVerticalKeys(at selection: Int) -> Bool
-    /// True when the screen acted on ⇥ itself, which it then owns ahead of the palette's ring.
+    func tabTarget(from selection: Int, backwards: Bool) -> Int?
     func tab(at selection: Int, backwards: Bool) -> Bool
-    /// The ⌘K rows as the palette's own menu; nil when there are none.
     func actions(at selection: Int) -> PopoverMenuContent?
     func activate(at selection: Int)
-    /// ⌘↵. False when the selection has no secondary action, leaving the key unhandled.
     func secondary(at selection: Int) -> Bool
-    /// ⌃⌘↵. False when the selection has no third action, leaving the chord to `secondary`.
     func tertiary(at selection: Int) -> Bool
-    /// ⌥↵. False on every screen with nothing to paste, which is most of them.
     func pasteKeepingWindowOpen(at selection: Int) -> Bool
-    /// False when the screen has no answer to the chord, leaving the key unhandled.
     func perform(_ shortcut: PaletteShortcut, at selection: Int) -> Bool
-    /// The selection an arrow key lands on, or nil to leave the key to the palette's own default.
     func move(_ delta: Int, axis: PaletteAxis, from selection: Int) -> Int?
-    /// Controls the row wants beside the search field; `focus` is lent, never owned.
     func headerAccessory(
         at selection: Int, focus: FocusState<String?>.Binding
     )
@@ -110,13 +85,13 @@ private extension MenuPanelCorner {
 
 extension PaletteScreen {
     func hasPrimaryAction(at selection: Int) -> Bool { true }
-    func isPrimaryActionEnabled(at selection: Int) -> Bool { true }
-    func isPrimaryActionDestructive(at selection: Int) -> Bool { false }
-    func hasActions(at selection: Int) -> Bool { hasPrimaryAction(at: selection) }
+    func hasActions(at selection: Int) -> Bool { true }
     var hidesSearchField: Bool { false }
     var actsWithoutRows: Bool { false }
     var landingSelection: Int { 0 }
+    var headerFollowsSelection: Bool { false }
     func ownsVerticalKeys(at selection: Int) -> Bool { false }
+    func tabTarget(from selection: Int, backwards: Bool) -> Int? { nil }
     func tab(at selection: Int, backwards: Bool) -> Bool { false }
     func actions(at selection: Int) -> PopoverMenuContent? { nil }
     func tertiary(at selection: Int) -> Bool { false }
@@ -131,7 +106,6 @@ extension PaletteScreen {
 }
 
 extension PopoverMenuContent {
-    /// Preserve section boundaries even when the row that originally carried one is filtered out.
     func matching(
         _ query: ActionMenuSearchQuery
     ) -> (
@@ -165,42 +139,12 @@ extension PopoverMenuContent {
     }
 }
 
-/// Controls beside the search field, in terms the palette can act on without knowing what they are.
 struct PaletteHeaderAccessory {
-    /// Where the strip sits, which is the whole of what it does to the search field beside it.
-    enum Placement {
-        /// Right after the typed text, which the field therefore shrinks to fit — root search.
-        case afterQuery
-        /// Beside a search field that stays a search field, prompt and full width intact.
-        case besideSearchField
-    }
-
-    /// How much room the strip needs, so the search field can give it up.
     let width: CGFloat
-    /// Focusable fields in visual order; Tab walks these before it leaves the header.
     let fieldNames: [String]
-    /// The first field that still has to be filled before ↵ can act, if any.
     let firstIncompleteField: String?
-    /// A field whose value is chosen rather than typed hands back its menu; nil means free text.
-    let optionsMenu: (String) -> PopoverMenuContent?
-    let placement: Placement
     let view: AnyView
 
-    init(
-        width: CGFloat, fieldNames: [String], firstIncompleteField: String?,
-        optionsMenu: @escaping (String) -> PopoverMenuContent? = { _ in nil },
-        placement: Placement = .afterQuery,
-        view: AnyView
-    ) {
-        self.width = width
-        self.fieldNames = fieldNames
-        self.firstIncompleteField = firstIncompleteField
-        self.optionsMenu = optionsMenu
-        self.placement = placement
-        self.view = view
-    }
-
-    /// Adjacent Tab field, or nil once focus belongs back in the search field.
     func field(after current: String?, backwards: Bool) -> String? {
         guard let current, let index = fieldNames.firstIndex(of: current) else {
             return backwards ? fieldNames.last : fieldNames.first

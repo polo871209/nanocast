@@ -40,17 +40,13 @@ struct MenuSearchTests {
     @Test(arguments: [("pd", true), ("exp", true), ("fxa", false)])
     func titleMatchesFuzzilyAndParentPathMatchesLiterally(_ query: String, _ expected: Bool) {
         let pdf = MenuSearchItem(title: "PDF", parentComponents: ["File", "Export as"])
-        let quality = SearchRelevance.quality(FuzzyMatch.Query(query), fields: pdf.searchFields())
-        #expect((quality != nil) == expected)
+        #expect(MenuSearchQuery.rank([pdf], for: query).isEmpty == !expected)
     }
 
-    @Test func aTitleHitOutranksAPathOnlyHit() throws {
+    @Test func aTitleHitOutranksAPathOnlyHit() {
         let title = MenuSearchItem(title: "Export", parentComponents: ["File"])
         let path = MenuSearchItem(title: "PDF", parentComponents: ["File", "Export as"])
-        let query = FuzzyMatch.Query("export")
-        let titleHit = try #require(SearchRelevance.quality(query, fields: title.searchFields()))
-        let pathHit = try #require(SearchRelevance.quality(query, fields: path.searchFields()))
-        #expect(titleHit > pathHit)
+        #expect(MenuSearchQuery.rank([path, title], for: "export").first?.displayPath == title.displayPath)
 
         let panel = MenuSearchItem(title: "Export Panel", parentComponents: ["View"])
         #expect(MenuSearchQuery.rank([path, panel], for: "export").map(\.title) == ["Export Panel", "PDF"])
@@ -76,8 +72,7 @@ struct MenuSearchTests {
     }
 
     @Test func exactAndPrefixTitlesLeadEvenWithReversedTermsInTheResults() throws {
-        let candidates = ["Report Annual", "My Annual Report", "Annual Report", "Annual Reporting Notes"].map
-        {
+        let candidates = ["Report Annual", "My Annual Report", "Annual Report", "Annual Reporting Notes"].map {
             MenuSearchItem(title: $0, parentComponents: ["File"])
         }
         let titles = MenuSearchQuery.rank(candidates, for: "annual report").map(\.title)

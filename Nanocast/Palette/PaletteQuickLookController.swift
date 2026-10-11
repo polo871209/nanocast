@@ -1,7 +1,6 @@
 import AppKit
 import QuickLookUI
 
-/// The system Quick Look window, over a palette that stays up behind it.
 @MainActor
 final class PaletteQuickLookController: NSObject {
     var onKeyLost: (() -> Void)?

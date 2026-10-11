@@ -60,7 +60,7 @@ final class OnboardingCoordinator {
             size.height = min(size.height, bounds.height - Theme.Onboarding.inset * 2)
         }
         let controller = AppWindowController(
-            title: String(localized: "Welcome to Nanocast"), contentSize: size, activation: nil,
+            title: "Welcome to Nanocast", contentSize: size, activation: nil,
             onClose: { [weak self] in self?.wizardDidClose() })
         let chrome = Chrome()
         let model = OnboardingModel(
@@ -84,7 +84,6 @@ final class OnboardingCoordinator {
             )
             .environment(self.core.settings)
             .environment(self.core.visibility)
-            .environment(self.core.snippetCoordinator)
             .environment(self.core.fileIndexer)
             .environment(self.core.hyperKey)
             .environment(self.core.hotKeys)

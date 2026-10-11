@@ -9,7 +9,7 @@ enum OnboardingSetupPages {
             VStack(spacing: compact ? Theme.Spacing.xl : Theme.Spacing.xxl) {
                 Icon(symbol: "accessibility", compact: compact)
                 Header(title: "Paste in Active App") {
-                    Text("Allow Nanocast to paste clipboard items and insert snippets in other apps.")
+                    Text("Allow Nanocast to paste clipboard items into other apps.")
                         .foregroundStyle(.secondary)
                 }
                 VStack(spacing: Theme.Spacing.lg) {
@@ -199,7 +199,7 @@ enum OnboardingSetupPages {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         RevealableSecureField(
-                            title: String(localized: "Passphrase"), text: $model.passphrase,
+                            title: "Passphrase", text: $model.passphrase,
                             prompt: Text(verbatim: "")
                         )
                         .font(.body)
@@ -313,7 +313,7 @@ enum OnboardingSetupPages {
     }
 
     struct Header<Subtitle: View>: View {
-        let title: LocalizedStringKey
+        let title: String
         @ViewBuilder let subtitle: Subtitle
 
         var body: some View {

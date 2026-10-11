@@ -31,20 +31,10 @@ extension DesignSystemSuite {
             Length("spacing.xxl", \.spacing.xxl, Theme.Spacing.xxl),
             Length("spacing.xxxl", \.spacing.xxxl, Theme.Spacing.xxxl),
             Length(
-                "spacing.sectionHeaderBottom", \.spacing.sectionHeaderBottom,
-                Theme.Spacing.sectionHeaderBottom),
+                "spacing.sectionHeaderBottom", \.spacing.sectionHeaderBottom, Theme.Spacing.sectionHeaderBottom),
             Length("spacing.sectionSpacing", \.spacing.sectionSpacing, Theme.Spacing.sectionSpacing),
             Length(
-                "spacing.emojiSectionSpacing", \.spacing.emojiSectionSpacing,
-                Theme.Spacing.emojiSectionSpacing),
-            Length(
-                "spacing.chatTranscriptBottom", \.spacing.chatTranscriptBottom,
-                Theme.Spacing.chatTranscriptBottom
-            ),
-            Length(
-                "spacing.chatFollowTailSlack", \.spacing.chatFollowTailSlack,
-                Theme.Spacing.chatFollowTailSlack),
-            Length("spacing.chatLine", \.spacing.chatLine, Theme.Spacing.chatLine),
+                "spacing.emojiSectionSpacing", \.spacing.emojiSectionSpacing, Theme.Spacing.emojiSectionSpacing),
             Length("radius.panel", \.radius.panel, Theme.Radius.panel),
             Length("radius.row", \.radius.row, Theme.Radius.row),
             Length("radius.formField", \.radius.formField, Theme.Radius.formField),
@@ -57,14 +47,10 @@ extension DesignSystemSuite {
             Length("radius.dialog", \.radius.dialog, Theme.Radius.dialog),
             Length("radius.thumbnail", \.radius.thumbnail, Theme.Radius.thumbnail),
             Length("radius.glyph", \.radius.glyph, Theme.Radius.glyph),
-            Length("radius.attachmentChip", \.radius.attachmentChip, Theme.Radius.attachmentChip),
             Length("radius.card", \.radius.card, Theme.Radius.card),
-            Length("radius.codeBlock", \.radius.codeBlock, Theme.Radius.codeBlock),
             Length("radius.keyCap", \.radius.keyCap, Theme.Radius.keyCap),
+            Length("radius.tooltip", \.radius.tooltip, Theme.Radius.tooltip),
             Length("size.panelWidth", \.size.panelWidth, Theme.Size.panelWidth),
-            Length(
-                "size.extensionPreviewPaneMinimumWidth",
-                \.size.extensionPreviewPaneMinimumWidth, Theme.Size.extensionPreviewPaneMinimumWidth),
             Length("size.panelHeight", \.size.panelHeight, Theme.Size.panelHeight),
             Length("size.headerHeight", \.size.headerHeight, Theme.Size.headerHeight),
             Length("size.headerIconSlot", \.size.headerIconSlot, Theme.Size.headerIconSlot),
@@ -77,19 +63,15 @@ extension DesignSystemSuite {
             Length("size.rowIcon", \.size.rowIcon, Theme.Size.rowIcon),
             Length("size.resultRowIcon", \.size.resultRowIcon, Theme.Size.resultRowIcon),
             Length("size.colorDot", \.size.colorDot, Theme.Size.colorDot),
-            Length("size.calendarBarWidth", \.size.calendarBarWidth, Theme.Size.calendarBarWidth),
-            Length("size.calendarBarHeight", \.size.calendarBarHeight, Theme.Size.calendarBarHeight),
             Length("size.keyCap", \.size.keyCap, Theme.Size.keyCap),
             Length("size.compactKeyCap", \.size.compactKeyCap, Theme.Size.compactKeyCap),
             Length("size.heroKeyCap", \.size.heroKeyCap, Theme.Size.heroKeyCap),
             Length("size.menuButton", \.size.menuButton, Theme.Size.menuButton),
             Length("size.checkbox", \.size.checkbox, Theme.Size.checkbox),
-            Length("size.menuWidth", \.size.menuWidth, Theme.Size.menuWidth),
             Length("size.actionMenuWidth", \.size.actionMenuWidth, Theme.Size.actionMenuWidth),
             Length("size.formMenuMinimumWidth", \.size.formMenuMinimumWidth, Theme.Size.formMenuMinimumWidth),
             Length(
-                "size.formMenuExtraRowsHeight", \.size.formMenuExtraRowsHeight,
-                Theme.Size.formMenuExtraRowsHeight
+                "size.formMenuExtraRowsHeight", \.size.formMenuExtraRowsHeight, Theme.Size.formMenuExtraRowsHeight
             ),
             Length("size.formFieldFocusStroke", \.size.formFieldFocusStroke, Theme.Size.formFieldFocusStroke),
             Length(
@@ -99,51 +81,24 @@ extension DesignSystemSuite {
                 "size.fileSearchFilterMenuWidth", \.size.fileSearchFilterMenuWidth,
                 Theme.Size.fileSearchFilterMenuWidth),
             Length(
-                "size.emojiCategoryMenuWidth", \.size.emojiCategoryMenuWidth,
-                Theme.Size.emojiCategoryMenuWidth),
+                "size.emojiCategoryMenuWidth", \.size.emojiCategoryMenuWidth, Theme.Size.emojiCategoryMenuWidth),
             Length("size.menuIcon", \.size.menuIcon, Theme.Size.menuIcon),
-            Length("size.menuBrandIcon", \.size.menuBrandIcon, Theme.Size.menuBrandIcon),
-            Length("size.barBrandIcon", \.size.barBrandIcon, Theme.Size.barBrandIcon),
             Length("size.menuRowSpacing", \.size.menuRowSpacing, Theme.Size.menuRowSpacing),
             Length("size.menuSectionHeader", \.size.menuSectionHeader, Theme.Size.menuSectionHeader),
             Length("size.menuRowHeight", \.size.menuRowHeight, Theme.Size.menuRowHeight),
             Length("size.menuRowsMaxHeight", \.size.menuRowsMaxHeight, Theme.Size.menuRowsMaxHeight),
             Length("size.clipboardListWidth", \.size.clipboardListWidth, Theme.Size.clipboardListWidth),
             Length("size.clipboardMediaHeight", \.size.clipboardMediaHeight, Theme.Size.clipboardMediaHeight),
-            Length(
-                "size.clipboardPreviewPixel", \.size.clipboardPreviewPixel, Theme.Size.clipboardPreviewPixel),
+            Length("size.clipboardPreviewPixel", \.size.clipboardPreviewPixel, Theme.Size.clipboardPreviewPixel),
             Length("size.emojiCell", \.size.emojiCell, Theme.Size.emojiCell),
             Length("size.emojiGridInset", \.size.emojiGridInset, Theme.Size.emojiGridInset),
-            Length(
-                "size.extensionGridCellMaxHeight", \.size.extensionGridCellMaxHeight,
-                Theme.Size.extensionGridCellMaxHeight),
             Length("size.markdownListMarker", \.size.markdownListMarker, Theme.Size.markdownListMarker),
             Length("size.markdownQuoteBar", \.size.markdownQuoteBar, Theme.Size.markdownQuoteBar),
-            Length("size.chatMessageAction", \.size.chatMessageAction, Theme.Size.chatMessageAction),
-            Length("size.chatImageThumb", \.size.chatImageThumb, Theme.Size.chatImageThumb),
-            Length("size.chatSourceBadge", \.size.chatSourceBadge, Theme.Size.chatSourceBadge),
-            Length("size.chatJumpToLatest", \.size.chatJumpToLatest, Theme.Size.chatJumpToLatest),
-            Length("size.chatAttachmentGlyph", \.size.chatAttachmentGlyph, Theme.Size.chatAttachmentGlyph),
-            Length("size.chatAttachmentThumb", \.size.chatAttachmentThumb, Theme.Size.chatAttachmentThumb),
-            Length("size.chatAttachmentInset", \.size.chatAttachmentInset, Theme.Size.chatAttachmentInset),
-            Length(
-                "size.chatAttachmentRemove", \.size.chatAttachmentRemove, Theme.Size.chatAttachmentRemove),
-            Length("size.quickActionPanel", \.size.quickActionPanel, Theme.Size.quickActionPanel),
-            Length(
-                "size.quickActionHeaderIcon", \.size.quickActionHeaderIcon, Theme.Size.quickActionHeaderIcon),
-            Length(
-                "size.quickActionScrollFade", \.size.quickActionScrollFade, Theme.Size.quickActionScrollFade),
-            Length("size.quickActionPanelBody", \.size.quickActionPanelBody, Theme.Size.quickActionPanelBody),
-            Length(
-                "size.quickActionPanelMinBody", \.size.quickActionPanelMinBody,
-                Theme.Size.quickActionPanelMinBody
-            ),
             Length("size.dialogCompactWidth", \.size.dialogCompactWidth, Theme.Size.dialogCompactWidth),
             Length("size.dialogWidth", \.size.dialogWidth, Theme.Size.dialogWidth),
             Length("size.dialogButtonHeight", \.size.dialogButtonHeight, Theme.Size.dialogButtonHeight),
             Length("size.dialogSymbol", \.size.dialogSymbol, Theme.Size.dialogSymbol),
-            Length(
-                "size.dialogSymbolContainer", \.size.dialogSymbolContainer, Theme.Size.dialogSymbolContainer),
+            Length("size.dialogSymbolContainer", \.size.dialogSymbolContainer, Theme.Size.dialogSymbolContainer),
             Length("size.dialogIcon", \.size.dialogIcon, Theme.Size.dialogIcon),
             Length("size.dialogTextHeight", \.size.dialogTextHeight, Theme.Size.dialogTextHeight),
             Length("size.hudMaxWidth", \.size.hudMaxWidth, Theme.Size.hudMaxWidth),
@@ -176,7 +131,6 @@ extension DesignSystemSuite {
             let typography = InterfaceMetrics.standard.typography
             #expect(abs(typography.searchFieldSize - Theme.Typography.searchFieldSize) < 0.001)
             #expect(typography.searchFieldNSFont == Theme.Typography.searchFieldNSFont)
-            #expect(typography.chipNSFont == Theme.Typography.chipNSFont)
         }
 
         // MARK: Fonts

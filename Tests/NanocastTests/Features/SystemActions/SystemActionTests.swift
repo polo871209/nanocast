@@ -9,6 +9,7 @@ extension SystemActionsSuite {
         static let confirmed: Set<SystemAction.ID> = [.restart, .shutDown, .logOut, .emptyTrash, .quitAllApps]
 
         @Test func theCatalogHoldsEveryAgreedActionOnceInOrder() {
+            #expect(SystemActionCatalog.all.count == 32)
             #expect(SystemActionCatalog.all.map(\.id) == SystemAction.ID.allCases)
         }
 
@@ -65,9 +66,7 @@ extension SystemActionsSuite {
             #expect(microphone.confirmation == .none, "it runs straight from a global hotkey")
         }
 
-        private static func copy(
-            of confirmation: SystemAction.Confirmation
-        ) -> (title: String, message: String)? {
+        private static func copy(of confirmation: SystemAction.Confirmation) -> (title: String, message: String)? {
             switch confirmation {
             case .required(let title, let message), .followsFinder(let title, let message): (title, message)
             case .none, .computed: nil

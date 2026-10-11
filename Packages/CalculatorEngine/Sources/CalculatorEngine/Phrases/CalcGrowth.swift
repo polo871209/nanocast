@@ -49,7 +49,7 @@ enum CalcGrowth {
             start.amount *= pow(1 + perPeriod, periods)
             guard start.amount.isFinite else { return nil }
             return .phrase(
-                query, .quantity(start), target: String(localized: "Future Value", bundle: .module),
+                query, .quantity(start), target: "Future Value",
                 isCurrency: start.isCurrency)
         }
         return nil
@@ -74,7 +74,7 @@ enum CalcGrowth {
                 amount: CalcQuantity.convertUnit(duration.amount, from: periodUnit, to: unit),
                 kind: .unit(unit))
         }
-        return .phrase(query, .quantity(duration), target: String(localized: "Duration", bundle: .module))
+        return .phrase(query, .quantity(duration), target: "Duration")
     }
 
     private static func compoundedPeriods(_ tokens: [CalcToken]) -> (Double, [CalcToken])? {
@@ -110,6 +110,6 @@ enum CalcGrowth {
         let value = (lead == "decay" ? -perPeriod : perPeriod) * 100
         guard value.isFinite else { return nil }
         return .phrase(
-            query, .number(value, suffix: "%"), target: String(localized: "Growth Rate", bundle: .module))
+            query, .number(value, suffix: "%"), target: "Growth Rate")
     }
 }

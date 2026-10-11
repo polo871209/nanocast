@@ -13,21 +13,18 @@ struct UninstallOperation {
         onReport: @MainActor (UninstallReport) async -> Void
     ) async {
         let size = MeasuredSize(bytes: items.reduce(0) { $0 + ($1.size?.bytes ?? 0) }).formatted
-        var message = String(
-            localized: """
-                \(items.count) items (\(size)) will be moved to the Trash, where you can put them \
-                back.
-                """, bundle: .nanocast)
-        if isRunning { message += " " + String(localized: "\(app.name) will quit first.") }
-        guard await confirm(String(localized: "Uninstall “\(app.name)”?"), message) else { return }
+        var message =
+            items.count == 1
+            ? "1 item (\(size)) will be moved to the Trash, where you can put it back."
+            : "\(items.count) items (\(size)) will be moved to the Trash, where you can put them back."
+        if isRunning { message += " " + "\(app.name) will quit first." }
+        guard await confirm("Uninstall “\(app.name)”?", message) else { return }
 
         session.setTrashing(true)
         // An app still quitting rewrites its saved state and preferences behind the trash.
         if let bundleID = app.bundleID, await !quit(bundleID, app.url) {
             session.setTrashing(false)
-            await showNotice(
-                String(localized: "Nothing Was Moved"),
-                String(localized: "\(app.name) didn’t quit. Quit it, then try again."))
+            await showNotice("Nothing Was Moved", "\(app.name) didn’t quit. Quit it, then try again.")
             return
         }
         let report = await moveToTrash(items)
@@ -40,19 +37,17 @@ struct UninstallOperation {
         guard report.hasFailures else {
             guard report.trashedCount > 0 else { return }
             let freed = MeasuredSize(bytes: report.freedBytes).formatted
-            showMessage(
-                String(
-                    localized: "Moved \(report.trashedCount) items to the Trash · \(freed)", bundle: .nanocast
-                ))
+            let moved = report.trashedCount == 1 ? "1 item" : "\(report.trashedCount) items"
+            showMessage("Moved \(moved) to the Trash · \(freed)")
             return
         }
         let listed = report.failed.prefix(5).map { "\($0.name) — \($0.reason)" }
         let remaining = report.failed.count - listed.count
         await showNotice(
             report.trashedCount > 0
-                ? String(localized: "Some Items Weren’t Moved") : String(localized: "Nothing Was Moved"),
+                ? "Some Items Weren’t Moved" : "Nothing Was Moved",
             listed.joined(separator: "\n")
-                + (remaining > 0 ? "\n" + String(localized: "and \(remaining) more.", bundle: .nanocast) : "")
+                + (remaining > 0 ? "\n" + "and \(remaining) more." : "")
         )
     }
 }

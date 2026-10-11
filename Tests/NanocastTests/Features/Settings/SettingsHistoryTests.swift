@@ -8,7 +8,6 @@ extension SettingsSuite {
     @Suite("History")
     struct SettingsHistoryTests {
         @Test(arguments: [
-            (26, 0, 0, "Accessibility", "Privacy_AllFiles"),
             (27, 0, 0, "Device Control and Data Access", "Privacy_AllFiles"),
             (27, 2, 1, "Device Control and Data Access", "Privacy_AllFiles"),
             (27, 3, 0, "System & App Protection Override", "Privacy"),
@@ -22,7 +21,7 @@ extension SettingsSuite {
             let version = OperatingSystemVersion(
                 majorVersion: major, minorVersion: minor, patchVersion: patch)
             let settings = PrivacySettings(version: version)
-            #expect(settings.appControl.key == name)
+            #expect(settings.appControl == name)
             #expect(
                 settings.diskAccessURL.absoluteString
                     == "x-apple.systempreferences:com.apple.preference.security?\(destination)")
@@ -37,14 +36,11 @@ extension SettingsSuite {
             #expect(entry.target == .row(anchor, anchor.title))
             #expect(entry.title == anchor.title)
             #expect(entry.breadcrumb == "Permissions › \(anchor.title)")
-            if #available(macOS 27.3, *) {
-                #expect(entry.title == "System & App Protection Override")
-            }
         }
 
-        @Test(arguments: ["Full Disk Access", "Доступ ко всему диску"])
-        func fullDiskAccessSearchFindsBothPanes(_ query: String) {
-            let targets = SettingsSearchCatalog.results(for: query).compactMap(\.target)
+        @Test
+        func fullDiskAccessSearchFindsBothPanes() {
+            let targets = SettingsSearchCatalog.results(for: "Full Disk Access").compactMap(\.target)
             let anchor = SettingsAnchor.permissionsFullDiskAccess
             #expect(targets.contains(.row(anchor, anchor.title)))
             #expect(targets.contains(.section(.fileSearchFullDiskAccess)))
@@ -86,11 +82,11 @@ extension SettingsSuite {
 
         @Test func backAndForwardWalkTheSameEntries() {
             var history = SettingsHistory(current: .general)
-            history.select(.snippets)
+            history.select(.notes)
             history.select(.emoji)
 
             history.goBack()
-            #expect(history.current == .snippets)
+            #expect(history.current == .notes)
             #expect(history.canGoForward)
             history.goBack()
             #expect(history.current == .general)
@@ -103,7 +99,7 @@ extension SettingsSuite {
 
         @Test func selectingAfterGoingBackReplacesTheForwardPath() {
             var history = SettingsHistory(current: .general)
-            history.select(.snippets)
+            history.select(.notes)
             history.select(.emoji)
             history.goBack()
             history.goBack()
@@ -167,7 +163,7 @@ extension SettingsSuite {
             ("hyper", SettingsTab.general), ("caps lock", .general), ("launch at login", .general),
             ("automatically check for updates", .general), ("popup", .general),
             ("paste history", .clipboard), ("window manage", .windowManagement),
-            ("skin tone", .emoji), ("enable emoji search", .emoji), ("mcp", .ai)
+            ("skin tone", .emoji), ("enable emoji search", .emoji)
         ])
         func knownSearchTermsFindTheirPaneFirst(_ query: String, _ tab: SettingsTab) throws {
             let first = try #require(SettingsSearchCatalog.results(for: query).first)
@@ -187,8 +183,8 @@ extension SettingsSuite {
         }
 
         @Test func matchingAPaneTitleOutranksMatchingABreadcrumb() throws {
-            let first = try #require(SettingsSearchCatalog.results(for: "extensions").first)
-            #expect(first.tab == .extensions)
+            let first = try #require(SettingsSearchCatalog.results(for: "notes").first)
+            #expect(first.tab == .notes)
         }
 
         @Test func searchReturnsNothingForAnUnmatchedQuery() {

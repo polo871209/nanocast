@@ -68,12 +68,12 @@ extension PaletteSuite {
             let header = try Header()
             let editor = try header.focusSearch()
             let original = try header.inkBounds()
-            header.state.prepare(mode: .snippets)
-            let snippets = try header.inkBounds()
+            header.state.prepare(mode: .calculatorHistory)
+            let history = try header.inkBounds()
 
-            #expect(snippets.width > original.width)
-            #expect(header.search.accessibilityLabel() == PaletteMode.snippets.placeholder)
-            #expect(header.search.accessibilityIdentifier() == "palette.search.snippets")
+            #expect(history.width > original.width)
+            #expect(header.search.accessibilityLabel() == PaletteMode.calculatorHistory.placeholder)
+            #expect(header.search.accessibilityIdentifier() == "palette.search.calculatorHistory")
             #expect(header.search.currentEditor() === editor)
         }
 
@@ -116,9 +116,9 @@ private struct HeaderFields: View {
             InlineArgumentFields(
                 arguments: [
                     InlineArgument(id: "name", title: "Name"),
-                    InlineArgument(id: "code", title: "Code", isSecure: true)
+                    InlineArgument(id: "code", title: "Code")
                 ],
-                symbol: nil, tint: nil, value: { _ in .constant("") },
+                symbol: nil, tint: .gray, value: { _ in .constant("") },
                 focused: $focused, openOptions: { _ in }, onSubmit: {})
         }
     }

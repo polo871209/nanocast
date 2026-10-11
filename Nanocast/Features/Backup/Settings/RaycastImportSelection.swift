@@ -13,34 +13,28 @@ struct RaycastImportSelection: View {
     static let categories: [Category] = [
         .init(
             option: .shortcuts, symbol: "command", tint: SettingsTab.commands.tint,
-            label: String(localized: "Shortcuts")),
-        .init(option: .favorites, symbol: "star.fill", tint: .gray, label: String(localized: "Favorites")),
+            label: "Shortcuts"),
+        .init(option: .favorites, symbol: "star.fill", tint: .gray, label: "Favorites"),
         .init(
             option: .aliases, symbol: "character.cursor.ibeam", tint: SettingsTab.commands.tint,
-            label: String(localized: "Aliases")),
+            label: "Aliases"),
         .init(
             option: .emojiSkinTone, symbol: SettingsTab.emoji.systemImage, tint: SettingsTab.emoji.tint,
-            label: String(localized: "Emoji skin tone")),
+            label: "Emoji skin tone"),
         .init(
             option: .launchAtLogin, symbol: "power", tint: .gray,
-            label: String(localized: "Launch at login")),
+            label: "Launch at login"),
         .init(
             option: .menuBarVisibility, symbol: "menubar.rectangle", tint: .gray,
-            label: String(localized: "Menu-bar icon")),
+            label: "Menu-bar icon"),
         .init(
             option: .clipboardHistory, symbol: SettingsTab.clipboard.systemImage,
-            tint: SettingsTab.clipboard.tint, label: String(localized: "Clipboard history")),
-        .init(
-            option: .snippets, symbol: SettingsTab.snippets.systemImage, tint: SettingsTab.snippets.tint,
-            label: String(localized: "Snippets")),
-        .init(
-            option: .quicklinks, symbol: Quicklink.sfSymbol, tint: SettingsTab.quicklinks.tint,
-            label: String(localized: "Quicklinks")),
+            tint: SettingsTab.clipboard.tint, label: "Clipboard history"),
         .init(
             option: .popToRoot, symbol: "arrow.uturn.backward", tint: .gray,
-            label: String(localized: "Pop to root")),
+            label: "Pop to root"),
         .init(
-            option: .compactMode, symbol: "macwindow", tint: .gray, label: String(localized: "Compact mode"))
+            option: .compactMode, symbol: "macwindow", tint: .gray, label: "Compact mode")
     ]
 
     private static let columns = Array(

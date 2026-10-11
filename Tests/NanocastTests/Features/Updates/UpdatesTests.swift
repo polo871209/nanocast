@@ -1,6 +1,4 @@
-import CryptoKit
 import Foundation
-import Security
 import Testing
 
 @testable import Nanocast
@@ -9,34 +7,26 @@ extension UpdatesSuite {
     @Suite("Releases")
     struct UpdatesTests {
         @Test(arguments: [
-            ("0.2.1", "0.2.1", false), ("v0.2.1", "0.2.1", false),
-            (" 0.2.1 ", "0.2.1", false), ("0.2.0-beta.42", "0.2.0-beta.42", true),
-            ("0.2.0-beta.1", "0.2.0-beta.1", true)
+            ("0.2.1", "0.2.1"), ("v0.2.1", "0.2.1"), (" 0.2.1 ", "0.2.1"),
+            ("v0.11.21-3", "0.11.21-3")
         ])
-        func parsesAndNormalizesReleaseAndBetaTags(
-            _ text: String, _ description: String, _ prerelease: Bool
-        ) throws {
+        func parsesAndNormalizesReleaseTags(_ text: String, _ description: String) throws {
             let version = try #require(AppVersion(text))
             #expect(version.description == description)
-            #expect(version.isPrerelease == prerelease)
-        }
-
-        @Test func readsTheBetaCounter() throws {
-            let version = try #require(AppVersion("0.2.0-beta.42"))
-            #expect(version.beta == 42)
         }
 
         @Test(arguments: [
-            "0.2", "0.2.1.3", "0.2.x", "0.2.-1", "0.2.0-alpha.1",
-            "0.2.0-beta", "0.2.0-beta.x", "", "nightly"
+            "0.2", "0.2.1.3", "0.2.x", "0.2.-1", "0.2.0-beta.1", "0.2.0-rc", "0.2.0-", "0.2.0-1-2",
+            "", "nightly"
         ])
         func rejectsInvalidTags(_ tag: String) {
             #expect(AppVersion(tag) == nil)
         }
 
         @Test(arguments: [
-            ("1.10.0", "1.9.0"), ("2.0.0", "1.99.99"), ("0.2.1", "0.2.0"),
-            ("1.0.0", "1.0.0-beta.5"), ("0.2.0-beta.10", "0.2.0-beta.9"), ("0.3.0-beta.1", "0.2.9")
+            ("1.10.0", "1.9.0"), ("2.0.0", "1.99.99"), ("0.2.1", "0.2.0"), ("0.2.10", "0.2.9"),
+            ("0.11.21-2", "0.11.21-1"), ("0.11.21-10", "0.11.21-9"), ("0.11.22-1", "0.11.21-9"),
+            ("0.11.21-1", "0.11.21")
         ])
         func ordersVersionsByNumericPrecedence(_ later: String, _ earlier: String) throws {
             let newer = try #require(AppVersion(later))
@@ -44,19 +34,16 @@ extension UpdatesSuite {
             #expect(newer > older)
         }
 
-        @Test(arguments: [("0.2.1", "0.2.1", true), ("0.2.0-beta.1", "0.2.0", false)])
-        func equalityIncludesThePrereleaseCounter(_ lhs: String, _ rhs: String, _ equal: Bool) throws {
-            let first = try #require(AppVersion(lhs))
-            let second = try #require(AppVersion(rhs))
-            #expect((first == second) == equal)
+        @Test func equalVersionsAreEqual() throws {
+            #expect(try #require(AppVersion("0.2.1")) == (try #require(AppVersion("0.2.1"))))
         }
 
         @Test func cachesVersionsAsReadableJSONStrings() throws {
-            let version = try #require(AppVersion("0.2.0-beta.7"))
+            let version = try #require(AppVersion("0.2.7"))
             let data = try JSONEncoder().encode(version)
             #expect(try JSONDecoder().decode(AppVersion.self, from: data) == version)
             let text = try #require(String(bytes: data, encoding: .utf8))
-            #expect(text == #""0.2.0-beta.7""#)
+            #expect(text == #""0.2.7""#)
         }
 
         @Test func aCorruptCachedVersionFailsToDecode() {
@@ -66,12 +53,12 @@ extension UpdatesSuite {
         }
 
         @Test(arguments: [
-            (String?.some("com.abueammar.nanocast"), ReleaseChannel.stable, true),
-            ("com.abueammar.nanocast.beta", .beta, true),
-            ("com.abueammar.tinycast.dev", .development, false),
+            (String?.some("com.nanocast.app"), ReleaseChannel.stable, true),
+            ("com.nanocast.app.dev", .development, false),
+            ("com.nanocast.app.beta", .development, false),
             (String?.none, .development, false)
         ])
-        func bundleIdentitySelectsWhetherAndHowTheAppUpdates(
+        func bundleIdentitySelectsWhetherTheAppUpdates(
             _ bundleID: String?, _ expected: ReleaseChannel, _ updates: Bool
         ) {
             let channel = ReleaseChannel(bundleID: bundleID)
@@ -81,12 +68,9 @@ extension UpdatesSuite {
 
         @Test(arguments: [
             (ReleaseChannel.stable, false, true), (.stable, true, false),
-            (.beta, true, true), (.beta, false, false),
             (.development, true, false), (.development, false, false)
         ])
-        func channelsAcceptOnlyTheirOwnReleases(
-            _ channel: ReleaseChannel, _ prerelease: Bool, _ accepts: Bool
-        ) {
+        func channelsAcceptOnlyTheirOwnReleases(_ channel: ReleaseChannel, _ prerelease: Bool, _ accepts: Bool) {
             #expect(channel.accepts(prerelease: prerelease) == accepts)
         }
 
@@ -98,13 +82,6 @@ extension UpdatesSuite {
             #expect(release.assetSize == 1024)
             #expect(release.assetURL.lastPathComponent == "Nanocast-0.3.0.zip")
             #expect(release.publishedAt != nil)
-        }
-
-        @Test func betaTakesTheNewestPrerelease() throws {
-            let expected = try #require(AppVersion("0.4.0-beta.2"))
-            let release = try #require(ReleaseFeed.newest(from: channelFeed, channel: .beta))
-            #expect(release.version == expected)
-            #expect(release.assetURL.lastPathComponent == "Nanocast-0.4.0-beta.2.zip")
         }
 
         @Test func developmentNeverGetsAnOfferEvenWhenTheFeedHasReleases() throws {
@@ -119,8 +96,6 @@ extension UpdatesSuite {
         @Test(arguments: [
             Release(tag: "v0.3.0", draft: true), Release(tag: "v0.3.0", assets: []),
             Release(tag: "v0.3.0", assets: ["Nanocast-0.3.0.dmg"]),
-            Release(tag: "v0.3.0", assets: ["Nanocast-Universal-0.3.0.zip"]),
-            Release(tag: "v0.3.0", assets: ["Nanocast-0.2.0.zip"]),
             Release(tag: "nightly"), Release(tag: "v0.3.0-beta.1")
         ])
         private func theFeedSkipsUninstallableReleases(_ release: Release) throws {
@@ -147,8 +122,7 @@ extension UpdatesSuite {
                 let version = try #require(AppVersion(text))
                 let url = try #require(URL(string: "https://example.invalid/a.zip"))
                 return AvailableRelease(
-                    version: version, tag: "v\(text)", assetURL: url, assetSize: 1,
-                    signatureURL: nil, publishedAt: nil)
+                    version: version, tag: "v\(text)", assetURL: url, assetSize: 1, publishedAt: nil)
             }
             let offer = ReleaseFeed.offer(latest, running: running)
             if offered {
@@ -159,93 +133,14 @@ extension UpdatesSuite {
             }
         }
 
-        @Test func aMixedReleaseUsesTheVersionedZipAndItsOwnSignature() throws {
-            let body = try feedWithAssets([
-                "Nanocast-Universal-1.0.0.zip", "Nanocast-Universal-1.0.0.zip.sig",
-                "Nanocast-1.0.0.dmg", "Nanocast-1.0.0.zip", "Nanocast-1.0.0.zip.sig"
-            ])
-            let release = try #require(ReleaseFeed.newest(from: body, channel: .stable))
-            #expect(release.assetURL.lastPathComponent == "Nanocast-1.0.0.zip")
-            #expect(release.signatureURL?.lastPathComponent == "Nanocast-1.0.0.zip.sig")
-        }
-
-        @Test func anUnsignedZipCanStillBeOfferedForIdentityVerification() throws {
-            let body = try feedWithAssets(["Nanocast-1.0.0.zip", "Nanocast-Universal-1.0.0.zip.sig"])
-            let release = try #require(ReleaseFeed.newest(from: body, channel: .stable))
-            #expect(release.signatureURL == nil)
-        }
-
-        @Test func theDeveloperIDRequirementCompiles() {
-            var requirement: SecRequirement?
-            let status = SecRequirementCreateWithString(
-                BundleSignature.developerID as CFString, [], &requirement)
-            #expect(status == errSecSuccess)
-            #expect(requirement != nil)
-        }
-
-        @Test(arguments: [true, false])
-        func neitherTrustPathAcceptsAnAppleSystemApp(_ releaseSigned: Bool) {
+        @Test func anAppleSystemAppIsNotTrusted() {
             let calculator = URL(filePath: "/System/Applications/Calculator.app", directoryHint: .isDirectory)
             #expect(FileManager.default.fileExists(atPath: calculator.path))
-            #expect(BundleSignature.trustedHash(of: calculator, releaseSigned: releaseSigned) == nil)
+            #expect(BundleSignature.trustedHash(of: calculator) == nil)
         }
 
-        @Test func aReleaseSignatureCannotMakeUpForAMissingBundleSeal() {
-            let missing = URL(filePath: "/nonexistent.app")
-            #expect(BundleSignature.trustedHash(of: missing, releaseSigned: true) == nil)
-        }
-
-        private enum SignatureInput: Sendable {
-            case matching, trailingNewline, tamperedArchive, differentKey, invalidBase64
-        }
-
-        @Test(arguments: [
-            (SignatureInput.matching, true), (.trailingNewline, true),
-            (.tamperedArchive, false), (.differentKey, false), (.invalidBase64, false)
-        ])
-        private func anUpdateSignatureMustMatchTheArchiveAndKey(
-            _ input: SignatureInput, _ trusted: Bool
-        ) throws {
-            let key = Curve25519.Signing.PrivateKey()
-            let archive = Data("an update archive".utf8)
-            let signature = Data(try key.signature(for: archive).base64EncodedString().utf8)
-            let bytes = input == .tamperedArchive ? Data("a tampered archive".utf8) : archive
-            let publicKey = input == .differentKey ? Curve25519.Signing.PrivateKey().publicKey : key.publicKey
-            let signatureFile =
-                switch input {
-                case .trailingNewline: signature + Data("\n".utf8)
-                case .invalidBase64: Data("not base64".utf8)
-                default: signature
-                }
-            #expect(UpdateSignature.isSigned(bytes, by: signatureFile, key: publicKey) == trusted)
-        }
-
-        @Test func anIdleAppCanBeInterrupted() {
-            #expect(UpdateReadiness.evaluate(UpdateActivity()) == nil)
-        }
-
-        private static let activities:
-            [(WritableKeyPath<UpdateActivity, Bool> & Sendable, UpdateReadiness.Blocker)] = [
-                (\.isPaletteVisible, .paletteOpen), (\.isShowingDialog, .dialogOpen),
-                (\.isRecordingHotKey, .recordingHotKey), (\.isUninstalling, .uninstalling),
-                (\.isExpandingSnippet, .expandingSnippet)
-            ]
-
-        @Test(arguments: activities)
-        func aBusyAppReportsTheActivityBlockingInterruption(
-            _ flag: WritableKeyPath<UpdateActivity, Bool> & Sendable, _ blocker: UpdateReadiness.Blocker
-        ) {
-            var activity = UpdateActivity()
-            activity[keyPath: flag] = true
-            #expect(UpdateReadiness.evaluate(activity) == blocker)
-        }
-
-        @Test func theMostCostlyInterruptionWinsWhenSeveralAreActive() {
-            var activity = UpdateActivity()
-            activity.isPaletteVisible = true
-            activity.isShowingDialog = true
-            activity.isExpandingSnippet = true
-            #expect(UpdateReadiness.evaluate(activity) == .expandingSnippet)
+        @Test func nothingIsTrustedWithoutASealToCheck() {
+            #expect(BundleSignature.trustedHash(of: URL(filePath: "/nonexistent.app")) == nil)
         }
 
         private struct Release: Encodable, Sendable {
@@ -291,14 +186,9 @@ extension UpdatesSuite {
             get throws {
                 try JSONEncoder().encode([
                     Release(tag: "v0.2.0"), Release(tag: "v0.3.0"),
-                    Release(tag: "v0.4.0-beta.1", prerelease: true),
-                    Release(tag: "v0.4.0-beta.2", prerelease: true)
+                    Release(tag: "v0.4.0", prerelease: true)
                 ])
             }
-        }
-
-        private func feedWithAssets(_ assets: [String]) throws -> Data {
-            try JSONEncoder().encode([Release(tag: "v1.0.0", assets: assets)])
         }
     }
 }

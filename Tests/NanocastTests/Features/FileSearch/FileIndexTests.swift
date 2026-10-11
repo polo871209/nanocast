@@ -153,8 +153,7 @@ extension FileSearchSuite {
             ("beach", .images, ["beach.png"]),
             ("app", .folders, ["app"])
         ])
-        func searchesTheMappedIndex(_ query: String, _ filter: FileSearchFilter, _ expected: [String]) throws
-        {
+        func searchesTheMappedIndex(_ query: String, _ filter: FileSearchFilter, _ expected: [String]) throws {
             let fixture = try IndexedHome()
             let results = try results(in: fixture.index, matching: query, filter: filter)
             #expect(results.map(\.name) == expected)

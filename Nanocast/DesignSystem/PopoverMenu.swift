@@ -1,15 +1,8 @@
 import SwiftUI
 
-enum PopoverMenuIcon: Sendable {
+enum PopoverMenuIcon: Equatable {
     case symbol(String)
-    case asset(String)
     case file(path: String)
-    /// A picture file drawn as the icon itself; the stamp retires a bitmap the file has outgrown.
-    case image(path: String, stamp: Int)
-    /// A picture's own preview, decoded once per id: a staged file's row shows what it removes.
-    case thumbnail(id: UUID, data: Data)
-    case custom(@MainActor (CGFloat) -> AnyView)
-    /// No glyph and no slot: a run of rows under one repeated icon says more without it.
     case blank
 
     static func paste(_ target: PasteTarget?, fallback: String) -> PopoverMenuIcon {
@@ -19,11 +12,6 @@ enum PopoverMenuIcon: Sendable {
 }
 
 struct PopoverMenuItem {
-    struct Submenu {
-        let id: String
-        let content: PopoverMenuContent
-    }
-
     let title: String
     let icon: PopoverMenuIcon
     let isLoading: Bool
@@ -31,21 +19,16 @@ struct PopoverMenuItem {
     var sectionTitle: String?
     var startsSection: Bool
     var shortcut: String?
-    /// A value the row states rather than a chord it runs — what a "Copy as" row copies.
     var detail: String?
     var isDestructive: Bool = false
-    let isCurrent: Bool
-    let submenu: Submenu?
     let action: () -> Void
 
-    /// What the keyboard and pointer may land on; a loading or disabled row only states itself.
     var isSelectable: Bool { isEnabled && !isLoading }
 
     init(
         title: String, icon: PopoverMenuIcon, isLoading: Bool = false, isEnabled: Bool = true,
         sectionTitle: String? = nil, startsSection: Bool = false, shortcut: String? = nil,
-        detail: String? = nil, isDestructive: Bool = false, isCurrent: Bool = false, submenu: Submenu? = nil,
-        action: @escaping () -> Void = {}
+        detail: String? = nil, isDestructive: Bool = false, action: @escaping () -> Void
     ) {
         self.title = title
         self.icon = icon
@@ -56,8 +39,6 @@ struct PopoverMenuItem {
         self.shortcut = shortcut
         self.detail = detail
         self.isDestructive = isDestructive
-        self.isCurrent = isCurrent
-        self.submenu = submenu
         self.action = action
     }
 
@@ -73,28 +54,14 @@ struct PopoverMenuItem {
     }
 }
 
-/// A menu's header and rows, built once and consumed by render and keyboard alike.
 struct PopoverMenuContent {
     var header: String?
     let items: [PopoverMenuItem]
-    var keepsOpen = false
-
-    func submenu(at path: [String]) -> Self? {
-        var content = self
-        for id in path {
-            let matches = content.items.filter { $0.isSelectable && $0.submenu?.id == id }
-            guard matches.count == 1, let next = matches.first?.submenu else { return nil }
-            content = next.content
-        }
-        return content
-    }
 }
 
-/// The palette's own menu, hosted by `MenuPanelController` in a window of its own.
 struct PopoverMenu: View {
     enum Attachment {
         case none
-        case bottomLeading
         case bottomTrailing
     }
 
@@ -116,7 +83,7 @@ struct PopoverMenu: View {
         func path(in rect: CGRect) -> Path {
             UnevenRoundedRectangle(
                 topLeadingRadius: radius,
-                bottomLeadingRadius: attachment == .bottomLeading ? attachedRadius : radius,
+                bottomLeadingRadius: radius,
                 bottomTrailingRadius: attachment == .bottomTrailing ? attachedRadius : radius,
                 topTrailingRadius: radius,
                 style: .continuous
@@ -127,25 +94,20 @@ struct PopoverMenu: View {
     var header: String?
     let items: [PopoverMenuItem]
     @Binding var selection: Int
-    /// Fixed, never intrinsic: a width tracking the longest row would jitter as rows change.
     var width: CGFloat?
     var visibleRows: CGFloat?
     let onActivate: (Int) -> Void
     var attachment = Attachment.none
     let search: Search
     var extraRowsHeight: CGFloat = 0
-    var onBack: (() -> Void)?
 
-    /// The palette arms this only once the pointer has moved of its own accord.
     @Environment(PaletteState.self) private var palette
     @Environment(\.metrics) private var metrics
     @Environment(\.displayScale) private var displayScale
     @FocusState private var searchFocused: Bool
-    /// Set by the pointer so the reveal can tell its own move from a keyboard one.
     @State private var pointerSelection: Int?
 
     private var listInset: CGFloat { metrics.spacing.md }
-    /// One device pixel: a point-wide rule reads heavy against the glass.
     private var hairline: CGFloat { 1 / displayScale }
     var body: some View {
         let shape = SurfaceShape(
@@ -228,45 +190,24 @@ struct PopoverMenu: View {
     }
 
     private func headerLabel(_ text: String) -> some View {
-        Group {
-            if let onBack {
-                Button(action: onBack) {
-                    HStack(spacing: metrics.spacing.xs) {
-                        SymbolImage(
-                            name: "chevron.left", size: metrics.scaled(Theme.Typography.menuSymbolSize)
-                        )
-                        .accessibilityHidden(true)
-                        Text(text)
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Back"))
-                .accessibilityValue(Text(text))
-            } else {
-                Text(text)
-            }
-        }
-        .font(metrics.typography.sectionHeader)
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .truncationMode(.tail)
-        .frame(height: metrics.size.menuSectionHeader, alignment: .leading)
-        .padding(.horizontal, metrics.spacing.lg)
-        .padding(.top, metrics.spacing.xs)
-        .padding(.bottom, metrics.spacing.xs / 2)
+        Text(text)
+            .font(metrics.typography.sectionHeader)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(height: metrics.size.menuSectionHeader, alignment: .leading)
+            .padding(.horizontal, metrics.spacing.lg)
+            .padding(.top, metrics.spacing.xs)
+            .padding(.bottom, metrics.spacing.xs / 2)
     }
 
-    /// The title and rows move as one surface, while row IDs still drive keyboard reveal.
     private var rows: some View {
         let extent = listExtent
         return ScrollViewReader { proxy in
             ScrollView {
-                // Lazy: a model menu runs to hundreds of rows, and only the viewport's are seen.
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    // Index-as-id is stable: a menu's rows never reorder while it is open.
                     ForEach(items.indices, id: \.self) { index in
                         VStack(alignment: .leading, spacing: 0) {
-                            // In the first row's target, so revealing that row brings the title.
                             if index == 0, let header {
                                 headerLabel(header)
                                 Color.clear.frame(height: metrics.size.menuRowSpacing)
@@ -290,13 +231,11 @@ struct PopoverMenu: View {
                 }
                 .padding(.horizontal, listInset)
             }
-            // A margin, not padding: a revealed end row keeps its inset, never meeting the edge.
             .contentMargins(.vertical, listInset, for: .scrollContent)
             .frame(height: extent.viewport + listInset * 2)
             // `never`, not `hidden`: hidden still lets AppKit claim the scroller's gutter.
             .scrollIndicators(.never)
             .scrollBounceBehavior(extent.content > extent.viewport ? .always : .basedOnSize)
-            // The hosting view outlives a presentation, so a fresh one must not inherit the offset.
             .id(palette.menuPresentationToken)
             .onAppear { proxy.scrollTo(selection, anchor: .center) }
             .onChange(of: selection) {
@@ -315,7 +254,6 @@ struct PopoverMenu: View {
                 .fill(Theme.Colors.separator)
                 .frame(height: hairline)
                 .padding(.horizontal, metrics.spacing.md)
-                // The list inset, so a row sits as far from this hairline as from the search one.
                 .padding(.vertical, listInset)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -324,7 +262,6 @@ struct PopoverMenu: View {
         }
     }
 
-    /// The default cap ends mid-row, never on a separator or section title.
     private var listExtent: (content: CGFloat, viewport: CGFloat) {
         let rowHeight = metrics.size.menuRowHeight
         let rowsMaxHeight =
@@ -355,7 +292,6 @@ struct PopoverMenu: View {
             + metrics.size.menuRowSpacing
     }
 
-    /// Tighter below than above, so a header belongs to the rows under it, not between two groups.
     private func sectionLabel(_ title: String, isFirst: Bool) -> some View {
         Text(title)
             .font(metrics.typography.sectionHeader)
@@ -366,13 +302,11 @@ struct PopoverMenu: View {
                 maxWidth: .infinity, minHeight: metrics.size.menuSectionHeader,
                 maxHeight: metrics.size.menuSectionHeader, alignment: .leading
             )
-            // `md`, matching a row's own inset, so header and icon share one edge.
             .padding(.horizontal, metrics.spacing.md)
             .padding(.top, isFirst ? 0 : metrics.spacing.md)
             .padding(.bottom, metrics.spacing.xxs)
     }
 
-    /// Armed only once the pointer has moved of its own accord, so a scroll past it lights nothing.
     private func hover(_ index: Int) {
         guard palette.hoverHighlightArmed, items[index].isSelectable, index != selection else {
             return
@@ -382,7 +316,6 @@ struct PopoverMenu: View {
     }
 }
 
-/// One menu row; highlight is selection-driven, so only one row is ever active.
 private struct PopoverMenuRow: View {
     let item: PopoverMenuItem
     let selected: Bool
@@ -391,7 +324,7 @@ private struct PopoverMenuRow: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Button(role: item.isDestructive ? .destructive : nil, action: onActivate) {
+        Button(action: onActivate) {
             HStack(spacing: metrics.spacing.md) {
                 if item.isLoading {
                     ProgressView()
@@ -413,23 +346,8 @@ private struct PopoverMenuRow: View {
                                 item.isDestructive ? Color.red : Theme.Colors.menuSymbol
                             )
                             .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
-                    case .asset(let name):
-                        Image(name)
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundStyle(item.isDestructive ? Color.red : Color.secondary)
-                            .frame(width: metrics.size.menuBrandIcon, height: metrics.size.menuBrandIcon)
-                            .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
                     case .file(let path):
                         MenuFileIcon(path: path).id(path)
-                    case .image(let path, let stamp):
-                        EntryIconView(source: .image(path: path, stamp: stamp))
-                            .id(path)
-                            .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
-                    case .thumbnail(let id, let data):
-                        MenuThumbnail(id: id, data: data)
-                    case .custom(let view):
-                        view(metrics.size.menuIcon)
                     }
                 }
                 Text(item.title)
@@ -439,11 +357,9 @@ private struct PopoverMenuRow: View {
                 Spacer(minLength: metrics.spacing.sm)
                 if let detail = item.detail {
                     Text(detail)
-                        // Smaller than the title it trails: a stated value, not a second label.
                         .font(metrics.typography.keyCap)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        // A notation opens with what identifies it, so the tail is what can go.
                         .truncationMode(.tail)
                 }
                 if let shortcut = item.shortcut {
@@ -453,19 +369,8 @@ private struct PopoverMenuRow: View {
                         }
                     }
                 }
-                if item.submenu != nil {
-                    SymbolImage(name: "chevron.right", size: metrics.scaled(Theme.Typography.menuSymbolSize))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
-                if item.isCurrent {
-                    SymbolImage(name: "checkmark", size: metrics.scaled(Theme.Typography.menuSymbolSize))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
             }
             .padding(.horizontal, metrics.spacing.md)
-            // Stated, not padded: the height maths above counts rows, so a row is one exact height.
             .frame(
                 maxWidth: .infinity, minHeight: metrics.size.menuRowHeight,
                 maxHeight: metrics.size.menuRowHeight, alignment: .leading
@@ -479,34 +384,9 @@ private struct PopoverMenuRow: View {
         }
         .buttonStyle(.plain)
         .disabled(!item.isSelectable)
-        .accessibilityValue(item.isCurrent ? Text("Current") : Text(verbatim: ""))
-        .accessibilityHint(item.submenu != nil ? Text("Opens a list of choices") : Text(verbatim: ""))
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-/// A menu row's picture, cropped to the icon slot; the task keys on the id, so a redraw reuses it.
-struct MenuThumbnail: View {
-    let id: UUID
-    let data: Data
-    @State private var image: NSImage?
-    @Environment(\.metrics) private var metrics
-
-    var body: some View {
-        Group {
-            if let image {
-                Image(nsImage: image).resizable().scaledToFill()
-            } else {
-                Color.clear
-            }
-        }
-        .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
-        .clipShape(RoundedRectangle(cornerRadius: metrics.radius.thumbnail, style: .continuous))
-        .task(id: id) { image = NSImage(data: data) }
-    }
-}
-
-/// A menu row's app icon, seeded warm so the paste target paints on the first frame.
 struct MenuFileIcon: View {
     let path: String
     @State private var image: NSImage?

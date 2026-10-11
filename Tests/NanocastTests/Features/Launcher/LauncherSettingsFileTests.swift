@@ -33,8 +33,7 @@ extension LauncherSuite {
             let launcher = try Launcher()
             launcher.customizeClipboardHistory()
             let issues = launcher.clipboard.write(
-                .object(["clipboard-history": .object(["shortcut": 5, "alias": true, "showInLauncher": "no"])]
-                ))
+                .object(["clipboard-history": .object(["shortcut": 5, "alias": true, "showInLauncher": "no"])]))
             #expect(issues.count == 3)
             #expect(launcher.hotKeys.binding(for: .command(.clipboardHistory)) == Self.chord)
             #expect(launcher.aliases.alias(for: Launcher.clipboardHistory) == "ch")
@@ -44,8 +43,7 @@ extension LauncherSuite {
         @Test func aPartialEditChangesOnlyItsField() throws {
             let launcher = try Launcher()
             launcher.customizeClipboardHistory()
-            let issues = launcher.clipboard.write(
-                .object(["clipboard-history": .object(["alias": "history"])]))
+            let issues = launcher.clipboard.write(.object(["clipboard-history": .object(["alias": "history"])]))
             #expect(issues.isEmpty)
             #expect(launcher.hotKeys.binding(for: .command(.clipboardHistory)) == Self.chord)
             #expect(launcher.aliases.alias(for: Launcher.clipboardHistory) == "history")
@@ -130,13 +128,6 @@ extension LauncherSuite {
             #expect(launcher.apps.read()[Self.bundleID] == saved)
         }
 
-        @Test func aWaitingRecordSurvivesARelaunch() throws {
-            let launcher = try Launcher()
-            try launcher.waitForUnknownApp()
-            let saved = try #require(launcher.apps.read()[Self.bundleID])
-            #expect(launcher.relaunched().appsBinding(for: .applications).read()[Self.bundleID] == saved)
-        }
-
         @Test func theFirstScanThatFindsTheAppAppliesItsWaitingRecord() throws {
             let launcher = try Launcher()
             try launcher.waitForUnknownApp()
@@ -213,21 +204,15 @@ private final class Launcher {
 
     init() throws {
         scratch = try ScratchDefaults("launcher-settings-file")
-        hotKeys = HotKeyManager(defaults: scratch.defaults, center: FakeHotKeyCenter())
+        hotKeys = HotKeyManager(defaults: scratch.defaults)
         aliases = AliasStore(defaults: scratch.defaults)
         visibility = VisibilityStore(defaults: scratch.defaults)
         shortcuts = HotKeySettingsFile(hotKeys: hotKeys)
-        file = Self.file(
-            installed: installed, aliases: aliases, visibility: visibility, shortcuts: shortcuts,
-            defaults: scratch.defaults)
+        file = LauncherSettingsFile(
+            installedEntries: { [installed] in installed.entries }, aliases: aliases,
+            visibility: visibility, shortcuts: shortcuts)
         clipboard = file.commandsBinding(for: .clipboardCommands, owner: .clipboard)
         apps = file.appsBinding(for: .applications)
-    }
-
-    func relaunched() -> LauncherSettingsFile {
-        Self.file(
-            installed: installed, aliases: aliases, visibility: visibility, shortcuts: shortcuts,
-            defaults: scratch.defaults)
     }
 
     func install(_ bundleID: String, kind: AppEntry.Kind) {
@@ -274,14 +259,5 @@ private final class Launcher {
         try waitForUnknownApp()
         install(LauncherSuite.LauncherSettingsFileTests.bundleID, kind: .application)
         try #require(file.applyInstalled().isEmpty)
-    }
-
-    private static func file(
-        installed: Installed, aliases: AliasStore, visibility: VisibilityStore, shortcuts: HotKeySettingsFile,
-        defaults: UserDefaults
-    ) -> LauncherSettingsFile {
-        LauncherSettingsFile(
-            installedEntries: { installed.entries }, aliases: aliases, visibility: visibility,
-            shortcuts: shortcuts, defaults: defaults)
     }
 }

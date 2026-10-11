@@ -5,10 +5,10 @@ import UniformTypeIdentifiers
 
 @testable import Nanocast
 
+// A paused helper holds the shared derivative queue while the test changes the history.
 extension ClipboardSuite {
-    // A paused helper holds the shared derivative queue while the test changes the history.
-    @Suite("Thumbnails", .serialized, .timeLimit(.minutes(1)))
     @MainActor
+    @Suite("Thumbnails", .serialized, .timeLimit(.minutes(1)))
     final class ClipboardThumbnailTests {
         private let scratch: ScratchDirectory
         private let store: ClipboardStore
@@ -16,6 +16,7 @@ extension ClipboardSuite {
         init() throws {
             scratch = try ScratchDirectory("clipboard-thumbnails")
             store = ClipboardStore(directory: scratch.url.appending(path: "store"))
+            store.open()
         }
 
         isolated deinit { store.close() }

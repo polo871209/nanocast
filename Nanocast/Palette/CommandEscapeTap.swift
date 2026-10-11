@@ -22,7 +22,6 @@ private func commandEscapeTapCallback(
 
 @MainActor
 final class CommandEscapeTap {
-    /// The two CoreGraphics calls the worker makes, so a suite can install a tap of its own.
     struct Installer: Sendable {
         let create:
             @Sendable (

@@ -155,7 +155,6 @@ private struct FileSearchScopesSection: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppSettings.self) private var settings
     @Environment(MainAppLink.self) private var mainApp
-    /// Recomputed only on change: a `fileExists` per row is too much per body render.
     @State private var missing: Set<String> = []
 
     private let home = FileManager.default.homeDirectoryForCurrentUser
@@ -226,7 +225,7 @@ private struct FileSearchScopesSection: View {
     }
 
     private func addScopes() {
-        guard let urls = chooseFolders(message: String(localized: "Choose folders to index and search."))
+        guard let urls = chooseFolders(message: "Choose folders to index and search.")
         else { return }
         let scopes = FileSearchScope.normalize(
             settings.fileSearchScopes + urls.map(\.path), homeDirectory: home)
@@ -253,7 +252,6 @@ private struct FileSearchIgnoreSection: View {
                 PatternRow(pattern: pattern) { remove(pattern) }
             }
 
-            // Titled, a grouped form squeezes the field into a sliver too narrow to click.
             HStack(spacing: Theme.Spacing.lg) {
                 TextField("Pattern", text: $draft, prompt: Text("node_modules, *.tmp or ~/Movies"))
                     .labelsHidden()
@@ -283,7 +281,7 @@ private struct FileSearchIgnoreSection: View {
     private func addFolders() {
         guard
             let urls = chooseFolders(
-                message: String(localized: "Choose folders to leave out of the index."))
+                message: "Choose folders to leave out of the index.")
         else { return }
         for url in urls {
             add(FileSearchScope.abbreviate(url.standardizedFileURL.path, homeDirectory: home))
@@ -321,7 +319,7 @@ private func chooseFolders(message: String) -> [URL]? {
     panel.canChooseDirectories = true
     panel.canChooseFiles = false
     panel.allowsMultipleSelection = true
-    panel.prompt = String(localized: "Add")
+    panel.prompt = "Add"
     panel.message = message
     // Nanocast is an accessory app, so the panel opens behind the frontmost app without this.
     NSApp.activate()

@@ -1,24 +1,20 @@
 import AVFoundation
 import AppKit
-import EventKit
 import IOKit.hidsystem
 // `@preconcurrency` downgrades AX diagnostics: the option key is a constant C global.
 @preconcurrency import ApplicationServices
 
 struct PrivacySettings {
     static let current = Self(version: ProcessInfo.processInfo.operatingSystemVersion)
-    private static let accessibility: LocalizedStringResource = "Accessibility"
-    private static let deviceControl: LocalizedStringResource = "Device Control and Data Access"
-    private static let protectionOverride: LocalizedStringResource = "System & App Protection Override"
-    static let appControlNames = [accessibility, deviceControl, protectionOverride]
+    private static let deviceControl = "Device Control and Data Access"
+    private static let protectionOverride = "System & App Protection Override"
+    static let appControlNames = ["Accessibility", deviceControl, protectionOverride]
 
-    let appControl: LocalizedStringResource
+    let appControl: String
     let diskAccessURL: URL
 
     init(version: OperatingSystemVersion) {
         switch (version.majorVersion, version.minorVersion) {
-        case (26, _):
-            appControl = Self.accessibility
         case (27, 0...2):
             appControl = Self.deviceControl
         default:
@@ -47,7 +43,7 @@ enum Permissions {
             self = allowed ? .granted : .limited
         }
 
-        var title: LocalizedStringResource {
+        var title: String {
             switch self {
             case .notGranted: "Not granted"
             case .limited: "Selected apps"
@@ -57,14 +53,14 @@ enum Permissions {
         }
     }
 
-    static let appControlName = PrivacySettings.current.appControl.resolved()
+    static let appControlName = PrivacySettings.current.appControl
 
     static var appControlRequired: String {
-        String(localized: "“\(appControlName)” required")
+        "“\(appControlName)” required"
     }
 
     static var appControlInstructions: String {
-        String(localized: "Allow Nanocast under “\(appControlName)” in System Settings.")
+        "Allow Nanocast under “\(appControlName)” in System Settings."
     }
 
     static func appControlAccess() -> AppControlAccess {
@@ -146,20 +142,6 @@ enum Permissions {
         NSWorkspace.shared.open(PrivacySettings.current.diskAccessURL)
     }
 
-    static func calendarAccess() -> CalendarAccess {
-        switch EKEventStore.authorizationStatus(for: .event) {
-        case .fullAccess: return .granted
-        case .notDetermined: return .notDetermined
-        // Write-only is the same as nothing here: Nanocast only ever reads.
-        default: return .denied
-        }
-    }
-
-    /// The store is built and dropped here: a grant is process-wide, so nothing travels.
-    nonisolated static func requestCalendarAccess() async -> Bool {
-        (try? await EKEventStore().requestFullAccessToEvents()) ?? false
-    }
-
     static func cameraAccess() -> CameraAccess {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: return .granted
@@ -168,34 +150,7 @@ enum Permissions {
         }
     }
 
-    /// The one camera prompt, raised from the gesture that asked for it.
     nonisolated static func requestCameraAccess() async -> Bool {
         await AVCaptureDevice.requestAccess(for: .video)
-    }
-
-    static func microphoneAccess() -> AVAuthorizationStatus {
-        AVCaptureDevice.authorizationStatus(for: .audio)
-    }
-
-    nonisolated static func requestMicrophoneAccess() async -> Bool {
-        await AVCaptureDevice.requestAccess(for: .audio)
-    }
-
-    @MainActor
-    static func openMicrophoneSettings() {
-        guard
-            let url = URL(
-                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
-        else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    @MainActor
-    static func openCalendarSettings() {
-        guard
-            let url = URL(
-                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")
-        else { return }
-        NSWorkspace.shared.open(url)
     }
 }

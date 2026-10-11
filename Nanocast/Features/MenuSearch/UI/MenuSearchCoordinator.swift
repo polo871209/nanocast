@@ -8,9 +8,7 @@ final class MenuSearchCoordinator {
     private let palette: PaletteState
     private let paletteCoordinator: PaletteCoordinator
     private unowned let core: AppCore
-    /// The app the open snapshot belongs to; activation re-resolves against this, never a retarget.
     private var frozenApp: NSRunningApplication?
-    /// One decode shared by every row; resolved once per show so the list never re-hits icons.
     private(set) var frozenIconURL: URL?
     private(set) var frozenIconStamp: Int = 0
 
@@ -42,17 +40,16 @@ final class MenuSearchCoordinator {
                 .map(settings.menuSearchDisabledApps.contains) ?? false)
     }
 
-    func show(query: String = "") {
+    func show() {
         guard settings.navigationEnabled else { return }
         let app = paletteCoordinator.targetApp
         if case .searchable = target(for: app), let app, !Permissions.canControl(app, prompt: true) {
             Task { await self.reportPermissionFailure() }
             return
         }
-        paletteCoordinator.togglePalette(mode: .menuSearch, seeding: query.isEmpty ? nil : query)
+        paletteCoordinator.togglePalette(mode: .menuSearch)
     }
 
-    /// Every open walks anew, a restore included: hiding dropped the last snapshot.
     func load() {
         let app = paletteCoordinator.targetApp
         frozenApp = app
@@ -107,28 +104,26 @@ final class MenuSearchCoordinator {
         }
     }
 
-    // MARK: - Reporting
-
     private func reportPermissionFailure() async {
         let openSettings = await core.reportFailure(
             title: Permissions.appControlRequired,
-            message: String(localized: "Searching menus reads the front app's menu bar."),
-            symbol: "menubar.rectangle", recovery: String(localized: "Open Settings"))
+            message: "Searching menus reads the front app's menu bar.",
+            symbol: "menubar.rectangle", recovery: "Open Settings")
         if openSettings { Permissions.openAccessibilitySettings() }
     }
 
     private func reportGone(targetName: String?) async {
         await core.showNotice(
-            title: String(localized: "Couldn't Activate Menu Item"),
-            message: targetName.map { String(localized: "\($0) is no longer running.") }
-                ?? String(localized: "The application is no longer running."),
+            title: "Couldn't Activate Menu Item",
+            message: targetName.map { "\($0) is no longer running." }
+                ?? "The application is no longer running.",
             symbol: "menubar.rectangle", tone: .danger)
     }
 
     private func reportPressFailure(item: MenuSearchItem) async {
         await core.showNotice(
-            title: String(localized: "Couldn't Activate “\(item.title)”"),
-            message: String(localized: "Its menu changed before the press landed. Search again and retry."),
+            title: "Couldn't Activate “\(item.title)”",
+            message: "Its menu changed before the press landed. Search again and retry.",
             symbol: "menubar.rectangle", tone: .danger)
     }
 }

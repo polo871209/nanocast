@@ -34,7 +34,7 @@ final class MainAppLink {
     }
 
     func start() {
-        link.onReceive = { [weak self] message, _ in self?.receive(message) }
+        link.onReceive = { [weak self] in self?.receive($0) }
         // The main app quit, relaunched or crashed; without it, Settings edits nothing live.
         link.onClose = { [weak self] _ in self?.didClose() }
         link.start()
@@ -54,29 +54,6 @@ final class MainAppLink {
     private func yieldFocusToMainApp() {
         NSRunningApplication(processIdentifier: getppid())?.activate(from: .current)
     }
-
-    @discardableResult
-    func callMCP(_ call: MCPSettingsCall) async throws -> MCPServerStatus? {
-        guard case .mcp(let status) = try await request(.mcp(call)) else {
-            throw CocoaError(.coderReadCorrupt)
-        }
-        return status
-    }
-
-    func callExtensions(_ call: ExtensionCall) async throws {
-        guard case .extensions = try await request(.extensions(call)) else {
-            throw CocoaError(.coderReadCorrupt)
-        }
-    }
-
-    #if DEBUG
-        func extensionLog(for extensionID: String) async throws -> ExtensionDeveloperLog? {
-            guard case .extensionLog(let log) = try await request(.extensionLog(extensionID)) else {
-                throw CocoaError(.coderReadCorrupt)
-            }
-            return log
-        }
-    #endif
 
     func prepareBackup(at url: URL) async throws -> BackupPreview {
         guard case .backupPreview(let preview) = try await request(.backup(.prepare(url))) else {
@@ -127,10 +104,6 @@ final class MainAppLink {
         } else {
             finishClosing()
         }
-    }
-
-    func open(_ url: URL) {
-        link.send(.openURL(url))
     }
 
     func beginClosing() {
