@@ -6,7 +6,6 @@ enum SettingsWire {
         case show(UUID, SettingsRequest)
         case changed(SharedChange)
         case status(MainAppStatus)
-        case extensionProgress(UUID, ExtensionCallEvent)
         case reply(UUID, Reply)
         case readyToClose
     }
@@ -18,22 +17,16 @@ enum SettingsWire {
         case perform(SettingsAction)
         case call(UUID, Call)
         case cancelCall(UUID)
-        /// LaunchServices may hand either instance a link; only the main app acts on one.
-        case openURL(URL)
         /// The window is up; macOS lets only the app the user just addressed bring it forward.
         case activate(UUID)
         case closing
     }
 
     enum Call: Codable, Sendable {
-        case extensions(ExtensionCall)
-        case mcp(MCPSettingsCall)
         case backup(BackupSettingsCall)
     }
 
     enum Reply: Codable, Sendable {
-        case extensions(ExtensionCallResult)
-        case mcp(MCPServerStatus?)
         case backupPreview(BackupPreview)
         case backupMessage(String)
         case failure(String)
@@ -44,17 +37,9 @@ enum SettingsWire {
         let errorDescription: String?
 
         static var disconnected: Self {
-            Self(errorDescription: String(localized: "Lost the connection to Nanocast."))
+            Self(errorDescription: "Lost the connection to Nanocast.")
         }
     }
-}
-
-enum MCPSettingsCall: Codable, Sendable {
-    case signIn(MCPServer, MCPOAuth.Credentials)
-    case signOut(UUID)
-    case test(MCPServer, MCPSecretStore.Secrets)
-    case save(MCPServer, MCPSecretStore.Secrets)
-    case remove(UUID)
 }
 
 enum BackupSettingsCall: Codable, Sendable {

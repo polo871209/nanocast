@@ -1,17 +1,24 @@
 import Foundation
 
-/// Follows Language & Region's number format, so a change there applies without a relaunch.
 @MainActor
 @Observable
 final class RegionNumberFormatMonitor {
-    private(set) var system = RegionNumberFormatMonitor.read()
+    @ObservationIgnored private var loaded: CalcNumberFormat?
     @ObservationIgnored private var token: NotificationCenter.ObservationToken?
 
     init() {
-        token = NotificationCenter.default.addObserver(of: Locale.self, for: .currentLocaleDidChange) {
-            [weak self] _ in
-            self?.system = Self.read()
+        token = NotificationCenter.default.addObserver(of: Locale.self, for: .currentLocaleDidChange) { [weak self] _ in
+            guard let self else { return }
+            withMutation(keyPath: \.system) { loaded = nil }
         }
+    }
+
+    var system: CalcNumberFormat {
+        access(keyPath: \.system)
+        if let loaded { return loaded }
+        let format = Self.read()
+        loaded = format
+        return format
     }
 
     deinit {
@@ -22,7 +29,6 @@ final class RegionNumberFormatMonitor {
         style == .system ? system : .english
     }
 
-    /// Separators the parser can't take, such as the Arabic `٫`, fall back to English.
     private static func read() -> CalcNumberFormat {
         let locale = Locale.autoupdatingCurrent
         let sizes = groupingSizes(of: locale)

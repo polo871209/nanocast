@@ -1,7 +1,6 @@
 import Foundation
 
 enum SearchScopes {
-    /// Seeded on a fresh install; order matters, the scan deduping by bundle ID.
     static let defaults: [String] = [
         "/Applications",
         "/Applications/Utilities",
@@ -15,7 +14,6 @@ enum SearchScopes {
         "~/Applications"
     ]
 
-    /// Tilde-abbreviated and unslashed, so a settings backup stays portable across machines.
     static func abbreviate(_ path: String) -> String {
         let trimmed = trimTrailingSlash(path)
         return (trimmed as NSString).abbreviatingWithTildeInPath
@@ -25,40 +23,49 @@ enum SearchScopes {
         (trimTrailingSlash(path) as NSString).expandingTildeInPath
     }
 
-    /// Abbreviates every path and drops duplicates, preserving order.
     static func normalize(_ paths: [String]) -> [String] {
         var seen = Set<String>()
         return paths.map(abbreviate).filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
-    /// Where a bundle ships its own apps: Xcode keeps Instruments and Simulator there.
     private static let embeddedAppFolders = [
         "Contents/Applications", "Contents/Developer/Applications"
     ]
 
-    /// Every `.app` the scopes point at. One subfolder deep; deeper nesting needs its own scope.
-    static func appBundles(in scopes: [String]) -> [URL] {
+    struct AppBundle {
+        let url: URL
+        let bundle: Bundle?
+        let info: [String: Any]
+
+        init(url: URL) {
+            self.url = url
+            bundle = Bundle(url: url)
+            info = bundle?.infoDictionary ?? [:]
+        }
+
+        var shortVersion: String { info["CFBundleShortVersionString"] as? String ?? "" }
+    }
+
+    static func bundles(in scopes: [String]) -> [AppBundle] {
         let fm = FileManager.default
-        var result: [URL] = []
+        var result: [AppBundle] = []
         for scope in scopes {
             let url = URL(fileURLWithPath: expand(scope))
             if url.pathExtension == "app" {
-                if fm.fileExists(atPath: url.path) { result.append(contentsOf: withEmbedded(url)) }
+                if fm.fileExists(atPath: url.path) { result.append(contentsOf: withEmbedded(AppBundle(url: url))) }
                 continue
             }
-            result.append(contentsOf: appBundles(under: url, subfolderDepth: 1))
+            result.append(contentsOf: bundles(under: url, subfolderDepth: 1))
         }
         var seen = Set<String>()
-        return result.filter { seen.insert($0.standardizedFileURL.path).inserted }
+        return result.filter { seen.insert($0.url.standardizedFileURL.path).inserted }
     }
 
-    /// An `.app` is never descended into beyond its embedded-app folders.
-    private static func appBundles(
+    private static func bundles(
         under url: URL, subfolderDepth: Int, ancestors: Set<String> = []
-    ) -> [URL] {
+    ) -> [AppBundle] {
         let fm = FileManager.default
         var isDirectory: ObjCBool = false
-        // Skip non-directories early without rejecting directory symlinks.
         guard fm.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue
         else { return [] }
         let resolved = url.resolvingSymlinksInPath()
@@ -69,7 +76,6 @@ enum SearchScopes {
             )
         else { return [] }
         let ancestors = ancestors.union([resolved.path])
-        // Keep logical app paths stable when a directory link points to a new target.
         let scopedItems =
             items.first?.deletingLastPathComponent().path == url.path
             ? items
@@ -77,48 +83,40 @@ enum SearchScopes {
                 url.appendingPathComponent($0.lastPathComponent, isDirectory: $0.hasDirectoryPath)
             }
 
-        var result: [URL] = []
+        var result: [AppBundle] = []
         for item in newestFirst(scopedItems) {
-            if item.pathExtension == "app" {
-                result.append(contentsOf: withEmbedded(item, ancestors: ancestors))
+            if let app = item.app {
+                result.append(contentsOf: withEmbedded(app, ancestors: ancestors))
             } else if subfolderDepth > 0 {
                 result.append(
-                    contentsOf: appBundles(
-                        under: item, subfolderDepth: subfolderDepth - 1, ancestors: ancestors))
+                    contentsOf: bundles(
+                        under: item.url, subfolderDepth: subfolderDepth - 1, ancestors: ancestors))
             }
         }
         return result
     }
 
-    /// The scan keeps a bundle ID's first copy, so a folder lists its newest version first.
-    private static func newestFirst(_ items: [URL]) -> [URL] {
+    private static func newestFirst(_ items: [URL]) -> [(url: URL, app: AppBundle?)] {
         items
-            .map { (url: $0, version: shortVersion(of: $0)) }
+            .map { (url: $0, app: $0.pathExtension == "app" ? AppBundle(url: $0) : nil) }
             .sorted { lhs, rhs in
-                let byVersion = lhs.version.compare(rhs.version, options: .numeric)
+                let byVersion = (lhs.app?.shortVersion ?? "").compare(
+                    rhs.app?.shortVersion ?? "", options: .numeric)
                 if byVersion != .orderedSame { return byVersion == .orderedDescending }
-                // A tie falls back to Finder's order, so the filesystem never picks the winner.
                 return displayName(of: lhs.url).localizedStandardCompare(displayName(of: rhs.url))
                     == .orderedAscending
             }
-            .map(\.url)
     }
 
-    /// Empty when unreadable, which `.numeric` ranks below every real version.
-    private static func shortVersion(of url: URL) -> String {
-        guard url.pathExtension == "app" else { return "" }
-        return Bundle(url: url)?.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-    }
-
-    /// Without `.app`, so `Xcode` sorts before `Xcode-beta` rather than after it.
     private static func displayName(of url: URL) -> String {
         url.deletingPathExtension().lastPathComponent
     }
 
-    private static func withEmbedded(_ app: URL, ancestors: Set<String> = []) -> [URL] {
+    private static func withEmbedded(_ app: AppBundle, ancestors: Set<String> = []) -> [AppBundle] {
         [app]
             + embeddedAppFolders.flatMap {
-                appBundles(under: app.appendingPathComponent($0), subfolderDepth: 0, ancestors: ancestors)
+                bundles(
+                    under: app.url.appendingPathComponent($0), subfolderDepth: 0, ancestors: ancestors)
             }
     }
 

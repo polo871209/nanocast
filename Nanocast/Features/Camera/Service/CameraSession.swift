@@ -1,23 +1,18 @@
 import AVFoundation
 import AppKit
+import ImageIO
+import Synchronization
+import UniformTypeIdentifiers
 
 /// `AVCaptureSession` is not `Sendable`, so the blocking calls go off main behind a box.
 @MainActor
 final class CameraSession {
-    /// What the session is built for; taking a photo costs a larger preset and an extra output.
-    enum Purpose {
-        case preview
-        case capture
-    }
-
-    /// Settled before the panel opens, so it never swaps a stage out from under the user.
     enum Feed {
         case live(AVCaptureSession)
         case denied
         case noCamera
     }
 
-    /// Every camera the Mac offers right now, in the order `switchToNextDevice` cycles them.
     static var devices: [AVCaptureDevice] {
         AVCaptureDevice.DiscoverySession(
             deviceTypes: [.builtInWideAngleCamera, .external, .continuityCamera],
@@ -25,17 +20,11 @@ final class CameraSession {
         ).devices
     }
 
-    private let purpose: Purpose
     private var capture: AVCaptureSession?
     private var photoOutput: AVCapturePhotoOutput?
     private var device: AVCaptureDevice?
     private var pendingPhoto: PhotoCapture?
 
-    init(_ purpose: Purpose = .preview) {
-        self.purpose = purpose
-    }
-
-    /// Blocking on `startRunning` is the point: the first frame is video, not black.
     func start() async -> Feed {
         var access = Permissions.cameraAccess()
         if access == .notDetermined {
@@ -57,18 +46,15 @@ final class CameraSession {
         self.capture = nil
         photoOutput = nil
         guard capture.isRunning else { return }
-        // The camera light must go out with the panel, so this is never left to deallocation.
         let box = CaptureBox(session: capture)
         Task.detached { box.session.stopRunning() }
     }
 
     var hasMultipleDevices: Bool { Self.devices.count > 1 }
 
-    /// Only the input swaps: the session keeps running, so the stage never blanks to black.
     func switchToNextDevice() async {
         let devices = Self.devices
         guard devices.count > 1, let capture, let device else { return }
-        // A device the discovery session does not list wraps to the first one rather than sticking.
         let index = devices.firstIndex(of: device) ?? devices.count - 1
         let next = devices[(index + 1) % devices.count]
         guard let input = try? AVCaptureDeviceInput(device: next) else { return }
@@ -84,7 +70,6 @@ final class CameraSession {
         self.device = next
     }
 
-    /// PNG rather than the camera's own encoding, so the clipboard history records it as an image.
     func capturePhoto(mirrored: Bool) async -> Data? {
         guard let photoOutput, capture?.isRunning == true else { return nil }
         if let connection = photoOutput.connection(with: .video),
@@ -97,22 +82,41 @@ final class CameraSession {
         pendingPhoto = capture
         defer { pendingPhoto = nil }
         guard let encoded = await capture.take(from: photoOutput) else { return nil }
-        return await Task.detached {
-            NSBitmapImageRep(data: encoded)?.representation(using: .png, properties: [:])
-        }.value
+        return await Task.detached { Self.png(from: encoded) }.value
     }
 
-    /// Reopens on the camera last switched to, unless it has been unplugged since.
+    /// Thumbnail decoding bakes the EXIF rotation in.
+    nonisolated private static func png(from encoded: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(encoded as CFData, nil),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Int,
+            let height = properties[kCGImagePropertyPixelHeight] as? Int,
+            let image = CGImageSourceCreateThumbnailAtIndex(
+                source, 0,
+                [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: max(width, height)
+                ] as CFDictionary)
+        else { return nil }
+        let output = NSMutableData()
+        guard
+            let destination = CGImageDestinationCreateWithData(
+                output, UTType.png.identifier as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? output as Data : nil
+    }
+
     private func configure() -> AVCaptureSession? {
         let preferred = device?.isConnected == true ? device : AVCaptureDevice.default(for: .video)
         guard let device = preferred, let input = try? AVCaptureDeviceInput(device: device)
         else { return nil }
         let capture = AVCaptureSession()
-        capture.sessionPreset = purpose == .capture ? .photo : .medium
+        capture.sessionPreset = .photo
         guard capture.canAddInput(input) else { return nil }
         capture.addInput(input)
         self.device = device
-        guard purpose == .capture else { return capture }
         let output = AVCapturePhotoOutput()
         guard capture.canAddOutput(output) else { return capture }
         capture.addOutput(output)
@@ -121,20 +125,18 @@ final class CameraSession {
     }
 }
 
-/// Confined to this file: those calls are all that touch capture objects off main.
 private struct CaptureBox: @unchecked Sendable {
     let session: AVCaptureSession
     var input: AVCaptureDeviceInput?
 }
 
-/// Unchecked because the continuation is written on main and read once on AVFoundation's queue.
-private final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
-    private var continuation: CheckedContinuation<Data?, Never>?
+private final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, Sendable {
+    private let continuation = Mutex<CheckedContinuation<Data?, Never>?>(nil)
 
     @MainActor
     func take(from output: AVCapturePhotoOutput) async -> Data? {
         await withCheckedContinuation { continuation in
-            self.continuation = continuation
+            self.continuation.withLock { $0 = continuation }
             output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
         }
     }
@@ -143,7 +145,7 @@ private final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, @unch
         _ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto,
         error: Error?
     ) {
-        continuation?.resume(returning: error == nil ? photo.fileDataRepresentation() : nil)
-        continuation = nil
+        let data = error == nil ? photo.fileDataRepresentation() : nil
+        continuation.withLock { $0.take() }?.resume(returning: data)
     }
 }

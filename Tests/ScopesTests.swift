@@ -36,13 +36,12 @@ struct ScopesTests {
         }
 
         func paths(in scopes: [String]) -> [String] {
-            SearchScopes.appBundles(in: scopes).map {
+            SearchScopes.bundles(in: scopes).map(\.url).map {
                 $0.pathComponents.drop(while: { $0 != root.lastPathComponent }).dropFirst()
                     .joined(separator: "/")
             }
         }
 
-        // Two direct apps, a non-app file, a hidden app, one nested app, one two-deep nested app.
         let apps = root.appendingPathComponent("Apps")
         makeDir(apps.appendingPathComponent("Alpha.app"))
         makeDir(apps.appendingPathComponent("Beta.app"))
@@ -53,7 +52,7 @@ struct ScopesTests {
         let deep = vendor.appendingPathComponent("Deeper")
         makeDir(deep.appendingPathComponent("TooDeep.app"))
 
-        let found = SearchScopes.appBundles(in: [apps.path]).map(\.lastPathComponent)
+        let found = SearchScopes.bundles(in: [apps.path]).map(\.url).map(\.lastPathComponent)
         check(
             "direct and one-level-nested .app children are indexed",
             Set(found) == ["Alpha.app", "Beta.app", "Nested.app"])
@@ -62,9 +61,8 @@ struct ScopesTests {
         check("bundles nested two levels deep are not indexed", !found.contains("TooDeep.app"))
         check(
             "a deeply nested folder works as its own scope",
-            SearchScopes.appBundles(in: [deep.path]).map(\.lastPathComponent) == ["TooDeep.app"])
+            SearchScopes.bundles(in: [deep.path]).map(\.url).map(\.lastPathComponent) == ["TooDeep.app"])
 
-        // A linked scope must keep its logical paths, including children and alternate aliases.
         let scopeLink = root.appendingPathComponent("LinkedApps")
         link(scopeLink, to: apps)
         let expectedLinkedPaths = [
@@ -75,7 +73,7 @@ struct ScopesTests {
             paths(in: [scopeLink.path]) == expectedLinkedPaths)
         check(
             "a scope under a linked parent keeps its configured spelling",
-            SearchScopes.appBundles(in: [apps.path]).allSatisfy { $0.path.hasPrefix(apps.path + "/") })
+            SearchScopes.bundles(in: [apps.path]).map(\.url).allSatisfy { $0.path.hasPrefix(apps.path + "/") })
         let scopeChain = root.appendingPathComponent("LinkedAgain")
         link(scopeChain, to: scopeLink)
         check(
@@ -86,7 +84,6 @@ struct ScopesTests {
             "separate scopes retain their aliases in scope order",
             paths(in: [scopeLink.path, apps.path]) == expectedLinkedPaths + paths(in: [apps.path]))
 
-        // A stable scope path must pick up a changed symlink target without reconfiguration.
         let replacement = root.appendingPathComponent("Replacement")
         makeDir(replacement.appendingPathComponent("Updated.app"))
         try? fm.removeItem(at: scopeChain)
@@ -95,7 +92,6 @@ struct ScopesTests {
             "a retargeted directory link uses its new contents on the next scan",
             paths(in: [scopeChain.path]) == ["LinkedAgain/Updated.app"])
 
-        // App links remain leaves; folder links keep the same visibility and depth limits.
         let links = root.appendingPathComponent("Links")
         makeDir(links)
         let appLink = links.appendingPathComponent("Renamed.app")
@@ -116,46 +112,42 @@ struct ScopesTests {
         link(links.appendingPathComponent("Back"), to: links)
         let cycle = links.appendingPathComponent("Cycle")
         link(cycle, to: cycle)
-        check("a cyclic directory scope is skipped", SearchScopes.appBundles(in: [cycle.path]).isEmpty)
+        check("a cyclic directory scope is skipped", SearchScopes.bundles(in: [cycle.path]).map(\.url).isEmpty)
         check(
             "ancestor and cyclic directory links do not loop or hide other apps",
-            SearchScopes.appBundles(in: [links.path]).count == 2)
+            SearchScopes.bundles(in: [links.path]).map(\.url).count == 2)
 
-        // Cycle detection is per ancestry, so sibling links must not suppress each other.
         link(links.appendingPathComponent("OtherVendor"), to: vendor)
         check(
             "sibling links to one directory retain both logical paths",
             paths(in: [links.path])
                 == ["Links/OtherVendor/Nested.app", "Links/Renamed.app", "Links/Vendor/Nested.app"])
 
-        // A scope may be a single bundle: that is how Finder ships as a default.
         check(
             "an .app scope is indexed directly",
-            SearchScopes.appBundles(in: [apps.appendingPathComponent("Alpha.app").path])
+            SearchScopes.bundles(in: [apps.appendingPathComponent("Alpha.app").path]).map(\.url)
                 .map(\.lastPathComponent) == ["Alpha.app"])
         check(
             "a missing .app scope yields nothing",
-            SearchScopes.appBundles(in: [apps.appendingPathComponent("Gone.app").path]).isEmpty)
+            SearchScopes.bundles(in: [apps.appendingPathComponent("Gone.app").path]).map(\.url).isEmpty)
         check(
             "a missing directory scope is skipped without failing the rest",
-            SearchScopes.appBundles(in: [root.appendingPathComponent("Nope").path, deep.path])
+            SearchScopes.bundles(in: [root.appendingPathComponent("Nope").path, deep.path]).map(\.url)
                 .map(\.lastPathComponent) == ["TooDeep.app"])
 
-        // Xcode ships Instruments and Simulator inside its own bundle.
         let tools = root.appendingPathComponent("Tools")
         let xcode = tools.appendingPathComponent("Xcode.app")
         makeDir(xcode.appendingPathComponent("Contents/Applications/Instruments.app"))
         makeDir(xcode.appendingPathComponent("Contents/Developer/Applications/Simulator.app"))
         makeDir(xcode.appendingPathComponent("Contents/Frameworks/Helper.app"))
-        let embedded = Set(SearchScopes.appBundles(in: [tools.path]).map(\.lastPathComponent))
+        let embedded = Set(SearchScopes.bundles(in: [tools.path]).map(\.url).map(\.lastPathComponent))
         check(
             "apps embedded in a bundle's application folders are indexed",
             embedded == ["Xcode.app", "Instruments.app", "Simulator.app"])
         check(
             "an .app scope also yields its embedded apps",
-            Set(SearchScopes.appBundles(in: [xcode.path]).map(\.lastPathComponent)) == embedded)
+            Set(SearchScopes.bundles(in: [xcode.path]).map(\.url).map(\.lastPathComponent)) == embedded)
 
-        // Embedded application folders can be links without changing the indexed paths.
         let linkedHost = root.appendingPathComponent("LinkedHost.app")
         makeDir(linkedHost.appendingPathComponent("Contents"))
         link(linkedHost.appendingPathComponent("Contents/Applications"), to: tools)
@@ -163,14 +155,13 @@ struct ScopesTests {
             "symlinked embedded-app folders preserve paths",
             paths(in: [linkedHost.path]).contains("LinkedHost.app/Contents/Applications/Xcode.app"))
 
-        // An embedded app link can point back to its host, so traversal must stop at the ancestor.
         let loopHost = root.appendingPathComponent("LoopHost.app")
         let loopFolder = loopHost.appendingPathComponent("Contents/Applications")
         makeDir(loopFolder)
         link(loopFolder.appendingPathComponent("Back.app"), to: loopHost)
         check(
             "embedded app symlinks cannot recurse into an ancestor folder",
-            SearchScopes.appBundles(in: [loopHost.path]).map(\.lastPathComponent)
+            SearchScopes.bundles(in: [loopHost.path]).map(\.url).map(\.lastPathComponent)
                 == ["LoopHost.app", "Back.app"])
 
         func listing(_ folder: String, versions: [String: String]) -> [String] {
@@ -178,10 +169,9 @@ struct ScopesTests {
             for (name, version) in versions {
                 makeApp(url.appendingPathComponent(name), version: version)
             }
-            return SearchScopes.appBundles(in: [url.path]).map(\.lastPathComponent)
+            return SearchScopes.bundles(in: [url.path]).map(\.url).map(\.lastPathComponent)
         }
 
-        // Mirrored names, so no fixed filesystem order can pass both checks by luck.
         check(
             "a folder lists its newest version first, compared as numbers",
             listing("Rising", versions: ["A.app": "9.4", "B.app": "26.6", "C.app": "27.0"])
@@ -196,7 +186,6 @@ struct ScopesTests {
             listing("Ties", versions: ["Xcode-beta.app": "26.0", "Xcode.app": "26.0"])
                 == ["Xcode.app", "Xcode-beta.app"])
 
-        // Preserving logical paths must not prevent reading bundle versions through the link.
         let versionLink = root.appendingPathComponent("Versions")
         link(versionLink, to: root.appendingPathComponent("Rising"))
         check(
@@ -208,23 +197,23 @@ struct ScopesTests {
         makeApp(unreadable.appendingPathComponent("Zebra.app"), version: "1.0")
         check(
             "a bundle with no version sorts after one that has a version",
-            SearchScopes.appBundles(in: [unreadable.path]).map(\.lastPathComponent)
+            SearchScopes.bundles(in: [unreadable.path]).map(\.url).map(\.lastPathComponent)
                 == ["Zebra.app", "Aardvark.app"])
 
         check(
             "an earlier scope still wins over a newer version in a later one",
-            SearchScopes.appBundles(in: [
+            SearchScopes.bundles(in: [
                 root.appendingPathComponent("Rising/A.app").path,
                 root.appendingPathComponent("Rising").path
-            ]).map(\.lastPathComponent).first == "A.app")
+            ]).map(\.url).map(\.lastPathComponent).first == "A.app")
 
         check(
             "scopes are scanned in order",
-            SearchScopes.appBundles(in: [deep.path, apps.path]).map(\.lastPathComponent).first
+            SearchScopes.bundles(in: [deep.path, apps.path]).map(\.url).map(\.lastPathComponent).first
                 == "TooDeep.app")
         check(
             "overlapping scopes yield each app once, at its first scope's position",
-            SearchScopes.appBundles(in: [xcode.path, tools.path, deep.path, vendor.path])
+            SearchScopes.bundles(in: [xcode.path, tools.path, deep.path, vendor.path]).map(\.url)
                 .map(\.lastPathComponent)
                 == ["Xcode.app", "Instruments.app", "Simulator.app", "TooDeep.app", "Nested.app"])
 

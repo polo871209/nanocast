@@ -157,8 +157,11 @@ matters on macOS 27, where malloc keeps freed small blocks dirty: replaying a la
 per-row Strings left about 30 MB behind, and the merge keeps a cold start level with Spotlight's.
 The diff reads a copy of the state that is released before its result is written, so writing never
 copies the overlay: holding that copy across the write cost 1.7 ms per change at 30,000 overlay entries.
+The stream excludes up to eight absolute, literal ignore patterns (`~/Library` ones first) that sit
+inside a root and hold none, and only when `realpath` returns the pattern unchanged (a trailing slash,
+symlink, `..` or `//` skips it), so their churn never wakes the events queue; no indexed folder is affected.
 `MustScanSubDirs` rescans a folder recursively. History loss at or above a root, a moved root or more
-than 100,000 changes since the snapshot trigger a background rebuild.
+than 25,000 changes since the snapshot trigger a background rebuild.
 
 ## Type filter
 
@@ -234,14 +237,16 @@ it. `FileSearchPreviewKind` picks what draws the file, and `FileSearchSurface` m
 | Kind                            | Surface                         | Why not QuickLook                                                                        |
 | ------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
 | movies, audio                   | `FileSearchMediaPlayer`         | it draws a movie's first frame but never plays one inside a non-activating panel         |
-| PDF                             | `PDFSurface`, PDFKit in process | it draws a PDF in an out-of-process `NSRemoteView` that never scrolls inside the palette |
+| PDF up to 32 MB                 | `PDFSurface`, PDFKit in process | it draws a PDF in an out-of-process `NSRemoteView` that never scrolls inside the palette |
 | text QuickLook shows as an icon | `PlainTextSurface`              | it renders only a declared `public.text` type as text                                    |
 | everything else                 | `QuickLookSurface`              | -                                                                                        |
 
 The extension decides without touching the disk, except where it cannot: an undeclared extension
 (`.jsx`, `.vue`) or `.ts`, which the system declares as MPEG-TS video. Those read their first 256 KB
 off the main actor once per selection: no NUL and valid UTF-8 is text, anything else falls back to
-what the extension declares. `PlainTextSurface` copies QuickLook's own text preview (fixed-pitch 11pt,
+what the extension declares. A PDF over 32 MB (declared or sniffed) goes to
+`QuickLookSurface`, because PDFKit loads the whole document; the size is read in the same off-main step,
+once per selection. `PlainTextSurface` copies QuickLook's own text preview (fixed-pitch 11pt,
 3pt inset, unselectable), so a `.jsx` reads like a `.swift`.
 **Nothing autoplays**: arrow-keying a list must not start a movie.
 The player view is `KeyboardFocusRefusing`, so clicking its transport leaves the caret in
@@ -276,7 +281,7 @@ its default app. A system `QLPreviewPanel` would take key, and the palette hides
 
 None of the copies is marked with `ClipboardManager.internalType`, so a copied file enters clipboard
 history like any other copy. Move to Trash rides the clipboard's own ⌃X, asks nothing first (trashing is
-undoable, as it is for Uninstall and for an extension's `trash`) and has no ⌃⇧X counterpart, since there
+undoable, as it is for Uninstall — and has no ⌃⇧X counterpart, since there
 is no "all" to trash. The three ⌘C chords differ only by their second modifier, which
 `PaletteShortcut` reads in order: ⇧, then ⌥, then ⌃; bare ⌘C stays with the search field.
 
@@ -299,15 +304,14 @@ delay old, since the reset clears its session.
 ## In the launcher
 
 **Show in launcher** (`fileSearchShowInLauncher`, under the feature switch) adds a **Files** section to
-root search, between the ranked results and the `Use "…" with` fallbacks, so ↵ on a typed app name never
+root search, below the ranked results, so ↵ on a typed app name never
 opens a file. It lists the top five hits (`FileSearchQuery.launcherLimit`) once the trimmed query has
 three characters (`launcherMinimumLength`), the threshold category search uses. Shorter queries
 cancel the search and release its rows, except a path with no words (`/`, `~`, `~/`), which lists only
 its own row.
 
 The launcher borrows this screen's `FileSearchSession` rather than keeping its own. Only one palette
-mode shows at a time, so nothing is held twice. An index swap or a trashed row updates both. And the
-Search Files fallback opens on the request the launcher just answered, with its rows already listed.
+mode shows at a time, so nothing is held twice. An index swap or a trashed row updates both.
 `FileSearchCoordinator.searchFromLauncher` is the one entry point: `RootPaletteView` calls it per
 keystroke and when the launcher becomes the mode, and `applyLauncherFiles` re-runs it when the switch
 changes. `cancel()` returns early on an idle session, so with the section off a keystroke publishes
