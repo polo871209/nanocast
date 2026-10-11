@@ -114,19 +114,16 @@ struct MenuSearchTests {
 
     static func searchMapping() {
         let pdf = item("PDF", parents: ["File", "Export as"])
+        func hits(_ query: String, in items: [MenuSearchItem]) -> [String] {
+            MenuSearchQuery.rank(items, for: query).map(\.displayPath)
+        }
+        expect(hits("pd", in: [pdf]).count == 1, "the leaf title matches fuzzily")
+        expect(hits("exp", in: [pdf]).count == 1, "the Menu Path contributes as a literal signal")
+        expect(hits("fxa", in: [pdf]).isEmpty, "a subsequence spanning only the path matches nothing")
+        let title = item("Export")
         expect(
-            SearchRelevance.quality(query: "pd", fields: pdf.searchFields()) != nil,
-            "the leaf title matches fuzzily")
-        expect(
-            SearchRelevance.quality(query: "exp", fields: pdf.searchFields()) != nil,
-            "the Menu Path contributes as a literal signal")
-        expect(
-            SearchRelevance.quality(query: "fxa", fields: pdf.searchFields()) == nil,
-            "a subsequence spanning only the path matches nothing")
-        let titleHit = SearchRelevance.quality(query: "export", fields: item("Export").searchFields())!
-        let pathHit = SearchRelevance.quality(
-            query: "export", fields: item("PDF", parents: ["File", "Export as"]).searchFields())!
-        expect(titleHit > pathHit, "a title hit outranks a path-only hit")
+            MenuSearchQuery.rank([pdf, title], for: "export").first?.displayPath == title.displayPath,
+            "a title hit outranks a path-only hit")
     }
 
     static func shortcutModel() {

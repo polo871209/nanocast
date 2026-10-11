@@ -37,6 +37,7 @@ struct ClipboardThumbnailTests {
         let dir = scratchDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = ClipboardStore(directory: dir.appendingPathComponent("store"))
+        store.open()
         let item = adopt("shot.png", color: .systemRed, into: store, from: dir)
         guard let url = store.imageURL(for: item), let copy = ImageDerivative.covering(url, maxPixel: 64)
         else { return fail("\(way): the adopted image has a row copy") }
@@ -60,6 +61,7 @@ struct ClipboardThumbnailTests {
         let dir = scratchDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = ClipboardStore(directory: dir.appendingPathComponent("store"))
+        store.open()
         let jpeg = adopt("shot.jpg", color: .systemRed, into: store, from: dir)
         let png = adopt("shot.png", color: .systemBlue, into: store, from: dir)
         let helper = script(in: dir, sleeping: 0)

@@ -15,6 +15,7 @@ struct ClipboardSearchTests {
             .appendingPathComponent("clipboard-search-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = ClipboardStore(directory: directory)
+        store.open()
         store.maxAge = ClipboardRetention.forever.maxAge
         let now = Date()
         let entries = (0..<2500).map { index in
@@ -84,7 +85,6 @@ struct ClipboardSearchTests {
             store.search("invoice", filter: .all).isEmpty, "hidden palette cannot restart OCR search")
         store.setTextSearchActive(true)
         store.clearAll()
-        // Pins outlive Clear History, and so does the OCR text recorded against them.
         let survivors = Set(store.items.map(\.id))
         metadata = metadata.filter { survivors.contains($0.key) }
         try await compare(store, phase: "cleared")

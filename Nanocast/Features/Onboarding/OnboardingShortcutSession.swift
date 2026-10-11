@@ -131,6 +131,6 @@ final class OnboardingShortcutSession {
     }
 
     private func reportSpotlightFailure() {
-        reportFailure(String(localized: "Couldn't change Spotlight's shortcut."))
+        reportFailure("Couldn't change Spotlight's shortcut.")
     }
 }

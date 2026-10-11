@@ -4,7 +4,8 @@
 
 - **`clipboardEnabled` ships on, the only feature switch that does.** Absence of the key therefore
   has to outrank a stored `false` in `AppSettings.init`, and off means fully off: the poller stops,
-  the SQLite file closes, the launcher commands and their shortcuts go, and Tab skips the screen.
+  the SQLite file closes (the store opens it on first use, never in its `init`), the launcher
+  commands and their shortcuts go, and Tab skips the screen.
   `ClipboardCoordinator.applyEnabled()` is the single place that applies it.
 - **↵, ⌘↵ and ⌃⌘↵ trade places around one setting, and
   `ClipboardDefaultAction.action(for:on:)` is the only place that says which chord runs what.**
@@ -25,21 +26,13 @@
 - **Paste Sequentially never promotes, and its walk is frozen at the first press.** `PasteSequence`
   keeps every entry's id, newest first, and resolves each against the live history, so a promotion
   cannot repeat or skip an entry and a deleted one is passed over rather than pasted.
-- **`Model/ClipboardStore.swift` keeps to Foundation plus SQLite3 and no other app source**, so
+- **`Model/ClipboardStore.swift` keeps to Foundation, ImageIO and SQLite3 and no other app source**, so
   `ClipboardTests` can compile it standalone. It uses `isolated deinit` for its SQLite teardown.
 - **An image capture keeps the generation from its pasteboard poll.** Clear History and store close
   retire it across conversion and file writing; a stale capture inserts nothing and leaves no blob.
 - A database that cannot be opened is deleted and recreated. That is sound because a history is
-  captured rather than authored, and there is no UI for an unavailable clipboard; `QuicklinkStore`
-  deliberately does the opposite. It is **not** a licence to treat the file as disposable: it lives in
-  Application Support precisely because nothing else can put it back. The rebuild sets `wasRebuilt`,
-  so iCloud Sync merges the empty history again instead of deleting it from every Mac.
-- **Rowid order is the history's recency, synced rows included.** `applySynced` writes another
-  Mac's entries on its own connection off the main actor, in one transaction, then moves every row
-  from the earliest arrival on to fresh rowids in time order. Re-indexing FTS is what that costs,
-  about 70 µs a row, which is why it never runs on the main actor; the main connection's busy
-  timeout outlasts it, so a capture waits rather than failing. Anything that fails rolls the batch
-  back and comes back as ids to retry, and a removed row's blob is deleted only after the commit.
+  captured rather than authored, and there is no UI for an unavailable clipboard. It is **not** a licence to treat the file as disposable: it lives in
+  Application Support precisely because nothing else can put it back.
 - **A link or an address is derived from the text, never persisted.** `ClipboardItem.Kind` holds
   only what capture can tell apart on the pasteboard (`text`, `image`, `file`), so improving the
   _classifier_ stays a code change rather than a database migration plus a backfill, while a new
@@ -76,7 +69,7 @@ branch untouched.
 HTML-only Clipboard API write, is converted through `NSAttributedString`, RTF before HTML, and
 recorded as a plain text entry. It sits after the image branch because a browser's image copy
 carries an `<img>` fragment beside the pixels. The HTML importer runs WebKit on the main actor, so
-fragments over 256 KB are skipped to bound the stall.
+fragments over 256 KB are skipped to bound the stall, and so is an RTF payload over 256 KB.
 
 `ClipboardManager.fileURLs(on:volatileRoots:)` takes both the pasteboard and the roots as
 parameters, so `PasteboardTests` can drive an `NSPasteboard.withUniqueName()` and its own scratch
@@ -96,14 +89,11 @@ together rather than filtering a list it has already decoded whole. Rejected pat
 the cap. The uncapped `PasteboardFiles.urls(on:)` that attachments use is the same reader with no
 limit and no test.
 
-`ClipboardManager` runs a 0.5s `Timer` watching `NSPasteboard.general.changeCount`. To avoid
+`ClipboardManager` runs a 0.5s `Timer` watching `NSPasteboard.general.changeCount`. It pauses while
+the session is inactive, the displays sleep or the screen saver runs. Text over 512 KB of UTF-8 is
+rejected before it is trimmed or counted. To avoid
 re-capturing Nanocast's own writes, every write stamps a private `internalType` marker on the
 pasteboard and the poller skips anything carrying it.
-
-A ⌘C Nanocast sends to read a selection can't carry that marker, since the other app writes it.
-`pauseCapture()` and `resumeCapture()` bracket that borrow instead: the poller skips every tick in
-between, and the restore's baseline keeps the copy from being recorded once it resumes.
-`TextInjector` refuses a second borrow while one is in flight, so the pause is never nested.
 
 `stop()` is the off switch: it drops the timer and the fast-user-switching observers, and clears the
 `isCapturing` flag that `prepareForNanocastPasteboardMutation` reads, so a paste Nanocast performs
@@ -127,7 +117,8 @@ nor a full disk, while the retention setting offers **Forever** and a pin is an 
 A database that won't open is deleted and recreated (worst case the store degrades to session-only
 in-memory history).
 
-Image capture (TIFF→PNG re-encode + blob write) runs off the main actor via detached tasks; row
+Image capture runs off the main actor via detached tasks: a TIFF is transcoded by ImageIO straight to
+the blob file (no second bitmap, no PNG `Data`), and an image over 100 megapixels is skipped. Row
 inserts, original-text search, and pruning stay on the main actor.
 Image copy uses Foundation’s `mappedIfSafe` hint before publishing the original PNG, its file URL
 and marker. The file URL is what a terminal pastes, as the path, since it ignores image data; there
@@ -299,7 +290,7 @@ would reindex it on the main actor.
 
 The clipboard header carries a `ClipboardFilterButton` at the trailing edge of the search field,
 the only palette screen with a control up there. It toggles a `PopoverMenu` anchored `.topTrailing`
-under the button, so the ⌘K Actions menu, the app menu and this one are the same view on the same
+under the button, so the ⌘K Actions menu and this one are the same view on the same
 glass. **⌘P** toggles it; ↑/↓, ↵ and Esc come free from `RootPaletteView`'s one menu path, and the
 menu opens highlighting the _active_ filter rather than the first row, the way a pop-up button does.
 A native, row-height search field above the rows filters their titles with the shared fuzzy matcher;
@@ -340,8 +331,7 @@ with a card the way the calculator does.
 `ColorValue` (`Model/`, Foundation-only) is that parser. It takes the CSS spellings people copy
 (the four hex lengths, plus `rgb()`/`hsl()`/`oklch()` and their alpha forms in both the comma
 and CSS4 space-and-slash syntax) and stores **sRGB components**, so every notation derives from
-one source rather than a second parser that can drift from it. An extension's tints and grid
-swatches read the same parser, which is how a colour picker's `oklch()` swatch draws as its colour.
+source rather than a second parser that can drift from it.
 
 **A colour is rejected rather than approximated**, because a wrong swatch filed under Colors Only
 is worse than none. An HSL channel must carry its `%`, or `hsl(120, 100, 50)` clamps to white.
@@ -371,7 +361,7 @@ entry's ⌘K stays the actions it always was, since converting a colour is not s
 for while browsing what you copied. **There is no submenu** either, the palette's menu being one
 level deep, so each row states its value through `PopoverMenuItem.detail`, never `shortcut`, which
 renders one keycap per character. The rows carry `PopoverMenuIcon.blank`, a run of rows under one
-repeated eyedropper saying nothing, and the menu keeps the standard `menuWidth`: every notation
+repeated eyedropper saying nothing, and the menu keeps the standard `actionMenuWidth`: every notation
 fits it, and a menu that widened for its content would jump as rows changed.
 
 `ColorSwatch` is the one place a colour is drawn (row thumbnail, preview and card alike) over a
@@ -406,9 +396,9 @@ Pins change five things:
   of a busy query's matches, which holds because every pinned row is resident in `items`, however
   old (`load` fetches them all, and neither the window trim nor pruning drops one). OCR metadata
   for matching pins is queried separately off-main without the unpinned result limit.
-- **Unpinning re-recencies.** An unpinned row rejoins the history as its _newest_ entry rather than
-  dropping back into the date bucket it came from, which would scroll the list out from under the
-  selection. It uses the same atomic timestamp and rowid update as `promote`.
+- **Unpinning re-recencies.** An unpinned row rejoins the history as its _newest_ entry (Raycast does
+  the same) rather than dropping back into the date bucket it came from, which would scroll the list
+  out from under the selection. It uses the same atomic timestamp and rowid update as `promote`.
 - **Retention.** Pruning skips pinned rows (`AND pinned_at IS NULL`), so a pin outlives the retention
   window, and "Clear History" skips them on the same condition, so only `remove` drops a pin.
 - **Selection.** Pinning lifts a row out of its date bucket, so `ClipboardCoordinator.togglePinnedClip` moves the
@@ -476,7 +466,7 @@ field; see [palette.md](palette.md#the-keyboard-belongs-to-the-search-field).
 
 **`clipboardMediaHeight` is a cap, not a height.** As a fixed `frame(height:)` the player asked for
 260 pt whatever the pane had: with the Information block's 175 pt beneath it the column wanted 435 pt
-of a 359 pt content area, and the overflow pushed the bottom bar out and the panel taller. Every other
+of a 359 pt content area, and the overflow pushed the panel taller. Every other
 preview kind already shrinks (an image scales to fit, text scrolls), so the player does too, and only
 its maximum is a token.
 
@@ -489,13 +479,12 @@ Carrying file bytes would make a backup unbounded and defeat the point of refere
 
 Every row is a drag source, so reaching another app costs one gesture instead of Reveal in Finder and
 a second drag. The press and the session are `onRowClick`'s `drag:` in
-`DesignSystem/Interaction/RowClick.swift`, shared with [File Search](file-search.md#dragging-out) and
-the launcher's [application rows](launcher.md#dragging-an-application-out); `ClipDrag.swift` is only
+`DesignSystem/Interaction/RowClick.swift`, shared with [File Search](file-search.md#dragging-out) and the launcher's [application rows](launcher.md#dragging-an-application-out); `ClipDrag.swift` is only
 what a clip hands over. `ClipboardItem.dragPayload` says in what flavour: the file URL
 for an image or a referenced file, a URL and its text for a link, plain text for the rest. It is
 derived and never persisted, like `textForm` beside it, and `textForm` stays the one answer to
 whether an entry is a link, so the drag and the type filter cannot disagree.
-`QuicklinkDestination.detect` builds the URL rather than a second parser.
+`LinkDestination.detect` builds the URL rather than a second parser.
 
 **Copy, always. That is why the drag is AppKit and not `onDrag`.** `imagesDir` lives in Application
 Support, on the boot volume, which is the same volume as almost every drop target. A file-URL drag
