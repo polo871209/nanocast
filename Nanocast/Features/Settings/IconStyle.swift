@@ -8,8 +8,8 @@ enum IconStyle: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .system: String(localized: "System")
-        case .colorful: String(localized: "Colorful")
+        case .system: "System"
+        case .colorful: "Colorful"
         }
     }
 }

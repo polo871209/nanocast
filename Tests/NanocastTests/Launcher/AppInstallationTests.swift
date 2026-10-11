@@ -185,60 +185,16 @@ struct AppInstallationTests {
         #expect(!restored.isFavorite(mixed.file))
     }
 
-    @Test(arguments: ["ru", "ja", "ko", "de", "fr", "es", "pt", "it", "nl", "sv"])
-    func interfaceOnlyTranslationsDoNotChangeIndexedNamesOrSearchTerms(_ language: String) async throws {
-        let launcher = try Launcher(systemLanguages: ["en"])
-        let app = try LocalizedApp(in: launcher.root, systemLanguage: "en", interfaceLanguage: language)
-        let bundle = try #require(Bundle(url: app.url))
-        let preferred = Bundle.preferredLocalizations(from: bundle.localizations, forPreferences: [language])
-        let bestLanguage = try #require(preferred.first)
-        #expect(bestLanguage == language)
-        let resources = try #require(bundle.resourceURL)
-        let table = try #require(
-            Bundle(url: resources.appending(path: "\(language).lproj", directoryHint: .isDirectory)))
-        #expect(
-            table.localizedString(forKey: "CFBundleDisplayName", value: nil, table: "InfoPlist")
-                == "InterfaceOnlyFixture")
+    @Test func appNamesReadTheEnglishLocalizationAndKeepTheDeclarationSearchable() async throws {
+        let launcher = try Launcher()
+        let app = try LocalizedApp(in: launcher.root)
 
         await launcher.scan(scopes: [app.url])
         let indexed = try #require(launcher.index.apps.first { $0.bundleID == app.bundleID })
-        #expect(indexed.name == "SystemLanguageFixture")
+        #expect(indexed.name == "EnglishFixtureName")
         #expect(indexed.keywords == ["DeclaredFixtureName"])
         #expect(launcher.results("DeclaredFixtureName").entries.contains { $0.bundleID == app.bundleID })
-        #expect(launcher.results("SystemLanguageFixture").entries.contains { $0.bundleID == app.bundleID })
-        #expect(!launcher.results("InterfaceOnlyFixture").entries.contains { $0.bundleID == app.bundleID })
-    }
-
-    @Test func theDefaultIndexReadsMacOSLanguagePreferences() async throws {
-        let globalLanguages =
-            CFPreferencesCopyValue(
-                "AppleLanguages" as CFString, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser,
-                kCFPreferencesAnyHost) as? [String]
-        let interfaceLanguages = Locale.preferredLanguages
-        let systemLanguage = (globalLanguages ?? interfaceLanguages).first ?? "en"
-        let interfaceLanguage = interfaceLanguages.first ?? "en"
-        let launcher = try Launcher()
-        let app = try LocalizedApp(
-            in: launcher.root, systemLanguage: systemLanguage, interfaceLanguage: interfaceLanguage)
-
-        await launcher.scan(scopes: [app.url])
-
-        let indexed = try #require(launcher.index.apps.first { $0.bundleID == app.bundleID })
-        #expect(indexed.name == "SystemLanguageFixture")
-        #expect(launcher.results("SystemLanguageFixture").entries.contains { $0.bundleID == app.bundleID })
-    }
-
-    @Test func theIndexUsesSystemLanguageWhenFoundationResolvesTheInterfaceName() async throws {
-        let launcher = try Launcher(systemLanguages: ["ru"])
-        let app = try LocalizedApp(in: launcher.root, systemLanguage: "ru", interfaceLanguage: "en")
-        let interfaceLanguage = try #require(Bundle.main.preferredLocalizations.first)
-        #expect(interfaceLanguage == "en")
-        let bundle = try #require(Bundle(url: app.url))
-        #expect(bundle.installedAppName == "InterfaceOnlyFixture")
-
-        await launcher.scan(scopes: [app.url])
-        let indexed = try #require(launcher.index.apps.first { $0.bundleID == app.bundleID })
-        #expect(indexed.name == "SystemLanguageFixture")
+        #expect(launcher.results("EnglishFixtureName").entries.contains { $0.bundleID == app.bundleID })
     }
 
     @MainActor
@@ -284,7 +240,7 @@ struct AppInstallationTests {
         let favorites: FavoritesStore
         let index: AppIndex
 
-        init(systemLanguages: [String]? = nil) throws {
+        init() throws {
             scratch = try ScratchDirectory("app-installations")
             preferences = try ScratchDefaults("app-installations")
             root = scratch.url.resolvingSymlinksInPath()
@@ -294,15 +250,11 @@ struct AppInstallationTests {
             visibility = VisibilityStore(defaults: defaults)
             favorites = FavoritesStore(defaults: defaults)
             hotKeys = HotKeyManager(defaults: defaults)
-            if let systemLanguages {
-                index = AppIndex(ranking: ranking, aliases: aliases, systemLanguages: { systemLanguages })
-            } else {
-                index = AppIndex(ranking: ranking, aliases: aliases)
-            }
+            index = AppIndex(ranking: ranking, aliases: aliases)
         }
 
         func scan(scopes: [URL]) async {
-            let settings = AppSettings(defaults: preferences.defaults, domain: preferences.name)
+            let settings = AppSettings(defaults: preferences.defaults)
             settings.searchScopes = scopes.map(\.path)
             settings.launcherShowsSuggestions = true
             settings.rootSearchSensitivity = .default
@@ -348,20 +300,14 @@ struct AppInstallationTests {
         let url: URL
         let bundleID = "com.nanocast.localized-fixture.\(UUID())"
 
-        init(in root: URL, systemLanguage: String, interfaceLanguage: String) throws {
+        init(in root: URL) throws {
             url = root.appending(path: "Localized.app", directoryHint: .isDirectory)
             try writeApp(
                 at: url, id: bundleID, version: "1.0",
                 names: ["CFBundleDevelopmentRegion": "en", "CFBundleDisplayName": "DeclaredFixtureName"])
-            let resources = url.appending(path: "Contents/Resources", directoryHint: .isDirectory)
             try writePlist(
-                ["CFBundleDisplayName": "SystemLanguageFixture"],
-                to: resources.appending(path: "\(systemLanguage).lproj/InfoPlist.strings"))
-            if interfaceLanguage != systemLanguage {
-                try writePlist(
-                    ["CFBundleDisplayName": "InterfaceOnlyFixture"],
-                    to: resources.appending(path: "\(interfaceLanguage).lproj/InfoPlist.strings"))
-            }
+                ["CFBundleDisplayName": "EnglishFixtureName"],
+                to: url.appending(path: "Contents/Resources/en.lproj/InfoPlist.strings"))
         }
     }
 

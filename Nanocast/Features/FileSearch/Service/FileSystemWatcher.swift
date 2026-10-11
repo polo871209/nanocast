@@ -15,11 +15,14 @@ final class FileSystemWatcher {
         init(_ handle: @escaping @Sendable ([Event]) -> Void) { self.handle = handle }
     }
 
+    static let maxExclusions = 8
+
     private static let latency: CFTimeInterval = 1
     private let stream: FSEventStreamRef
 
     init?(
-        paths: [String], since eventID: FSEventStreamEventId, queue: DispatchQueue,
+        paths: [String], excluding exclusions: [String] = [], since eventID: FSEventStreamEventId,
+        queue: DispatchQueue,
         handler: @escaping @Sendable ([Event]) -> Void
     ) {
         // The stream owns this retain and gives it back through `release` when it is freed.
@@ -50,6 +53,7 @@ final class FileSystemWatcher {
             return nil
         }
         self.stream = stream
+        if !exclusions.isEmpty { FSEventStreamSetExclusionPaths(stream, exclusions as CFArray) }
         FSEventStreamSetDispatchQueue(stream, queue)
         FSEventStreamStart(stream)
     }

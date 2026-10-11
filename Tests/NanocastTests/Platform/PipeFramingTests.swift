@@ -92,7 +92,7 @@ struct PipeFramingTests {
     // MARK: Process links
 
     private func echoingPeer() async throws -> ProcessLink<Message, Message> {
-        let peer = try await NodeScript(
+        let peer = try NodeScript(
             "Platform/process-link-peer.js", in: scratch, named: "process-link-peer")
         return try ProcessLink<Message, Message>.spawn(peer.node, arguments: [peer.executable.path])
     }

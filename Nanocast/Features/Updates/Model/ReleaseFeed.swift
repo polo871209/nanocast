@@ -5,15 +5,12 @@ struct AvailableRelease: Codable, Hashable, Sendable {
     let tag: String
     let assetURL: URL
     let assetSize: Int64
-    let signatureURL: URL?
     let publishedAt: Date?
 }
 
-/// Nothing throws: an unusable body means nothing to install, and the pump retries.
 enum ReleaseFeed {
-    static let repository = "abue-ammar/tinycast"
+    static let repository = "polo871209/nanocast"
 
-    /// The newest release this channel accepts, ignoring drafts and anything without a usable zip.
     static func newest(from data: Data, channel: ReleaseChannel) -> AvailableRelease? {
         guard let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return nil }
         return
@@ -22,7 +19,6 @@ enum ReleaseFeed {
             .max { $0.version < $1.version }
     }
 
-    /// The release worth offering: strictly newer than what runs.
     static func offer(_ release: AvailableRelease?, running: AppVersion) -> AvailableRelease? {
         guard let release, release.version > running else { return nil }
         return release
@@ -31,17 +27,13 @@ enum ReleaseFeed {
     private static func release(from entry: Entry, channel: ReleaseChannel) -> AvailableRelease? {
         guard !entry.draft, channel.accepts(prerelease: entry.prerelease),
             let version = AppVersion(entry.tagName),
-            // A tag disagreeing with the prerelease flag is a mis-published release, not an update.
-            version.isPrerelease == entry.prerelease
+            let asset = entry.assets.first(where: { $0.name.hasSuffix(".zip") })
         else { return nil }
-        let archive = "Nanocast-\(version).zip"
-        guard let asset = entry.assets.first(where: { $0.name == archive }) else { return nil }
         return AvailableRelease(
             version: version,
             tag: entry.tagName,
             assetURL: asset.browserDownloadURL,
             assetSize: asset.size,
-            signatureURL: entry.assets.first { $0.name == asset.name + ".sig" }?.browserDownloadURL,
             publishedAt: entry.publishedAt.flatMap { try? Date($0, strategy: .iso8601) })
     }
 

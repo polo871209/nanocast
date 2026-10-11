@@ -1,9 +1,7 @@
 import AppKit
 
-/// Watches System Settings → Appearance → **Icon & widget style**; a change stales every icon.
 @MainActor
 final class IconStyleMonitor {
-    /// Measured: the swap lands ~25–120ms after the notification, jittering run to run.
     private static let pollInterval = Duration.milliseconds(40)
     private static let settleLimit = Duration.milliseconds(600)
 
@@ -20,7 +18,7 @@ final class IconStyleMonitor {
         }
         token = NotificationToken(observer, center: center)
         settling = Task { [weak self] in
-            let fingerprint = await Self.fingerprint()
+            let fingerprint = await Self.fingerprint(priority: .utility)
             self?.rendered = fingerprint
         }
     }
@@ -45,8 +43,8 @@ final class IconStyleMonitor {
         }
     }
 
-    private static func fingerprint() async -> Data? {
-        await Task.detached(priority: .userInitiated) { IconCache.styleFingerprint() }.value
+    private static func fingerprint(priority: TaskPriority = .userInitiated) async -> Data? {
+        await Task.detached(priority: priority) { IconCache.styleFingerprint() }.value
     }
 }
 

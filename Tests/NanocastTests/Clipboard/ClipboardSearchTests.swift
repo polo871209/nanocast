@@ -124,6 +124,7 @@ struct ClipboardSearchTests {
         init() throws {
             scratch = try ScratchDirectory("clipboard-search")
             store = ClipboardStore(directory: scratch.url)
+            store.open()
             store.maxAge = ClipboardRetention.forever.maxAge
             let now = Date()
             entries = (0..<2500).map { index in

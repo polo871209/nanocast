@@ -27,7 +27,7 @@ struct WindowLayoutTests {
         let layout = Self.layout(entries: [Self.entry()])
         #expect(layout.entryID.hasPrefix("window-layout:"))
         #expect(WindowLayout.id(fromEntryID: layout.entryID) == layout.id)
-        #expect(WindowLayout.id(fromEntryID: "quicklink:\(layout.id)") == nil, "another feature's id")
+        #expect(WindowLayout.id(fromEntryID: "\(Room.entryIDPrefix)\(layout.id)") == nil, "another feature's id")
         #expect(WindowLayout.id(fromEntryID: "window-layout:not-a-uuid") == nil)
     }
 

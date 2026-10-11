@@ -4,15 +4,23 @@ struct FileSearchSurface: View {
     let url: URL
     @State private var sniffed: Sniffed?
 
-    /// The head of a file whose extension left its kind open, read once per selection.
     private struct Sniffed: Sendable {
         let url: URL
         let kind: FileSearchPreviewKind
         let text: String?
     }
 
-    /// Enough of a source file to read, and a bound on what a binary costs to rule out.
     private nonisolated static let headLimit = 256 * 1024
+    private nonisolated static let pdfKitByteLimit = 32 * 1_048_576
+
+    private nonisolated static func inspect(_ url: URL) -> Sniffed {
+        let sniffed =
+            FileSearchPreviewKind(pathExtension: url.pathExtension) == .pdf
+            ? Sniffed(url: url, kind: .pdf, text: nil) : readHead(of: url)
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard sniffed.kind == .pdf, size > pdfKitByteLimit else { return sniffed }
+        return Sniffed(url: url, kind: .quickLook, text: nil)
+    }
 
     var body: some View {
         surface.task(id: url) { await sniff() }
@@ -20,7 +28,8 @@ struct FileSearchSurface: View {
 
     @ViewBuilder private var surface: some View {
         let sniffed = self.sniffed?.url == url ? self.sniffed : nil
-        switch FileSearchPreviewKind(pathExtension: url.pathExtension) ?? sniffed?.kind {
+        let declared = FileSearchPreviewKind(pathExtension: url.pathExtension)
+        switch declared == .pdf ? sniffed?.kind : declared ?? sniffed?.kind {
         case .quickLook: QuickLookSurface(url: url)
         case .pdf: PDFSurface(url: url)
         case .media: FileSearchMediaPlayer(url: url)
@@ -30,10 +39,10 @@ struct FileSearchSurface: View {
     }
 
     private func sniff() async {
-        guard FileSearchPreviewKind(pathExtension: url.pathExtension) == nil else { return }
+        let declared = FileSearchPreviewKind(pathExtension: url.pathExtension)
+        guard declared == nil || declared == .pdf else { return }
         let url = url
-        let read = await Task.detached(priority: .userInitiated) { Self.readHead(of: url) }.value
-        // Cancelling the selection does not stop the read, so a late one must not land on the next.
+        let read = await Task.detached(priority: .userInitiated) { Self.inspect(url) }.value
         guard !Task.isCancelled else { return }
         sniffed = read
     }

@@ -2,7 +2,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ClipboardSettingsView: View {
-    @Environment(AppCore.self) private var core
     @Environment(MainAppLink.self) private var mainApp
     @Environment(AppSettings.self) private var settings
     @State private var confirmingClear = false
@@ -50,7 +49,7 @@ struct ClipboardSettingsView: View {
             DisabledApplicationsSection(
                 bundleIDs: $settings.clipboardDisabledApps,
                 anchor: .clipboardDisabledApplications,
-                footer: String(localized: "Copies from these apps aren't recorded.")
+                footer: "Copies from these apps aren't recorded."
             )
             .settingsEnabled(settings.clipboardEnabled)
 
@@ -75,11 +74,7 @@ struct ClipboardSettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            if core.cloudSyncCoordinator.syncsClipboard {
-                Text("This also clears your other Macs and can't be undone.")
-            } else {
-                Text("This can't be undone.")
-            }
+            Text("This can't be undone.")
         }
     }
 }

@@ -21,7 +21,7 @@ struct OnboardingKeys: View {
 
     private func row(_ layout: Layout, scale: CGFloat) -> some View {
         let unit = Keycap.size * scale
-        let space = String(localized: "Space")
+        let space = "Space"
         return HStack(spacing: unit * Keycap.gap) {
             ForEach(layout.caps.indices, id: \.self) { index in
                 if layout.joinsKey, index == layout.caps.count - 1 {

@@ -199,8 +199,7 @@ extension WindowCommandTests {
     }
 
     @Test(arguments: [(WindowCommand.ID.moveLeft, WindowCommand.ID.moveRight), (.moveUp, .moveDown)])
-    func oppositeNudgesReturnTheOriginalPosition(_ first: WindowCommand.ID, _ second: WindowCommand.ID) throws
-    {
+    func oppositeNudgesReturnTheOriginalPosition(_ first: WindowCommand.ID, _ second: WindowCommand.ID) throws {
         let moved = try #require(Self.frame(first, window: Self.middle))
         #expect(Self.frame(second, window: moved) == Self.middle)
     }

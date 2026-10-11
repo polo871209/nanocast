@@ -51,48 +51,6 @@ struct EmojiSearchTests {
         #expect(index.search(query, frequent: frequent).prefix(rank).contains { $0.glyph == glyph })
     }
 
-    @Test(arguments: [
-        ("poulet", "🐔"), ("gateau", "🎂"), ("gâteau d'anniversaire", "🎂"), ("allemagne", "🇩🇪"),
-        ("ねこ", "🐱"), ("ネコ", "🐱"), ("寿司", "🍣")
-    ])
-    func frenchAndJapaneseTermsRankInTheFirstThree(_ query: String, _ glyph: String) async {
-        let index = EmojiIndex()
-        await index.load(languages: ["fr-FR", "ja-JP", "en-US"])
-        #expect(index.search(query, frequent: frequent).prefix(3).contains { $0.glyph == glyph })
-    }
-
-    @Test func aLocalizedKeywordReachesEveryGlyphItAnnotates() async {
-        let index = EmojiIndex()
-        await index.load(languages: ["fr-FR", "ja-JP", "en-US"])
-        #expect(index.search("poulet", frequent: frequent).contains { $0.glyph == "🍗" })
-    }
-
-    @Test(arguments: ["chicken", "birthday", "party", "pray", "red heart", "hand waving", "cat"])
-    func addingLocalizedTermsPreservesTheEnglishTopFive(_ query: String) async {
-        let english = EmojiIndex()
-        let multilingual = EmojiIndex()
-        await english.load()
-        await multilingual.load(languages: ["fr-FR", "ja-JP", "en-US"])
-        #expect(
-            multilingual.search(query, frequent: frequent).prefix(5).map(\.glyph)
-                == english.search(query, frequent: frequent).prefix(5).map(\.glyph))
-    }
-
-    @Test func englishRequestsUseOnlyTheCatalogKeywords() async {
-        let catalog = EmojiIndex()
-        let english = EmojiIndex()
-        await catalog.load()
-        await english.load(languages: ["en-US"])
-        #expect(english.entries.map(\.keywords) == catalog.entries.map(\.keywords))
-    }
-
-    @Test(arguments: [("猫", "🐱"), ("汉堡", "🍔"), ("cat", "🐱")])
-    func simplifiedChineseAndEnglishTermsRankTogether(_ query: String, _ glyph: String) async {
-        let index = EmojiIndex()
-        await index.load(languages: ["zh-Hans-CN", "en-US"])
-        #expect(index.search(query, frequent: frequent).prefix(3).contains { $0.glyph == glyph })
-    }
-
     @Test(arguments: [("hand waving", true), ("and waving", false), ("hello missing", false)])
     func multiwordQueriesMatchEveryWordStartInAnyOrder(_ query: String, _ includesWave: Bool) async {
         let index = EmojiIndex()

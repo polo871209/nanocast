@@ -212,8 +212,7 @@ struct FileSearchTests {
         ("blob", "/Users/test/Developer/Cache/blob", true), ("Movies", "/Users/test/Movies", true),
         ("Movies", "/Users/test/Documents/Movies", false)
     ])
-    func ignoreRulesFoldCaseAndMatchWholeNamesOrScopedPaths(_ name: String, _ path: String, _ expected: Bool)
-    {
+    func ignoreRulesFoldCaseAndMatchWholeNamesOrScopedPaths(_ name: String, _ path: String, _ expected: Bool) {
         let ignore = FileSearchIgnoreList(
             patterns: ["*.tmp", "**/[Cc]ache/**", "Archive", "~/Movies", "  ", "with\0nul"],
             homeDirectory: home)
@@ -407,8 +406,7 @@ struct FileSearchTests {
         #expect(FileSearchPreviewKind.isText(bytes, isWholeFile: whole) == expected)
     }
 
-    private func score(_ query: String, _ name: String, holding: UInt8? = nil, prior: Int8 = 2) throws -> Int?
-    {
+    private func score(_ query: String, _ name: String, holding: UInt8? = nil, prior: Int8 = 2) throws -> Int? {
         let prepared = try #require(FileSearchQuery.prepare(query))
         var name = name
         return name.withUTF8 { bytes in

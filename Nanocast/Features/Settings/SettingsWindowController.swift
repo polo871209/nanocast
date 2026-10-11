@@ -14,7 +14,7 @@ final class SettingsWindowController {
     init(core: AppCore, onClose: @escaping () -> Void) {
         self.core = core
         window = AppWindowController(
-            title: String(localized: "Settings"), contentSize: Theme.Size.settingsWindow, resizable: true,
+            title: "Settings", contentSize: Theme.Size.settingsWindow, resizable: true,
             autosaveName: "SettingsWindow", activation: nil, onClose: onClose)
     }
 
@@ -22,7 +22,6 @@ final class SettingsWindowController {
     func show(_ request: SettingsRequest) {
         switch request.handoff {
         case .editWindowLayout(let edit): core.pendingWindowLayoutEdit = edit
-        case .installFromStore(let install): core.pendingExtensionStoreInstall = install
         case nil: break
         }
         if window.focus() {

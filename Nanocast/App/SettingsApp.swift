@@ -30,16 +30,12 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
     /// Before any window: built first, one joins a fullscreen Space its menus never reach.
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
-        ProcessDisplayName.set(String(localized: "\(Bundle.main.appDisplayName) (Settings)"))
+        ProcessDisplayName.set("\(Bundle.main.appDisplayName) (Settings)")
         UserDefaults.standard.set("WhenScrolling", forKey: "AppleShowScrollBars")
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppCore.shared.startSettings()
-    }
-
-    func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls { AppCore.shared.mainApp?.open(url) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

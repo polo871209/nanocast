@@ -274,12 +274,6 @@ struct HotKeyTests {
         #expect(!HotKeyBinding.modifier(.leftCommand).conflicts(with: .doubleModifier(.leftCommand)))
     }
 
-    @Test func aHoldReservesItsKeyAcrossSingleAndDoubleTaps() {
-        let hold = HotKeyBinding.modifier(.leftCommand)
-        #expect(hold.conflicts(with: .doubleModifier(.leftCommand), holdsModifier: true))
-        #expect(hold.conflicts(with: .doubleTap(.command), holdsModifier: true), "nor a generic double tap")
-    }
-
     // MARK: Double-tap modifiers
 
     @Test func exactlyTheFourMacModifiersAreEligible() {
@@ -315,11 +309,7 @@ struct HotKeyTests {
 
     // MARK: Built-in commands
 
-    nonisolated private static let unbindable: Set<CommandID> = [.openInBrowser, .runShellCommand, .quit]
-
-    @Test func launcherSearchKeepsTheExplicitEnglishName() {
-        #expect(CommandID.createCustomCommand.englishName == "Create Custom Command")
-    }
+    nonisolated private static let unbindable: Set<CommandID> = [.openInBrowser, .quit]
 
     @Test func microphoneMutePersistsUnderItsOwnKey() {
         let microphone = HotKeyAction.systemAction(id: .toggleMicrophoneMute).defaultsKey
@@ -341,16 +331,6 @@ struct HotKeyTests {
 
     @Test func theLauncherToggleIsBindableWithoutACommandRow() {
         #expect(HotKeyAction.builtInActions.contains(.togglePalette))
-    }
-
-    @Test(arguments: BuiltInQuickAction.allCases)
-    func eachQuickActionsCommandCarriesItsTitle(_ action: BuiltInQuickAction) {
-        #expect(CommandID(action).name == action.title)
-    }
-
-    @Test func noTwoQuickActionsShareALauncherCommand() {
-        #expect(
-            Set(BuiltInQuickAction.allCases.map(CommandID.init)).count == BuiltInQuickAction.allCases.count)
     }
 
     @Test func noTwoBuiltInActionsShareADefaultsKey() {
@@ -534,7 +514,7 @@ struct HotKeyTests {
         let keys = hyper.keys
         let modifiers = Set(keys.compactMap(\.modifier))
         for time in [0.0, 1.0] {
-            #expect(sided.handle(keys, at: time) == .cancelled, "no lone-key hold at \(time)")
+            #expect(sided.handle(keys, at: time) == .cancelled, "no lone-key press at \(time)")
             #expect(sided.handle(keys, at: time + 0.01) == nil, "repeated flags start no hold at \(time)")
             #expect(sided.handle([], at: time + duration) == nil, "release completes no tap at \(time)")
             #expect(
@@ -577,8 +557,7 @@ struct HotKeyTests {
         mutating func press(
             _ modifiers: Set<DoubleTapModifier>, withOthers: Bool = false, at time: TimeInterval
         ) {
-            if let modifier = detector.handle(.modifiers(modifiers, hasOtherModifiers: withOthers), at: time)
-            {
+            if let modifier = detector.handle(.modifiers(modifiers, hasOtherModifiers: withOthers), at: time) {
                 fired.append(modifier)
             }
         }

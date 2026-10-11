@@ -17,6 +17,7 @@ struct ClipboardTests {
             scratch = try ScratchDirectory("clipboard")
             directory = scratch.url.appending(path: "history")
             store = ClipboardStore(directory: directory, opensDatabase: opensDatabase)
+            if opensDatabase { store.open() }
         }
 
         isolated deinit {
@@ -56,23 +57,20 @@ struct ClipboardTests {
     func clearAndCloseRetireImageCapturesWhileAFreshCapturePersists() async throws {
         let history = try History()
         let store = history.store
-        let data = Data("captured image".utf8)
+        let data = try #require(
+            Data(
+                base64Encoded:
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+            ))
 
-        let beforeClear = store.captureGeneration
+        store.addImage(data, sourceBundleID: nil)
         store.clearAll()
-        store.addImage(data, sourceBundleID: nil, capture: beforeClear)
-        let beforeClose = store.captureGeneration
+        store.addImage(data, sourceBundleID: nil)
         store.close()
         store.open()
-        store.addImage(data, sourceBundleID: nil, capture: beforeClose)
-        #expect(store.items.isEmpty)
-        let blobs = try FileManager.default.contentsOfDirectory(atPath: store.imagesDir.path)
-        #expect(blobs.isEmpty)
-
-        store.addImage(data, sourceBundleID: nil, capture: store.captureGeneration)
-        store.clearAll()
+        store.addImage(Data("not an image".utf8), sourceBundleID: nil)
         let counts = Observations { store.items.count }
-        store.addImage(data, sourceBundleID: nil, capture: store.captureGeneration)
+        store.addImage(data, sourceBundleID: nil)
         for await count in counts where count > 0 { break }
         try Task.checkCancellation()
         #expect(store.items.count == 1)
@@ -323,39 +321,6 @@ struct ClipboardTests {
         let afterClear = history.reopen()
         afterClear.load()
         #expect(texts(in: afterClear) == ["first"])
-    }
-
-    @Test func syncInterleavesRowsByCaptureTimeAndCanPinAndRemoveExistingRows() async throws {
-        let history = try History()
-        let now = Date()
-        history.store.importEntries([textEntry("old", at: now - 300), textEntry("new", at: now - 100)])
-
-        _ = await history.store.applySynced(
-            [textEntry("middle", at: now - 200), textEntry("newest", at: now)], images: [:], removing: [])
-
-        let ordered = ["newest", "new", "middle", "old"]
-        #expect(texts(in: history.store) == ordered)
-        let reopened = history.reopen()
-        reopened.load()
-        #expect(texts(in: reopened) == ordered)
-        reopened.addText("copied", sourceBundleID: nil)
-        #expect(texts(in: reopened).first == "copied")
-
-        let middle = try #require(reopened.items.first { $0.text == "middle" })
-        let old = try #require(reopened.items.first { $0.text == "old" })
-        _ = await reopened.applySynced([middle.with(pinnedAt: .now)], images: [:], removing: [old.id])
-        #expect(reopened.items.count == 4)
-        let updated = try #require(reopened.items.first { $0.text == "middle" })
-        #expect(updated.isPinned)
-    }
-
-    @Test func anUnreadableDatabaseIsRebuiltAndFlaggedOnlyOnce() throws {
-        let scratch = try ScratchDirectory("clipboard-corrupt")
-        try Data("not a database".utf8).write(to: scratch.url.appending(path: "clipboard.sqlite3"))
-        let rebuilt = ClipboardStore(directory: scratch.url)
-        #expect(rebuilt.isOpen)
-        #expect(rebuilt.wasRebuilt)
-        #expect(!ClipboardStore(directory: scratch.url).wasRebuilt)
     }
 
     @Test func exportStreamsEveryRowExactlyOnceEvenOutsideTheResidentWindow() throws {

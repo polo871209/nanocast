@@ -5,8 +5,7 @@ included:
 excluded:
   - Nanocast/DesignSystem/Scrolling/EdgeDissolve.swift
   - Nanocast/DesignSystem/Scrolling/ThinScrollbar.swift
-  - Nanocast/Features/Emoji/Model/EmojiData.generated.swift
-  - Nanocast/Features/Calculator/Model/CurrencyData.generated.swift
+  - "**/*.generated.swift"
 
 disabled_rules:
   - todo                                      # tracked in issues, not by the linter
@@ -14,18 +13,18 @@ disabled_rules:
   - identifier_name                           # rejects `id`, `dx`, `x` — all correct here
   - type_body_length                          # a SwiftUI view is legitimately long
   - function_body_length
-  - file_length                               # RootPaletteView is 662 lines by design
+  - file_length                               # RootPaletteView is long by design
   - cyclomatic_complexity                     # a switch over AppEntry.Kind is not complex
   - nesting                                   # namespace enums are the house style
   - large_tuple
   - function_parameter_count                  # SwiftUI initialisers
   - multiple_closures_with_trailing_closure   # fights SwiftUI
-  - optional_data_string_conversion           # its strict form drops text one bad byte spoils
-  - opening_brace                             # ─┐ a formatter's job, and there is no formatter
-  - trailing_comma                            # ─┘ here, so these would just be standing noise
+  - opening_brace                             # swift-format owns brace placement
+  - trailing_comma                            # swift-format owns trailing commas
   # `count` is a hit count on LauncherRankingRecord and PaletteRowIndex, not a collection count.
   # This rule rewrites `count == 0` to `isEmpty` on both, which does not compile.
   - empty_count
+  - optional_data_string_conversion          # repairing `String(decoding:as:)` is intended; the fix returns nil
 
 opt_in_rules:
   - first_where
@@ -43,24 +42,20 @@ opt_in_rules:
   - private_swiftui_state
   - shorthand_optional_binding
 
-# A `try!` is never acceptable. A `force_cast` sometimes is — the AX and AppKit bridges have four —
-# so it warns rather than blocks.
 force_try: error
 force_cast: warning
 
-# An exception names one rule on one line; a disable left open would silence the rest of the file.
 blanket_disable_command:
   severity: error
 
 type_name:
-  min_length: 2     # `ID` is the correct name for an Identifiable's ID
+  min_length: 2
 
 line_length:
   warning: 130
   ignores_urls: true
   ignores_comments: false
 
-# The layering rule and the Swift Testing shape, which no built-in rule covers. Errors, so they block.
 custom_rules:
   model_purity:
     name: Model purity

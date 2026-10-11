@@ -186,7 +186,7 @@ struct PaletteSelectionTests {
         let index = Self.launcherHidden.index
         #expect(index.count == 31)
         #expect(
-            index.row(at: 15) == .element(section: 3, offset: 0), "Quicklinks follows Applications directly")
+            index.row(at: 15) == .element(section: 3, offset: 0), "the next shown section follows Applications directly")
     }
 
     @Test func aTypedQueryIsOneListLedByTheCard() {

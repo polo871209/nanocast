@@ -6,12 +6,12 @@ import Testing
 struct ScopesTests {
     @Test func scanningKeepsVisibleAppsAtTheAllowedDepth() throws {
         let fixture = try AppFolders()
-        let found = SearchScopes.appBundles(in: [fixture.apps.path]).map(\.lastPathComponent)
+        let found = SearchScopes.bundles(in: [fixture.apps.path]).map(\.url).map(\.lastPathComponent)
         #expect(Set(found) == ["Alpha.app", "Beta.app", "Nested.app"])
         #expect(!found.contains("Notes.txt"))
         #expect(!found.contains(".Hidden.app"))
         #expect(!found.contains("TooDeep.app"))
-        #expect(SearchScopes.appBundles(in: [fixture.deep.path]).map(\.lastPathComponent) == ["TooDeep.app"])
+        #expect(SearchScopes.bundles(in: [fixture.deep.path]).map(\.url).map(\.lastPathComponent) == ["TooDeep.app"])
     }
 
     @Test func linkedScopesKeepLogicalPathsAndSeparateAliases() throws {
@@ -24,7 +24,7 @@ struct ScopesTests {
         let aliases = ["LinkedApps/Alpha.app", "LinkedApps/Beta.app", "LinkedApps/Vendor/Nested.app"]
         #expect(fixture.paths(in: [link.path]) == aliases)
         #expect(
-            SearchScopes.appBundles(in: [fixture.apps.path]).allSatisfy {
+            SearchScopes.bundles(in: [fixture.apps.path]).map(\.url).allSatisfy {
                 $0.path.hasPrefix(fixture.apps.path + "/")
             })
         #expect(
@@ -64,8 +64,8 @@ struct ScopesTests {
             at: linked.appending(path: "Back"), withDestinationURL: linked)
         let cycle = linked.appending(path: "Cycle")
         try FileManager.default.createSymbolicLink(at: cycle, withDestinationURL: cycle)
-        #expect(SearchScopes.appBundles(in: [cycle.path]).isEmpty)
-        #expect(SearchScopes.appBundles(in: [linked.path]).count == 2)
+        #expect(SearchScopes.bundles(in: [cycle.path]).map(\.url).isEmpty)
+        #expect(SearchScopes.bundles(in: [linked.path]).map(\.url).count == 2)
 
         try FileManager.default.createSymbolicLink(
             at: linked.appending(path: "OtherVendor"), withDestinationURL: fixture.vendor)
@@ -78,11 +78,11 @@ struct ScopesTests {
     @Test func oneBundleCanBeAScopeAndMissingScopesAreSkipped() throws {
         let fixture = try AppFolders()
         let alpha = fixture.apps.appending(path: "Alpha.app")
-        #expect(SearchScopes.appBundles(in: [alpha.path]).map(\.lastPathComponent) == ["Alpha.app"])
-        #expect(SearchScopes.appBundles(in: [fixture.apps.appending(path: "Gone.app").path]).isEmpty)
+        #expect(SearchScopes.bundles(in: [alpha.path]).map(\.url).map(\.lastPathComponent) == ["Alpha.app"])
+        #expect(SearchScopes.bundles(in: [fixture.apps.appending(path: "Gone.app").path]).map(\.url).isEmpty)
         let missing = fixture.root.appending(path: "Nope")
         #expect(
-            SearchScopes.appBundles(in: [missing.path, fixture.deep.path]).map(\.lastPathComponent) == [
+            SearchScopes.bundles(in: [missing.path, fixture.deep.path]).map(\.url).map(\.lastPathComponent) == [
                 "TooDeep.app"
             ])
     }
@@ -92,8 +92,8 @@ struct ScopesTests {
         let xcode = try xcodeFixture(in: fixture.root)
         let tools = xcode.deletingLastPathComponent()
         let expected: Set = ["Xcode.app", "Instruments.app", "Simulator.app"]
-        #expect(Set(SearchScopes.appBundles(in: [tools.path]).map(\.lastPathComponent)) == expected)
-        #expect(Set(SearchScopes.appBundles(in: [xcode.path]).map(\.lastPathComponent)) == expected)
+        #expect(Set(SearchScopes.bundles(in: [tools.path]).map(\.url).map(\.lastPathComponent)) == expected)
+        #expect(Set(SearchScopes.bundles(in: [xcode.path]).map(\.url).map(\.lastPathComponent)) == expected)
 
         let host = fixture.root.appending(path: "LinkedHost.app")
         try Self.directory(host.appending(path: "Contents"))
@@ -110,7 +110,7 @@ struct ScopesTests {
         try FileManager.default.createSymbolicLink(
             at: folder.appending(path: "Back.app"), withDestinationURL: host)
         #expect(
-            SearchScopes.appBundles(in: [host.path]).map(\.lastPathComponent) == ["LoopHost.app", "Back.app"])
+            SearchScopes.bundles(in: [host.path]).map(\.url).map(\.lastPathComponent) == ["LoopHost.app", "Back.app"])
     }
 
     @Test(arguments: [
@@ -123,7 +123,7 @@ struct ScopesTests {
     ) throws {
         let scratch = try ScratchDirectory("app-versions")
         let scope = try versionedApps(versions, in: scratch.url.appending(path: folder))
-        #expect(SearchScopes.appBundles(in: [scope.path]).map(\.lastPathComponent) == expected)
+        #expect(SearchScopes.bundles(in: [scope.path]).map(\.url).map(\.lastPathComponent) == expected)
     }
 
     @Test func bundleVersionIsReadThroughTheScopeLink() throws {
@@ -135,7 +135,7 @@ struct ScopesTests {
         #expect(fixture.paths(in: [link.path]) == ["Versions/C.app", "Versions/B.app", "Versions/A.app"])
 
         let a = rising.appending(path: "A.app")
-        let first = try #require(SearchScopes.appBundles(in: [a.path, rising.path]).first)
+        let first = try #require(SearchScopes.bundles(in: [a.path, rising.path]).map(\.url).first)
         #expect(first.lastPathComponent == "A.app")
     }
 
@@ -145,7 +145,7 @@ struct ScopesTests {
         try Self.directory(scope.appending(path: "Aardvark.app"))
         _ = try versionedApps(["Zebra.app": "1.0"], in: scope)
         #expect(
-            SearchScopes.appBundles(in: [scope.path]).map(\.lastPathComponent) == [
+            SearchScopes.bundles(in: [scope.path]).map(\.url).map(\.lastPathComponent) == [
                 "Zebra.app", "Aardvark.app"
             ])
     }
@@ -153,12 +153,12 @@ struct ScopesTests {
     @Test func overlappingScopesKeepEachBundleInItsFirstScope() throws {
         let fixture = try AppFolders()
         let xcode = try xcodeFixture(in: fixture.root)
-        let first = try #require(SearchScopes.appBundles(in: [fixture.deep.path, fixture.apps.path]).first)
+        let first = try #require(SearchScopes.bundles(in: [fixture.deep.path, fixture.apps.path]).map(\.url).first)
         #expect(first.lastPathComponent == "TooDeep.app")
 
         let scopes = [xcode, xcode.deletingLastPathComponent(), fixture.deep, fixture.vendor]
         #expect(
-            SearchScopes.appBundles(in: scopes.map(\.path)).map(\.lastPathComponent) == [
+            SearchScopes.bundles(in: scopes.map(\.path)).map(\.url).map(\.lastPathComponent) == [
                 "Xcode.app", "Instruments.app", "Simulator.app", "TooDeep.app", "Nested.app"
             ])
     }
@@ -234,7 +234,7 @@ struct ScopesTests {
         }
 
         func paths(in scopes: [String]) -> [String] {
-            SearchScopes.appBundles(in: scopes).map { bundle in
+            SearchScopes.bundles(in: scopes).map(\.url).map { bundle in
                 bundle.pathComponents.dropFirst(root.pathComponents.count).joined(separator: "/")
             }
         }
