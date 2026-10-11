@@ -106,7 +106,7 @@ struct OnboardingView: View {
             HStack(spacing: Theme.Spacing.xl) {
                 HStack {
                     if let previous = Step(rawValue: model.step.rawValue - 1) {
-                        footerButton(String(localized: "Back"), symbol: "chevron.left") {
+                        footerButton("Back", symbol: "chevron.left") {
                             model.step = previous
                         }
                     }
@@ -129,7 +129,7 @@ struct OnboardingView: View {
                 .accessibilityHidden(true)
                 HStack(spacing: Theme.Spacing.xl) {
                     if showsSkip {
-                        footerButton(String(localized: "Skip"), usesReturn: !showsPrimary, action: advance)
+                        footerButton("Skip", usesReturn: !showsPrimary, action: advance)
                     }
                     if model.importing {
                         ProgressView().controlSize(.small)
@@ -174,11 +174,11 @@ struct OnboardingView: View {
 
     private var primaryTitle: String {
         switch model.step {
-        case .accessibility where !accessibilityTrusted: String(localized: "Grant Access")
-        case .importData where model.importing: String(localized: "Importing…")
-        case .importData where !model.didImport: String(localized: "Import")
-        case .ready: String(localized: "Get Started")
-        default: String(localized: "Next", comment: "Button that advances to the next onboarding step")
+        case .accessibility where !accessibilityTrusted: "Grant Access"
+        case .importData where model.importing: "Importing…"
+        case .importData where !model.didImport: "Import"
+        case .ready: "Get Started"
+        default: "Next"
         }
     }
 

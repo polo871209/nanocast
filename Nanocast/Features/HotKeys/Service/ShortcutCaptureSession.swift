@@ -1,7 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Local monitors for the one active recording. See docs/features/hotkeys.md#recorder.
 @MainActor
 @Observable
 final class ShortcutCaptureSession {
@@ -39,7 +38,6 @@ final class ShortcutCaptureSession {
     @ObservationIgnored private var conflictReset: Task<Void, Never>?
     @ObservationIgnored private var modifierCommit: Task<Void, Never>?
     @ObservationIgnored private weak var activeRecorderView: NSView?
-    /// The same recognizer the global monitor uses, so recording needs no tap and no grant.
     @ObservationIgnored private var detector = ModifierKeyDetector()
 
     func start(action: HotKeyAction, mode: Mode, hotKeys: HotKeyManager) {
@@ -102,7 +100,6 @@ final class ShortcutCaptureSession {
             monitors.append(monitor)
         }
 
-        // A click ends a field's recording then travels on, so one click can move to another row.
         if mode == .field,
             let monitor = NSEvent.addLocalMonitorForEvents(
                 matching: [.leftMouseDown, .rightMouseDown],
@@ -162,7 +159,6 @@ final class ShortcutCaptureSession {
         keyCode: Int, flags: NSEvent.ModifierFlags,
         action: HotKeyAction, hotKeys: HotKeyManager
     ) -> Bool {
-        // A key press makes any modifier held at the moment part of a combo, not a tap.
         detector.cancel()
         cancelModifierCommit()
         if isHyperKey(keyCode) {

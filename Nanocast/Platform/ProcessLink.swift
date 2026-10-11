@@ -19,13 +19,14 @@ final class ProcessLink<Outgoing: Encodable & Sendable, Incoming: Decodable & Se
     private let writer = DispatchQueue(label: "com.nanocast.process-link.write")
     private var receiver: Task<Void, Never>?
     private let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "com.abueammar.nanocast", category: "ProcessLink")
+        subsystem: Bundle.main.bundleIdentifier ?? "com.nanocast.app", category: "ProcessLink")
 
     private init(reading: FileHandle, writing: FileHandle, child: Process?) {
         self.reading = reading
         self.child = child
-        channel = DispatchIO(type: .stream, fileDescriptor: writing.fileDescriptor, queue: writer) {
-            @Sendable _ in
+        channel = DispatchIO(
+            type: .stream, fileDescriptor: writing.fileDescriptor, queue: writer
+        ) { @Sendable _ in
             try? writing.close()
         }
     }
