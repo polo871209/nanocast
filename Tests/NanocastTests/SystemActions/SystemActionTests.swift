@@ -7,7 +7,7 @@ struct SystemActionTests {
     static let confirmed: Set<SystemAction.ID> = [.restart, .shutDown, .logOut, .emptyTrash, .quitAllApps]
 
     @Test func theCatalogHoldsEveryAgreedActionOnceInOrder() {
-        #expect(SystemActionCatalog.all.count == 32)
+        #expect(SystemActionCatalog.all.count == 34)
         #expect(SystemActionCatalog.all.map(\.id) == SystemAction.ID.allCases)
     }
 
