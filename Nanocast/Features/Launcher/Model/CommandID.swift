@@ -8,6 +8,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case searchFiles = "command:search-files"
     case searchMenuItems = "command:search-menu-items"
     case openCamera = "command:open-camera"
+    case pickColor = "command:pick-color"
     case captureScreenshot = "command:capture-screenshot"
     case openInBrowser = "command:open-in-browser"
     case createCustomCommand = "command:create-custom-command"
@@ -61,6 +62,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchFiles: return "Search Files"
         case .searchMenuItems: return "Search Menu Bar Items"
         case .openCamera: return "Open Camera"
+        case .pickColor: return "Pick Color"
         case .captureScreenshot: return "Capture Screenshot"
         case .openInBrowser: return "Open in Browser"
         case .createCustomCommand: return "Create Custom Command"
@@ -94,6 +96,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchFiles: return "doc.text.magnifyingglass"
         case .searchMenuItems: return "menubar.rectangle"
         case .openCamera: return "camera.fill"
+        case .pickColor: return "eyedropper.full"
         case .captureScreenshot: return "camera.viewfinder"
         case .openInBrowser: return "globe"
         case .createCustomCommand, .searchCustomCommands: return "terminal.fill"
@@ -127,6 +130,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .openCamera, .settings, .about: return .gray
         case .define: return .brown
         case .captureScreenshot: return .purple
+        case .pickColor: return .pink
         case .quit: return .red
         case .showNotes, .createNote, .searchNotes: return .yellow
         case .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
