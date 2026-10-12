@@ -10,6 +10,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case switchWindows = "command:switch-windows"
     case switchWindowsBackwards = "command:switch-windows-backwards"
     case openCamera = "command:open-camera"
+    case pickColor = "command:pick-color"
     case openInBrowser = "command:open-in-browser"
     case createCustomCommand = "command:create-custom-command"
     case searchCustomCommands = "command:search-custom-commands"
@@ -64,6 +65,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchWindows: return "Switch Windows"
         case .switchWindowsBackwards: return "Switch Windows Backwards"
         case .openCamera: return "Open Camera"
+        case .pickColor: return "Pick Color"
         case .openInBrowser: return "Open in Browser"
         case .createCustomCommand: return "Create Custom Command"
         case .searchCustomCommands: return "Search Custom Commands"
@@ -97,6 +99,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchMenuItems: return "menubar.rectangle"
         case .switchWindows, .switchWindowsBackwards: return "macwindow.on.rectangle"
         case .openCamera: return "camera.fill"
+        case .pickColor: return "eyedropper.full"
         case .openInBrowser: return "globe"
         case .createCustomCommand, .searchCustomCommands: return "terminal.fill"
         case .define: return "book.closed.fill"
@@ -130,6 +133,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             return .graphite
         case .openCamera, .settings, .about: return .gray
         case .define: return .brown
+        case .pickColor: return .pink
         case .quit: return .red
         case .showNotes, .createNote, .searchNotes: return .yellow
         case .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
