@@ -13,6 +13,7 @@ final class ClipboardCoordinator {
     private var textTask: Task<Void, Never>?
     private var pasteSequence: PasteSequence?
     private let editRunner: ClipboardEditRunner
+    private let sharer = ClipboardSharer()
 
     init(
         clipboardStore: ClipboardStore,
@@ -192,6 +193,19 @@ final class ClipboardCoordinator {
         // A captured image's file is named by UUID.
         let title = item.kind == .image ? "Image" : nil
         windowController.quickLook.toggle(url, title: title)
+    }
+
+    func share(_ item: ClipboardItem) {
+        guard let anchor = paletteCoordinator.anchorView else { return }
+        guard item.kind == .text else {
+            if let url = clipURL(for: item) { sharer.share(file: url, from: anchor) }
+            return
+        }
+        do {
+            try sharer.share(text: item.text ?? "", from: anchor)
+        } catch {
+            core.showMessage("Couldn’t prepare the text to share", tone: .danger)
+        }
     }
 
     func dragPayload(for item: ClipboardItem) -> ClipDragPayload? {
