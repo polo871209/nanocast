@@ -232,7 +232,9 @@ extension FileSearchSuite {
             ("/Users/test/.Trash", true), ("/Users/test/Library/Caches", true),
             ("/Users/test/Library/Containers", true),
             ("/Users/test/Library/Application Support", true), ("/Library/Caches", true),
-            ("/private/var/folders", true),
+            ("/private/var", true), ("/System", true), ("/usr", true), ("/opt/homebrew", true),
+            ("/Users/test/.cargo", true), ("/Users/test/.local/share", true),
+            ("/Volumes/USB/._notes.txt", true), ("/Users", false), ("/usr/local/bin", false),
             ("/Users/test/Developer/Caches", false), ("/Users/test/.config", false),
             ("/Users/test/Library/Preferences", false), ("/Users/test/Developer/app/.claude/worktrees", true),
             ("/Users/test/conductor/workspaces", true)
@@ -407,6 +409,20 @@ extension FileSearchSuite {
         ])
         func onlyPartialReadsMayEndInATruncatedUTF8Character(_ bytes: Data, _ whole: Bool, _ expected: Bool) {
             #expect(FileSearchPreviewKind.isText(bytes, isWholeFile: whole) == expected)
+        }
+
+        @Test(arguments: ["Pictures/a.png", "Pictures/b.JPG", "Pictures/c.heic", "Documents/d.pdf"])
+        func imagesAndPDFsOpenInPreview(_ path: String) {
+            #expect(row(path).opensInPreview)
+        }
+
+        @Test(arguments: ["Documents/e.txt", "Music/f.mp3", "Documents/g.docx", "Documents/noextension"])
+        func otherFilesCopyTheirPath(_ path: String) {
+            #expect(!row(path).opensInPreview)
+        }
+
+        @Test func aFolderCopiesItsPathEvenWhenNamedLikeAnImage() {
+            #expect(!row("Pictures/album.png", directory: true).opensInPreview)
         }
 
         private func score(_ query: String, _ name: String, holding: UInt8? = nil, prior: Int8 = 2) throws -> Int? {
