@@ -109,8 +109,15 @@ enum SettingsFileSchema {
         case .clipboardDisabledApps: return bind(settings, \.clipboardDisabledApps)
         case .clipboardCommands: return launcher.commandsBinding(for: key, owner: .clipboard)
         case .screenshotSaveFolder: return bind(settings, \.screenshotSaveFolder, accept: folder)
-        case .screenshotRecordingFormat: return bind(settings, \.screenshotRecordingFormat)
         case .screenshotCommands: return launcher.commandsBinding(for: key, owner: .screenshot)
+        case .screenRecordingSaveFolder: return bind(settings, \.screenRecordingSaveFolder, accept: folder)
+        case .screenRecordingFormat: return bind(settings, \.screenRecordingFormat)
+        case .screenRecordingQuality: return bind(settings, \.screenRecordingQuality)
+        case .screenRecordingSystemAudio: return bind(settings, \.screenRecordingSystemAudio)
+        case .screenRecordingMicrophone: return bind(settings, \.screenRecordingMicrophone)
+        case .screenRecordingShowsClicks: return bind(settings, \.screenRecordingShowsClicks)
+        case .screenRecordingCamera: return bind(settings, \.screenRecordingCamera)
+        case .screenRecordingCommands: return launcher.commandsBinding(for: key, owner: .screenRecording)
         case .emojiSkinTone: return bind(settings, \.emojiSkinTone)
         case .emojiGridColumns: return bind(settings, \.emojiGridColumns)
         case .emojiCommands: return launcher.commandsBinding(for: key, owner: .emoji)
@@ -137,6 +144,7 @@ extension WindowCycle: SettingsFileRawValue {}
 extension ClipboardDefaultAction: SettingsFileRawValue {}
 extension EmojiSkinTone: SettingsFileRawValue {}
 extension ScreenRecordingFormat: SettingsFileRawValue {}
+extension ScreenRecordingQuality: SettingsFileRawValue {}
 extension EmojiGridColumns: SettingsFileRawValue {}
 
 extension ClipboardRetention: SettingsFileToken {

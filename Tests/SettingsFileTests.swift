@@ -59,7 +59,10 @@ struct SettingsFileTests {
             "windowManagement.customSizes", "windowManagement.layouts", "windowManagement.rooms",
             "windowManagement.commands", "clipboard.enabled", "clipboard.retentionDays",
             "clipboard.defaultAction", "clipboard.disabledApps", "clipboard.commands",
-            "screenshot.saveFolder", "screenshot.recordingFormat", "screenshot.commands",
+            "screenshot.saveFolder", "screenshot.commands", "screenRecording.saveFolder",
+            "screenRecording.format", "screenRecording.quality",
+            "screenRecording.systemAudio", "screenRecording.microphone",
+            "screenRecording.showsClicks", "screenRecording.camera", "screenRecording.commands",
             "emoji.skinTone", "emoji.gridColumns", "emoji.commands"
         ]
         check(
@@ -80,7 +83,7 @@ struct SettingsFileTests {
             SettingsFileKey.sections == [
                 "general", "appearance", "hyperKey", "calculator", "search", "applications",
                 "systemSettings", "systemActions", "commands", "fileSearch", "notes",
-                "navigation", "windowManagement", "clipboard", "screenshot", "emoji"
+                "navigation", "windowManagement", "clipboard", "screenshot", "screenRecording", "emoji"
             ])
 
         check(

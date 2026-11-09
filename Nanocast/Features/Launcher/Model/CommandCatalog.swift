@@ -55,6 +55,7 @@ extension SettingsTab {
             ]
         case .clipboard: [.clipboardHistory, .pasteSequentially]
         case .screenshot: [.captureScreenshot]
+        case .screenRecording: [.recordScreen]
         case .emoji: [.searchEmoji]
         default: []
         }

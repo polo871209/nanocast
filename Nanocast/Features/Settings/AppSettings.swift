@@ -277,8 +277,44 @@ final class AppSettings {
         didSet { defaults.set(screenshotSaveFolder, forKey: Key.screenshotSaveFolder.rawValue) }
     }
 
-    var screenshotRecordingFormat: ScreenRecordingFormat {
-        didSet { defaults.set(screenshotRecordingFormat.rawValue, forKey: Key.screenshotRecordingFormat.rawValue) }
+    var screenRecordingSaveFolder: String? {
+        didSet { defaults.set(screenRecordingSaveFolder, forKey: Key.screenRecordingSaveFolder.rawValue) }
+    }
+
+    var screenRecordingFormat: ScreenRecordingFormat {
+        didSet { defaults.set(screenRecordingFormat.rawValue, forKey: Key.screenRecordingFormat.rawValue) }
+    }
+
+    var screenRecordingQuality: ScreenRecordingQuality {
+        didSet { defaults.set(screenRecordingQuality.rawValue, forKey: Key.screenRecordingQuality.rawValue) }
+    }
+
+    var screenRecordingSystemAudio: Bool {
+        didSet { defaults.set(screenRecordingSystemAudio, forKey: Key.screenRecordingSystemAudio.rawValue) }
+    }
+
+    var screenRecordingMicrophone: Bool {
+        didSet { defaults.set(screenRecordingMicrophone, forKey: Key.screenRecordingMicrophone.rawValue) }
+    }
+
+    var screenRecordingMicrophoneID: String? {
+        didSet { defaults.set(screenRecordingMicrophoneID, forKey: Key.screenRecordingMicrophoneID.rawValue) }
+    }
+
+    var screenRecordingShowsClicks: Bool {
+        didSet { defaults.set(screenRecordingShowsClicks, forKey: Key.screenRecordingShowsClicks.rawValue) }
+    }
+
+    var screenRecordingCamera: Bool {
+        didSet { defaults.set(screenRecordingCamera, forKey: Key.screenRecordingCamera.rawValue) }
+    }
+
+    var screenRecordingCameraID: String? {
+        didSet { defaults.set(screenRecordingCameraID, forKey: Key.screenRecordingCameraID.rawValue) }
+    }
+
+    var screenRecordingCameraDiameter: Double? {
+        didSet { defaults.set(screenRecordingCameraDiameter, forKey: Key.screenRecordingCameraDiameter.rawValue) }
     }
 
     var navigationEnabled: Bool {
@@ -407,7 +443,16 @@ final class AppSettings {
         case .customCommandsEnabled: adopt(\.customCommandsEnabled, from: stored)
         case .customCommandsShowInLauncher: adopt(\.customCommandsShowInLauncher, from: stored)
         case .screenshotSaveFolder: adopt(\.screenshotSaveFolder, from: stored)
-        case .screenshotRecordingFormat: adopt(\.screenshotRecordingFormat, from: stored)
+        case .screenRecordingSaveFolder: adopt(\.screenRecordingSaveFolder, from: stored)
+        case .screenRecordingFormat: adopt(\.screenRecordingFormat, from: stored)
+        case .screenRecordingQuality: adopt(\.screenRecordingQuality, from: stored)
+        case .screenRecordingSystemAudio: adopt(\.screenRecordingSystemAudio, from: stored)
+        case .screenRecordingMicrophone: adopt(\.screenRecordingMicrophone, from: stored)
+        case .screenRecordingMicrophoneID: adopt(\.screenRecordingMicrophoneID, from: stored)
+        case .screenRecordingShowsClicks: adopt(\.screenRecordingShowsClicks, from: stored)
+        case .screenRecordingCamera: adopt(\.screenRecordingCamera, from: stored)
+        case .screenRecordingCameraID: adopt(\.screenRecordingCameraID, from: stored)
+        case .screenRecordingCameraDiameter: adopt(\.screenRecordingCameraDiameter, from: stored)
         case .navigationEnabled: adopt(\.navigationEnabled, from: stored)
         case .menuSearchDisabledApps: adopt(\.menuSearchDisabledApps, from: stored)
         case .menuSearchShowsAppleMenu: adopt(\.menuSearchShowsAppleMenu, from: stored)
@@ -537,8 +582,19 @@ final class AppSettings {
             defaults.object(forKey: Key.customCommandsShowInLauncher.rawValue) == nil
             || defaults.bool(forKey: Key.customCommandsShowInLauncher.rawValue)
         screenshotSaveFolder = defaults.string(forKey: Key.screenshotSaveFolder.rawValue)
-        screenshotRecordingFormat =
-            defaults.string(forKey: Key.screenshotRecordingFormat.rawValue).flatMap(ScreenRecordingFormat.init) ?? .mov
+        screenRecordingSaveFolder = defaults.string(forKey: Key.screenRecordingSaveFolder.rawValue)
+        screenRecordingFormat =
+            defaults.string(forKey: Key.screenRecordingFormat.rawValue).flatMap(ScreenRecordingFormat.init) ?? .mov
+        screenRecordingQuality =
+            defaults.string(forKey: Key.screenRecordingQuality.rawValue).flatMap(ScreenRecordingQuality.init)
+            ?? .fullHD
+        screenRecordingSystemAudio = defaults.bool(forKey: Key.screenRecordingSystemAudio.rawValue)
+        screenRecordingMicrophone = defaults.bool(forKey: Key.screenRecordingMicrophone.rawValue)
+        screenRecordingMicrophoneID = defaults.string(forKey: Key.screenRecordingMicrophoneID.rawValue)
+        screenRecordingShowsClicks = defaults.bool(forKey: Key.screenRecordingShowsClicks.rawValue)
+        screenRecordingCamera = defaults.bool(forKey: Key.screenRecordingCamera.rawValue)
+        screenRecordingCameraID = defaults.string(forKey: Key.screenRecordingCameraID.rawValue)
+        screenRecordingCameraDiameter = defaults.object(forKey: Key.screenRecordingCameraDiameter.rawValue) as? Double
         navigationEnabled = defaults.bool(forKey: Key.navigationEnabled.rawValue)
         menuSearchDisabledApps =
             defaults.stringArray(forKey: Key.menuSearchDisabledApps.rawValue) ?? []
