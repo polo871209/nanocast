@@ -202,7 +202,7 @@ final class ScreenRecordingController {
         enqueue { [self] in await recordSegment() }
     }
 
-    private func restartSegment() {
+    func restartSegment() {
         guard session.isCapturing, hold == nil else { return }
         runner?.stop()
         capture(from: session.recorded(at: .now))
@@ -237,7 +237,8 @@ final class ScreenRecordingController {
             try FileManager.default.createDirectory(at: segmentsFolder, withIntermediateDirectories: true)
             try await runner.record(
                 source, with: coordinator.options(microphone: session.microphone),
-                showing: [bubble?.windowID].compactMap(\.self), to: url, as: coordinator.format)
+                showing: [bubble?.windowID].compactMap(\.self) + coordinator.drawingWindows, to: url,
+                as: coordinator.format)
             if runner.keptDuration == 0 {
                 try? FileManager.default.removeItem(at: url)
             } else {
