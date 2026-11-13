@@ -54,6 +54,7 @@ struct SettingsBackup: Codable {
         var notesShowsInMenuBar: Bool?
         var customCommandsEnabled: Bool?
         var customCommandsShowInLauncher: Bool?
+        var screenshotRecordingFormat: String?
         var navigationEnabled: Bool?
         var menuSearchDisabledApps: [String]?
         var menuSearchShowsAppleMenu: Bool?

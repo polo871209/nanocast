@@ -273,6 +273,14 @@ final class AppSettings {
         }
     }
 
+    var screenshotSaveFolder: String? {
+        didSet { defaults.set(screenshotSaveFolder, forKey: Key.screenshotSaveFolder.rawValue) }
+    }
+
+    var screenshotRecordingFormat: ScreenRecordingFormat {
+        didSet { defaults.set(screenshotRecordingFormat.rawValue, forKey: Key.screenshotRecordingFormat.rawValue) }
+    }
+
     var navigationEnabled: Bool {
         didSet { defaults.set(navigationEnabled, forKey: Key.navigationEnabled.rawValue) }
     }
@@ -398,6 +406,8 @@ final class AppSettings {
         case .notesFolder: adopt(\.notesFolder, from: stored)
         case .customCommandsEnabled: adopt(\.customCommandsEnabled, from: stored)
         case .customCommandsShowInLauncher: adopt(\.customCommandsShowInLauncher, from: stored)
+        case .screenshotSaveFolder: adopt(\.screenshotSaveFolder, from: stored)
+        case .screenshotRecordingFormat: adopt(\.screenshotRecordingFormat, from: stored)
         case .navigationEnabled: adopt(\.navigationEnabled, from: stored)
         case .menuSearchDisabledApps: adopt(\.menuSearchDisabledApps, from: stored)
         case .menuSearchShowsAppleMenu: adopt(\.menuSearchShowsAppleMenu, from: stored)
@@ -526,6 +536,9 @@ final class AppSettings {
         customCommandsShowInLauncher =
             defaults.object(forKey: Key.customCommandsShowInLauncher.rawValue) == nil
             || defaults.bool(forKey: Key.customCommandsShowInLauncher.rawValue)
+        screenshotSaveFolder = defaults.string(forKey: Key.screenshotSaveFolder.rawValue)
+        screenshotRecordingFormat =
+            defaults.string(forKey: Key.screenshotRecordingFormat.rawValue).flatMap(ScreenRecordingFormat.init) ?? .mov
         navigationEnabled = defaults.bool(forKey: Key.navigationEnabled.rawValue)
         menuSearchDisabledApps =
             defaults.stringArray(forKey: Key.menuSearchDisabledApps.rawValue) ?? []
