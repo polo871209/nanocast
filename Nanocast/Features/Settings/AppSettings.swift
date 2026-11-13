@@ -287,6 +287,12 @@ final class AppSettings {
         }
     }
 
+    var windowSwitcherExcludedApps: [String] {
+        didSet {
+            defaults.set(windowSwitcherExcludedApps, forKey: Key.windowSwitcherExcludedApps.rawValue)
+        }
+    }
+
     var windowManagementEnabled: Bool {
         didSet {
             defaults.set(windowManagementEnabled, forKey: Key.windowManagementEnabled.rawValue)
@@ -395,6 +401,7 @@ final class AppSettings {
         case .navigationEnabled: adopt(\.navigationEnabled, from: stored)
         case .menuSearchDisabledApps: adopt(\.menuSearchDisabledApps, from: stored)
         case .menuSearchShowsAppleMenu: adopt(\.menuSearchShowsAppleMenu, from: stored)
+        case .windowSwitcherExcludedApps: adopt(\.windowSwitcherExcludedApps, from: stored)
         case .windowManagementEnabled: adopt(\.windowManagementEnabled, from: stored)
         case .windowManagementShowInLauncher: adopt(\.windowManagementShowInLauncher, from: stored)
         case .windowGap: adopt(\.windowGap, from: stored)
@@ -523,6 +530,8 @@ final class AppSettings {
         menuSearchDisabledApps =
             defaults.stringArray(forKey: Key.menuSearchDisabledApps.rawValue) ?? []
         menuSearchShowsAppleMenu = defaults.bool(forKey: Key.menuSearchShowsAppleMenu.rawValue)
+        windowSwitcherExcludedApps =
+            defaults.stringArray(forKey: Key.windowSwitcherExcludedApps.rawValue) ?? []
         windowManagementEnabled = defaults.bool(forKey: Key.windowManagementEnabled.rawValue)
         windowManagementShowInLauncher =
             defaults.object(forKey: Key.windowManagementShowInLauncher.rawValue) == nil

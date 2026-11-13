@@ -249,6 +249,7 @@ final class ShortcutCaptureSession {
     }
 
     private func commit(_ binding: HotKeyBinding, action: HotKeyAction, hotKeys: HotKeyManager) {
+        guard binding.shortcut != nil || action.acceptsModifierOnly else { return }
         if mode == .live, binding == hotKeys.binding(for: action) {
             pressedCurrentBinding = true
             return
