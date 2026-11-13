@@ -47,7 +47,6 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var fileSearch = FileSearchSession(index: fileIndexer.index)
     let dictionary = DictionarySession()
     let menuSearch = MenuSearchSession()
-    let windowSwitch = WindowSwitchSession()
     let activationPolicy = ActivationPolicy()
     let uninstall = UninstallSession()
     let notesStore: NotesStore
@@ -56,8 +55,7 @@ final class AppCore {
     var pendingWindowLayoutEdit: WindowLayoutEditRequest?
 
     @ObservationIgnored private(set) lazy var paletteCoordinator = PaletteCoordinator(
-        palette: palette, settings: settings, appIndex: appIndex,
-        fileSearch: fileSearch, menuSearch: menuSearch, windowSwitch: windowSwitch,
+        palette: palette, settings: settings, fileSearch: fileSearch, menuSearch: menuSearch,
         windowController: windowController)
     @ObservationIgnored private(set) lazy var settingsCoordinator = SettingsCoordinator(core: self)
     @ObservationIgnored private(set) lazy var onboardingCoordinator = OnboardingCoordinator(
@@ -118,7 +116,6 @@ final class AppCore {
         windowLayoutCoordinator: windowLayoutCoordinator,
         fileSearchCoordinator: fileSearchCoordinator,
         menuSearchCoordinator: menuSearchCoordinator,
-        windowSwitchCoordinator: windowSwitchCoordinator,
         notesCoordinator: notesCoordinator,
         core: self)
     @ObservationIgnored private(set) lazy var clipboardCoordinator = ClipboardCoordinator(
@@ -137,9 +134,8 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var menuSearchCoordinator = MenuSearchCoordinator(
         settings: settings, appIndex: appIndex, session: menuSearch, palette: palette,
         paletteCoordinator: paletteCoordinator, core: self)
-    @ObservationIgnored private(set) lazy var windowSwitchCoordinator = WindowSwitchCoordinator(
-        settings: settings, appIndex: appIndex, session: windowSwitch, palette: palette,
-        paletteCoordinator: paletteCoordinator, core: self)
+    @ObservationIgnored private lazy var windowSwitchCoordinator = WindowSwitchCoordinator(
+        settings: settings, hotKeys: hotKeys, healthTicker: healthTicker)
     @ObservationIgnored private(set) lazy var cameraCoordinator = CameraCoordinator(core: self)
     @ObservationIgnored private(set) lazy var colorPickerCoordinator = ColorPickerCoordinator(core: self)
     @ObservationIgnored private(set) lazy var dictionaryCoordinator = DictionaryCoordinator(
@@ -215,7 +211,6 @@ final class AppCore {
                 switch mode {
                 case .emoji: self?.loadEmojiIndex()
                 case .menuSearch: self?.menuSearchCoordinator.load()
-                case .switchWindows: self?.windowSwitchCoordinator.load()
                 case .rooms, .roomWindows: self?.roomCoordinator.load()
                 default: break
                 }
@@ -263,7 +258,7 @@ final class AppCore {
                     return settings.windowManagementEnabled
                 case .customCommand(let id):
                     return settings.customCommandsEnabled && customCommands.command(id: id)?.isEnabled == true
-                case .togglePalette, .app, .settingsPane, .systemAction: return true
+                case .togglePalette, .windowSwitcher, .app, .settingsPane, .systemAction: return true
                 }
             }
             SystemActionRunner.onAsyncFailure = { [weak self] id, failure in
@@ -359,7 +354,7 @@ final class AppCore {
             return rooms.room(id: id)?.name
         case .customWindowSize(let id):
             return customWindowSizes.size(id: id)?.name
-        case .togglePalette, .command, .systemAction, .windowCommand:
+        case .togglePalette, .windowSwitcher, .command, .systemAction, .windowCommand:
             return nil
         }
     }
@@ -460,6 +455,9 @@ final class AppCore {
                 $0.windowSwitchCoordinator.applyEnabled()
                 $0.menuSearchCoordinator.applyEnabled()
             })
+        track(
+            windowSwitchCoordinator, { $0.triggerShortcut },
+            reproject: { $0.windowSwitchCoordinator.applyTrigger() })
         track({ $0.notesEnabled }, reproject: { $0.notesCoordinator.applyEnabled() })
         track({ $0.notesShowsInMenuBar }, reproject: { $0.notesCoordinator.applyMenuBarItem() })
         track({ $0.hyperKeyIncludesShift }, reproject: { $0.applyHyperChord() })
