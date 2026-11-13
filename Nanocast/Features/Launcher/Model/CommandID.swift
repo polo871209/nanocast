@@ -7,8 +7,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case searchEmoji = "command:search-emoji"
     case searchFiles = "command:search-files"
     case searchMenuItems = "command:search-menu-items"
-    case switchWindows = "command:switch-windows"
-    case switchWindowsBackwards = "command:switch-windows-backwards"
     case openCamera = "command:open-camera"
     case pickColor = "command:pick-color"
     case openInBrowser = "command:open-in-browser"
@@ -62,8 +60,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchEmoji: return "Search Emoji & Symbols"
         case .searchFiles: return "Search Files"
         case .searchMenuItems: return "Search Menu Bar Items"
-        case .switchWindows: return "Switch Windows"
-        case .switchWindowsBackwards: return "Switch Windows Backwards"
         case .openCamera: return "Open Camera"
         case .pickColor: return "Pick Color"
         case .openInBrowser: return "Open in Browser"
@@ -97,7 +93,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchEmoji: return "face.smiling.inverse"
         case .searchFiles: return "doc.text.magnifyingglass"
         case .searchMenuItems: return "menubar.rectangle"
-        case .switchWindows, .switchWindowsBackwards: return "macwindow.on.rectangle"
         case .openCamera: return "camera.fill"
         case .pickColor: return "eyedropper.full"
         case .openInBrowser: return "globe"
@@ -128,9 +123,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory, .checkForUpdates: return .green
         case .searchEmoji: return .orange
         case .searchFiles, .openInBrowser: return .blue
-        case .searchMenuItems, .switchWindows, .switchWindowsBackwards, .createCustomCommand,
-            .searchCustomCommands:
-            return .graphite
+        case .searchMenuItems, .createCustomCommand, .searchCustomCommands: return .graphite
         case .openCamera, .settings, .about: return .gray
         case .define: return .brown
         case .pickColor: return .pink

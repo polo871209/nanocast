@@ -13,6 +13,41 @@ struct SettingsFileTests {
         #expect(!key.name.isEmpty)
     }
 
+    @Test func everyRawValueIsAPersistedSpellingSoACaseRenameCannotMoveOne() {
+        let fileKeys: Set<String> = [
+            "general.launcherShortcut", "general.showInMenuBar",
+            "general.automaticallyCheckForUpdates", "general.popToRootSeconds",
+            "general.escapeKeyBehavior", "general.autoSwitchInputSource",
+            "appearance.theme",
+            "appearance.animations", "appearance.iconStyle",
+            "appearance.interfaceSize", "appearance.compactMode",
+            "appearance.compactBarCommands", "appearance.followCursorAcrossDisplays",
+            "appearance.dragToReposition", "hyperKey.key", "hyperKey.includesShift",
+            "hyperKey.quickPress", "hyperKey.secureInputCompatibility", "calculator.numberStyle",
+            "search.showsSuggestions", "search.sensitivity", "applications.enabled",
+            "applications.searchScopes", "applications.apps", "systemSettings.enabled",
+            "systemSettings.panes", "systemActions.enabled", "systemActions.actions",
+            "commands.builtInEnabled", "commands.builtIn", "commands.enabled",
+            "commands.showInLauncher", "fileSearch.enabled", "fileSearch.scopes", "fileSearch.ignorePatterns",
+            "fileSearch.removedDefaultPatterns", "fileSearch.showInLauncher", "fileSearch.commands",
+            "fileSearch.includesHiddenFiles",
+            "notes.enabled", "notes.rendersMarkdown", "notes.showsFormattingBar", "notes.showsInMenuBar",
+            "notes.folder",
+            "notes.commands", "navigation.enabled", "navigation.menuSearchShowsAppleMenu",
+            "navigation.menuSearchDisabledApps", "navigation.windowSwitcherShortcut",
+            "navigation.windowSwitcherExcludedApps", "navigation.commands", "windowManagement.enabled",
+            "windowManagement.showInLauncher", "windowManagement.gap", "windowManagement.cycle",
+            "windowManagement.wrapDisplays", "windowManagement.keepProportions",
+            "windowManagement.layoutsShowInLauncher", "windowManagement.roomsShowInLauncher",
+            "windowManagement.shortcuts", "windowManagement.aliases",
+            "windowManagement.customSizes", "windowManagement.layouts", "windowManagement.rooms",
+            "windowManagement.commands", "clipboard.enabled", "clipboard.retentionDays",
+            "clipboard.defaultAction", "clipboard.disabledApps", "clipboard.commands",
+            "emoji.skinTone", "emoji.gridColumns", "emoji.commands"
+        ]
+        #expect(Set(SettingsFileKey.allCases.map(\.rawValue)) == fileKeys)
+    }
+
     @Test func eachSectionOccupiesOneRunOfKeys() {
         var runs: [String] = []
         for key in SettingsFileKey.allCases where runs.last != key.section {

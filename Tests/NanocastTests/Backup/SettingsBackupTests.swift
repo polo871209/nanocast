@@ -19,7 +19,7 @@ struct SettingsBackupTests {
             "fileSearchIncludesHiddenFiles", "notesEnabled", "notesRendersMarkdown",
             "notesShowsFormattingBar", "notesShowsInMenuBar", "notesFolder", "customCommandsEnabled",
             "customCommandsShowInLauncher", "navigationEnabled", "menuSearchDisabledApps",
-            "menuSearchShowsAppleMenu", "windowManagementEnabled", "windowManagementShowInLauncher",
+            "menuSearchShowsAppleMenu", "windowSwitcherExcludedApps", "windowManagementEnabled", "windowManagementShowInLauncher",
             "windowManagementGap", "windowManagementCycleMode", "windowManagementWrapDisplays",
             "windowManagementKeepProportions", "windowLayoutsShowInLauncher",
             "windowRoomsShowInLauncher", "settingsFileEnabled"
