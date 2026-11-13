@@ -335,6 +335,32 @@ extension WindowManagementSuite {
             #expect(Self.frame(.maximize, on: reserved) == reserved.visibleFrame, "never over the menu bar")
         }
 
+        static let docked = Screen(
+            id: 1, frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+            visibleFrame: CGRect(x: 40, y: 33, width: 1432, height: 913))
+
+        @Test(arguments: [
+            (WindowPlacementEngine.DockEdge.bottom, CGRect(x: 40, y: 33, width: 1432, height: 949)),
+            (.left, CGRect(x: 0, y: 33, width: 1472, height: 913)),
+            (.right, CGRect(x: 40, y: 33, width: 1472, height: 913))
+        ])
+        func aHiddenDockGivesBackOnlyItsOwnEdge(_ edge: WindowPlacementEngine.DockEdge, _ expected: CGRect) {
+            #expect(Self.docked.reclaiming(edge).visibleFrame == expected)
+        }
+
+        @Test func theBottomHalfReachesTheScreenEdgeUnderAHiddenDock() {
+            #expect(
+                Self.frame(.bottomHalf, on: Self.docked.reclaiming(.bottom))
+                    == CGRect(x: 40, y: 508, width: 1432, height: 474))
+        }
+
+        @Test func aHiddenDockReclaimsTheEdgeOnAnOffOriginDisplay() {
+            let offOrigin = Self.screen(
+                2, CGRect(x: -1440, y: 200, width: 1440, height: 900),
+                visible: CGRect(x: -1440, y: 200, width: 1440, height: 864))
+            #expect(offOrigin.reclaiming(.bottom).visibleFrame == offOrigin.frame)
+        }
+
         // MARK: Building inputs and reading results
 
         static func screen(_ id: Int, _ frame: CGRect, visible: CGRect? = nil) -> Screen {

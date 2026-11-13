@@ -99,11 +99,6 @@ extension PaletteSuite {
             Chord(
                 testDescription: "⌃⌥⇧Q force quits the app", key: "q", shift: true, option: true, control: true,
                 expected: .forceQuit),
-            Chord(
-                testDescription: "⌃⇧M minimizes the window", key: "m", shift: true, control: true,
-                expected: .minimizeWindow),
-            Chord(testDescription: "⌘M stays the app menu's Minimize", key: "m", command: true, expected: nil),
-            Chord(testDescription: "⌃⇧H hides the app", key: "h", shift: true, control: true, expected: .hideApp),
             Chord(testDescription: "⌘R restarts the app", key: "r", command: true, expected: .restart),
             Chord(
                 testDescription: "an extra Shift still reads ⌘R", key: "r", command: true, shift: true,
@@ -153,7 +148,7 @@ extension PaletteSuite {
 
         @Test(arguments: [
             PaletteShortcut.copyFile, .copyName, .copyPath, .copyText, .pasteFile, .quickLook, .toggleFavorite,
-            .hideFromSearch, .quit, .forceQuit, .minimizeWindow, .hideApp, .restart, .edit, .duplicate,
+            .hideFromSearch, .quit, .forceQuit, .restart, .edit, .duplicate,
             .showInFinder
         ])
         func theCompactBarSkips(_ shortcut: PaletteShortcut) {
@@ -170,7 +165,7 @@ extension PaletteSuite {
 
         @Test(arguments: [
             PaletteShortcut.delete, .deleteAll, .copyFile, .copyName, .copyPath, .copyText, .copyCalculation,
-            .quickLook, .toggleFavorite, .hideFromSearch, .minimizeWindow, .newItem, .settings, .edit,
+            .quickLook, .toggleFavorite, .hideFromSearch, .newItem, .settings, .edit,
             .duplicate, .showInFinder
         ])
         func anOpenMenuClosesFor(_ shortcut: PaletteShortcut) {
@@ -178,7 +173,7 @@ extension PaletteSuite {
         }
 
         @Test(arguments: [
-            PaletteShortcut.commandDelete, .pasteFile, .quit, .forceQuit, .hideApp, .restart, .pin,
+            PaletteShortcut.commandDelete, .pasteFile, .quit, .forceQuit, .restart, .pin,
             .favoriteSlot(0)
         ])
         func anOpenMenuStaysOpenFor(_ shortcut: PaletteShortcut) {

@@ -28,7 +28,7 @@ test suites and the purity check in `./Scripts/lint.sh` are what hold them apart
 │ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity} ·               │
 │ HotKeySpelling · WindowManagementFileFormat ·                              │
 │ MenuSearch{Item,Shortcut,Query,TreeNode,SnapshotPolicy,Target} ·           │
-│ WindowSwitch{Entry,Order,Query}                                            │
+│ WindowSwitch{Entry,Order,Chord,Grid,FallbackPolicy}                        │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ consumed by
 ┌─ EFFECT ─────────────────────────▼─────────────────────────────────────────┐
@@ -42,7 +42,8 @@ test suites and the purity check in `./Scripts/lint.sh` are what hold them apart
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
 │ SecureInputMonitor · RunningAppsMonitor ·                                  │
 │ CameraSession ·                                                            │
-│ AXMenuAccess · WindowZOrder · WindowSwitchSweep ·                          │
+│ AXMenuAccess · WindowSwitchSweep · WindowSwitchTap ·                       │
+│ WindowPreviewCapture · AppRecencyMonitor ·                                 │
 │ SettingsFileRepository · SettingsFileMonitor ·                             │
 │ WindowManagementSettingsFile                                               │
 └──────────────────────────────────┬─────────────────────────────────────────┘

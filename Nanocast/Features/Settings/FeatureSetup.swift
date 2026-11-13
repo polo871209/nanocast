@@ -18,6 +18,7 @@ enum SetupFeature: Hashable, Codable, Sendable {
         case .app: return .pane(.applications)
         case .settingsPane: return .pane(.systemSettings)
         case .systemAction: return .pane(.systemActions)
+        case .windowSwitcher: return .pane(.navigation)
         case .togglePalette: return nil
         }
     }

@@ -58,6 +58,7 @@ struct SettingsBackup: Codable {
         var navigationEnabled: Bool?
         var menuSearchDisabledApps: [String]?
         var menuSearchShowsAppleMenu: Bool?
+        var windowSwitcherExcludedApps: [String]?
         var windowManagementEnabled: Bool?
         var windowManagementShowInLauncher: Bool?
         var windowGap: Int?
