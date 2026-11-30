@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
     default: pageTitle,
-    template: "%s · Tinycast",
+    template: "%s · Nanocast",
   },
   description: summary,
   applicationName: site.name,
