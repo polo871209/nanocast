@@ -94,8 +94,8 @@ enum SettingsSearchCatalog {
 
     static let entries: [SettingsSearchEntry] =
         general + applications + systemSettings + systemActions + commands + clipboard
-        + fileSearch + windowManagement + navigation + notes + emoji + permissions
-        + backup + about
+        + fileSearch + screen + windowManagement + navigation + notes + emoji
+        + permissions + backup + about
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -384,6 +384,48 @@ enum SettingsSearchCatalog {
             keywords: ["delete", "erase", "wipe"])
     ]
 
+    private static let screen: [SettingsSearchEntry] = [
+        .init(
+            pane: .screen,
+            keywords: [
+                "screenshot", "capture", "snip", "grab", "shottr", "annotate", "record", "video", "screencast",
+                "draw", "pen", "highlighter", "excalidraw"
+            ]),
+        .init(
+            group: .screenCommands, "Screen commands",
+            keywords: ["shortcut", "hotkey", "capture", "record", "draw"]),
+        .init(
+            .screenshotSaving, "Save Folder",
+            keywords: ["desktop", "location", "directory", "png", "screenshot"]),
+        .init(
+            .screenRecordingSaving, "Save Folder",
+            keywords: ["desktop", "location", "directory", "mov", "mp4", "recording"]),
+        .init(
+            .screenRecordingSaving, "Format",
+            keywords: ["video", "mov", "mp4", "file type", "container"]),
+        .init(
+            .screenRecordingSaving, "Quality",
+            keywords: ["resolution", "1080p", "720p", "full hd", "size", "disk space", "original"]),
+        .init(
+            .screenRecordingCapture, "Record System Audio",
+            keywords: ["sound", "audio", "speaker", "music"]),
+        .init(
+            .screenRecordingCapture, "Record Microphone",
+            keywords: ["mic", "voice", "narration", "talk", "input"]),
+        .init(
+            .screenRecordingCapture, "Microphone",
+            keywords: ["mic", "input device", "headset"]),
+        .init(
+            .screenRecordingCapture, "Show Camera",
+            keywords: ["camera", "webcam", "face", "yourself", "bubble", "presenter", "facecam"]),
+        .init(
+            .screenRecordingCapture, "Camera",
+            keywords: ["webcam", "continuity camera", "video device"]),
+        .init(
+            .screenRecordingCapture, "Show Clicks",
+            keywords: ["mouse", "cursor", "pointer", "click", "highlight"])
+    ]
+
     private static let emoji: [SettingsSearchEntry] = [
         .init(
             pane: .emoji,
@@ -408,7 +450,10 @@ enum SettingsSearchCatalog {
             keywords: ["paste", "keystrokes", "privacy", "grant"]),
         .init(
             .permissionsFullDiskAccess, "Full Disk Access",
-            keywords: ["files", "folders", "uninstall", "leftovers", "privacy", "grant", "fda"])
+            keywords: ["files", "folders", "uninstall", "leftovers", "privacy", "grant", "fda"]),
+        .init(
+            .permissionsScreenRecording, "Screen Recording",
+            keywords: ["screenshot", "capture", "window switcher", "previews", "privacy", "grant"])
     ]
 
     private static let backup: [SettingsSearchEntry] = [

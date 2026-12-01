@@ -43,6 +43,9 @@ struct SettingsFileTests {
             "windowManagement.customSizes", "windowManagement.layouts", "windowManagement.rooms",
             "windowManagement.commands", "clipboard.enabled", "clipboard.retentionDays",
             "clipboard.defaultAction", "clipboard.disabledApps", "clipboard.commands",
+            "screen.screenshotFolder", "screen.recordingFolder", "screen.recordingFormat",
+            "screen.recordingQuality", "screen.recordingSystemAudio", "screen.recordingMicrophone",
+            "screen.recordingShowsClicks", "screen.recordingCamera", "screen.commands",
             "emoji.skinTone", "emoji.gridColumns", "emoji.commands"
         ]
         #expect(Set(SettingsFileKey.allCases.map(\.rawValue)) == fileKeys)
@@ -61,7 +64,7 @@ struct SettingsFileTests {
             SettingsFileKey.sections == [
                 "general", "appearance", "hyperKey", "calculator", "search", "applications",
                 "systemSettings", "systemActions", "commands", "fileSearch", "notes", "navigation",
-                "windowManagement", "clipboard", "emoji"
+                "windowManagement", "clipboard", "screen", "emoji"
             ])
     }
 
