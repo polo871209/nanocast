@@ -73,7 +73,11 @@ extension BackupSuite {
                 "fileSearchIgnorePatterns", "fileSearchRemovedDefaultPatterns", "fileSearchShowInLauncher",
                 "fileSearchIncludesHiddenFiles", "notesEnabled", "notesRendersMarkdown",
                 "notesShowsFormattingBar", "notesShowsInMenuBar", "notesFolder", "customCommandsEnabled",
-                "customCommandsShowInLauncher", "navigationEnabled", "menuSearchDisabledApps",
+                "customCommandsShowInLauncher", "screenshotSaveFolder", "screenRecordingSaveFolder",
+                "screenRecordingFormat", "screenRecordingQuality", "screenRecordingSystemAudio",
+                "screenRecordingMicrophone", "screenRecordingMicrophoneID", "screenRecordingShowsClicks",
+                "screenRecordingCamera", "screenRecordingCameraID", "screenRecordingCameraDiameter",
+                "navigationEnabled", "menuSearchDisabledApps",
                 "menuSearchShowsAppleMenu", "windowSwitcherExcludedApps", "windowManagementEnabled",
                 "windowManagementShowInLauncher",
                 "windowManagementGap", "windowManagementCycleMode", "windowManagementWrapDisplays",
@@ -104,6 +108,8 @@ extension BackupSuite {
             ("notesShowsFormattingBar", .notesShowsFormattingBar),
             ("notesShowsInMenuBar", .notesShowsInMenuBar),
             ("clipboardEnabled", .clipboardEnabled),
+            ("screenRecordingFormat", .screenRecordingFormat),
+            ("screenRecordingQuality", .screenRecordingQuality),
             ("emojiEnabled", .emojiEnabled),
             ("emojiGridColumns", .emojiGridColumns)
         ])

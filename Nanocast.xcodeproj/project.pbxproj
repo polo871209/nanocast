@@ -85,6 +85,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				ClipboardTextExtractor.swift,
+				ScreenshotTextExtractor.swift,
 			);
 			target = 8E74A379509CDD4697C5C993 /* NanocastTests */;
 		};
