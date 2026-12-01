@@ -54,6 +54,7 @@ extension SettingsTab {
                 .switchToPreviousRoom, .tidyCurrentRoom
             ]
         case .clipboard: [.clipboardHistory, .pasteSequentially]
+        case .screen: [.captureScreenshot, .recordScreen, .drawOnScreen]
         case .emoji: [.searchEmoji]
         default: []
         }

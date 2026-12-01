@@ -18,7 +18,11 @@ struct SettingsBackupTests {
             "fileSearchIgnorePatterns", "fileSearchRemovedDefaultPatterns", "fileSearchShowInLauncher",
             "fileSearchIncludesHiddenFiles", "notesEnabled", "notesRendersMarkdown",
             "notesShowsFormattingBar", "notesShowsInMenuBar", "notesFolder", "customCommandsEnabled",
-            "customCommandsShowInLauncher", "navigationEnabled", "menuSearchDisabledApps",
+            "customCommandsShowInLauncher", "screenshotSaveFolder", "screenRecordingSaveFolder",
+            "screenRecordingFormat", "screenRecordingQuality", "screenRecordingSystemAudio",
+            "screenRecordingMicrophone", "screenRecordingMicrophoneID", "screenRecordingShowsClicks",
+            "screenRecordingCamera", "screenRecordingCameraID", "screenRecordingCameraDiameter",
+            "navigationEnabled", "menuSearchDisabledApps",
             "menuSearchShowsAppleMenu", "windowSwitcherExcludedApps", "windowManagementEnabled", "windowManagementShowInLauncher",
             "windowManagementGap", "windowManagementCycleMode", "windowManagementWrapDisplays",
             "windowManagementKeepProportions", "windowLayoutsShowInLauncher",
@@ -48,6 +52,8 @@ struct SettingsBackupTests {
         ("notesShowsFormattingBar", .notesShowsFormattingBar),
         ("notesShowsInMenuBar", .notesShowsInMenuBar),
         ("clipboardEnabled", .clipboardEnabled),
+        ("screenRecordingFormat", .screenRecordingFormat),
+        ("screenRecordingQuality", .screenRecordingQuality),
         ("emojiGridColumns", .emojiGridColumns)
     ])
     func backedUpFieldsReadTheMatchingPreference(_ field: String, _ key: AppSettingsKey) {

@@ -123,6 +123,12 @@ final class LauncherCoordinator {
             Task { await core.cameraCoordinator.show() }
         case .pickColor:
             core.colorPickerCoordinator.pick()
+        case .captureScreenshot:
+            core.screenshotCoordinator.capture()
+        case .recordScreen:
+            core.screenRecordingCoordinator.toggle()
+        case .drawOnScreen:
+            core.screenDrawCoordinator.toggle()
         case .define:
             core.dictionaryCoordinator.show()
         case .openInBrowser:

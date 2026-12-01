@@ -17,6 +17,7 @@ struct SettingsDetailView: View {
             case .navigation: NavigationSettingsView()
             case .windowManagement: WindowManagementSettingsView()
             case .clipboard: ClipboardSettingsView()
+            case .screen: ScreenSettingsView()
             case .emoji: EmojiSettingsView()
             case .permissions: PermissionsSettingsView()
             case .backup: BackupSettingsView()

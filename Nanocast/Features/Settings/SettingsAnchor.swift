@@ -54,11 +54,17 @@ extension SettingsAnchor {
     static let clipboardDisabledApplications = Self(
         tab: .clipboard, title: "Excluded Applications")
 
+    static let screenCommands = Self(tab: .screen, title: "Commands")
+    static let screenshotSaving = Self(tab: .screen, title: "Screenshots")
+    static let screenRecordingSaving = Self(tab: .screen, title: "Recordings")
+    static let screenRecordingCapture = Self(tab: .screen, title: "Recording Options")
+
     static let emojiCommands = Self(tab: .emoji, title: "Commands")
     static let emojiAppearance = Self(tab: .emoji, title: "Appearance")
 
     static let permissionsAccessibility = Self(tab: .permissions, title: "Accessibility")
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
+    static let permissionsScreenRecording = Self(tab: .permissions, title: "Screen Recording")
 
     static let backupExport = Self(tab: .backup, title: "Export")
     static let backupImport = Self(tab: .backup, title: "Import")
