@@ -33,7 +33,12 @@ struct SettingsBackupTests {
             "fileSearchIncludesHiddenFiles",
             "notesEnabled", "notesRendersMarkdown",
             "notesShowsFormattingBar", "notesShowsInMenuBar", "notesFolder", "customCommandsEnabled",
-            "customCommandsShowInLauncher", "navigationEnabled", "menuSearchDisabledApps",
+            "customCommandsShowInLauncher", "screenshotSaveFolder",
+            "screenRecordingSaveFolder", "screenRecordingFormat", "screenRecordingQuality",
+            "screenRecordingSystemAudio",
+            "screenRecordingMicrophone", "screenRecordingMicrophoneID", "screenRecordingShowsClicks",
+            "screenRecordingCamera", "screenRecordingCameraID", "screenRecordingCameraDiameter",
+            "navigationEnabled", "menuSearchDisabledApps",
             "menuSearchShowsAppleMenu", "windowSwitcherExcludedApps", "windowManagementEnabled",
             "windowManagementShowInLauncher", "windowManagementGap", "windowManagementCycleMode",
             "windowManagementWrapDisplays", "windowManagementKeepProportions",
@@ -96,6 +101,12 @@ struct SettingsBackupTests {
         check(
             "clipboard enablement rides the settings backup",
             mirrored["clipboardEnabled"] == .clipboardEnabled)
+        check(
+            "the screen recording format rides the settings backup",
+            mirrored["screenRecordingFormat"] == .screenRecordingFormat)
+        check(
+            "the screen recording quality rides the settings backup",
+            mirrored["screenRecordingQuality"] == .screenRecordingQuality)
         check(
             "emoji grid density rides the settings backup",
             mirrored["emojiGridColumns"] == .emojiGridColumns)

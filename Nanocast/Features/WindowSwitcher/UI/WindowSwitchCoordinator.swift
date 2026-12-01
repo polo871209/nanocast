@@ -36,7 +36,11 @@ final class WindowSwitchCoordinator: HealthCheckable {
         applyTrigger()
         healthTicker?.subscribe(self)
         if !tap.install() { Permissions.ensureAccessibility() }
-        WindowPreviewCapture.requestPermission()
+        Task { [weak self] in
+            guard let self, isActive else { return }
+            recency.start()
+            Permissions.requestScreenRecording()
+        }
     }
 
     var triggerShortcut: KeyShortcut? {
@@ -98,7 +102,7 @@ final class WindowSwitchCoordinator: HealthCheckable {
             self?.session.selection = index
             self?.commit()
         }
-        guard WindowPreviewCapture.isPermitted else { return }
+        guard Permissions.isScreenRecordingGranted() else { return }
         let windowIDs = session.entries.compactMap(\.windowID)
         let pixelHeight = Int(Theme.Size.switcherThumbnail.height * 2)
         previews = Task { [session] in
