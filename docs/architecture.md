@@ -29,7 +29,8 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity} ·               │
 │ HotKeySpelling · WindowManagementFileFormat ·                              │
 │ MenuSearch{Item,Shortcut,Query,TreeNode,SnapshotPolicy,Target} ·           │
-│ WindowSwitch{Entry,Order,Chord,Grid,FallbackPolicy}                        │
+│ WindowSwitch{Entry,Order,Chord,Grid,FallbackPolicy} ·                      │
+│ Screenshot/Model/* · ScreenDraw/Model/*                                    │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ consumed by
 ┌─ EFFECT ─────────────────────────▼─────────────────────────────────────────┐
@@ -46,11 +47,15 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ AXMenuAccess · WindowSwitchSweep · WindowSwitchTap ·                       │
 │ WindowPreviewCapture · AppRecencyMonitor ·                                 │
 │ SettingsFileRepository · SettingsFileMonitor ·                             │
-│ WindowManagementSettingsFile                                               │
+│ WindowManagementSettingsFile · DisplayCapture · WindowFrameProvider ·      │
+│ WindowCapture · AnnotationPainter · AnnotationText · MosaicSource ·        │
+│ ScreenshotRenderer · ScreenshotOutputRunner · ScrollFrameCapture ·         │
+│ ScrollFrame · ScrollStitchFile · AutoScrollRunner ·                        │
+│ ScreenRecordingRunner                                                      │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ published through
 ┌─ OBSERVABLE STATE ───────────────▼─────────────────────────────────────────┐
-│ 51 @MainActor @Observable stores, sessions, indices and State types        │
+│ 58 @MainActor @Observable stores, sessions, indices and State types        │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ rendered by
 ┌─ VIEW ───────────────────────────▼─────────────────────────────────────────┐
@@ -121,6 +126,7 @@ the stateless `ClipboardTextWorker` runs one bundled `ClipboardTextHelper` per i
 to a process that exits, and the helper (which has no database, clipboard or settings access) is
 handed an input path and answers with bounded text down a pipe. Its `thumbnail` mode writes the
 clipboard's downscaled image copies, so a full-size decode stays out of the app unless that fails.
+The screenshot's Copy Text uses the same worker and helper.
 
 ## Entry points and windows
 
@@ -161,6 +167,9 @@ imperatively from AppKit.
 - **The camera** — a borderless, non-activating `CameraPanel` at `.floating` over one
   `CameraSession`, driven by `CameraCoordinator` on `AppCore` for the `Open Camera` command. See
   [features/camera.md](features/camera.md).
+- **The screenshot overlay** covers each display with one borderless, non-activating `ScreenshotPanel` at `.screenshot`, above the menu bar, for the life of one capture. `ScreenshotCoordinator`, owned by `AppCore`, owns the session and the `ScreenshotOverlayController` that shows it. It also owns `PinController`, whose pins are non-activating `PinPanel`s at `.floating` that outlive the capture, and at most one `ScrollCaptureController`, which replaces the overlay during a scrolling capture with a click-through border and a key bar, both `LiveCapturePanel`s at `.screenshot`. When it ends, a new session and overlay open the long image in one `ScreenshotPanel` with a scroll view. See [features/screenshot.md](features/screenshot.md).
+- **A screen recording** borrows the screenshot overlay to pick an area or a window, then shows a click-through border and a bar, both `LiveCapturePanel`s that never take key, so typing still reaches the recorded app. `ScreenRecordingCoordinator`, owned by `AppCore`, owns at most one `ScreenRecordingController`. See [features/screen-recording.md](features/screen-recording.md).
+- **Draw on Screen** covers each display with a transparent `LiveCapturePanel` canvas at `.screenshot` that takes key without activating Nanocast, plus a bar one level higher. `ScreenDrawCoordinator`, owned by `AppCore`, owns at most one `ScreenDrawController`. See [features/screen-draw.md](features/screen-draw.md).
 - **HUDs** are separate, because a dialog asks and a HUD reports: `MessageHUDController` (the pill) and
   `VolumeHUDController` (the level box), both over a shared `HUDPresenter` that owns the
   one-at-a-time, auto-dismiss and fade policy. See [ui.md](ui.md#dialogs--hud).
@@ -250,7 +259,7 @@ and nothing is copied.
 
 ## Observation
 
-51 types are `@MainActor @Observable`. Nothing uses `ObservableObject` or `@Published`, and views read
+58 types are `@MainActor @Observable`. Nothing uses `ObservableObject` or `@Published`, and views read
 state through `@Environment` rather than `@EnvironmentObject`.
 
 Three things about this model are easy to get wrong:
@@ -305,7 +314,8 @@ Nanocast/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/ Camera/ Dictionary/ Emoji/ FileSearch/ MenuSearch/
     Notes/ Uninstall/ SystemActions/ CustomCommands/ HotKeys/ Backup/
-    WindowManagement/ WindowSwitcher/ ColorPicker/ Onboarding/ Updates/ Settings/
+    WindowManagement/ WindowSwitcher/ Screenshot/ ScreenRecording/ ScreenDraw/ ColorPicker/ Onboarding/
+    Updates/ Settings/
         Model/      pure: the harness inputs
         Service/    effects: stores, monitors, runners, AppKit glue
         UI/         screens, views, and the feature's coordinator
@@ -313,7 +323,7 @@ Nanocast/
     Settings/       the Settings shell only: SettingsCoordinator, its window and process controllers,
                     the main app link, the root/sidebar/detail views, the chrome,
                     navigation types, SettingsTab, AppSettings, AppSettingsKey, the settings file
-                    (Model/, Service/, SettingsFileSchema), and Panes/ for the two panes no feature
+                    (Model/, Service/, SettingsFileSchema), and Panes/ for the panes no single feature
                     owns
 Tests/              the standalone harnesses, one Swift file each
 Scripts/            run-tests.sh, the two data generators, packaging, formatting, editor setup
@@ -324,7 +334,7 @@ shell rather than the feature.
 
 Every `SettingsTab` maps to one `…SettingsView`, and each is a stock `Form` with
 `.formStyle(.grouped)` (see [ui.md](ui.md#settings)). A pane lives with its feature; only a pane no
-feature owns (General, Permissions) lives in `Settings/Panes/`. The four launcher-category panes
+feature owns (General, Permissions) lives in `Settings/Panes/`. So does a pane that several features share: Navigation, and Screen, which composes the screenshot and recording sections. The four launcher-category panes
 (Applications, System Settings, System Actions, Commands) are thin wrappers over the shared
 `LauncherItemsSection`.
 

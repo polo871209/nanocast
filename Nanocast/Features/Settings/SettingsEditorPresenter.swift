@@ -336,6 +336,8 @@ extension View {
             .environment(core.roomCoordinator)
             .environment(core.customWindowSizes)
             .environment(core.customWindowSizeCoordinator)
+            .environment(core.screenshotCoordinator)
+            .environment(core.screenRecordingCoordinator)
             .scrollContentBackground(.hidden)
             .motionScope()
     }
