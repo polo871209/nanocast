@@ -31,7 +31,7 @@ export function Support() {
       <div className="mt-6 flex flex-wrap justify-center gap-2 sm:mt-8 sm:gap-3">
         <Button href={site.support} size="lg" className={buttonClass}>
           <SupportIcon size={18} />
-          Support Tinycast
+          Support Nanocast
         </Button>
         <Button
           href={site.repo}

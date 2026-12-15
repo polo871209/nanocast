@@ -1,6 +1,6 @@
 name: Release
 
-run-name: "Tinycast ${{ inputs.version }} · ${{ inputs.channel }} #${{ github.run_number }}"
+run-name: "Nanocast ${{ inputs.version }} · ${{ inputs.channel }} #${{ github.run_number }}"
 
 # A new dispatch increments the beta suffix. A queue retry keeps the same build number.
 on:
@@ -56,19 +56,19 @@ jobs:
           fi
           # Each channel is a distinct side-by-side app with its own name, bundle id and cask.
           case "$CHANNEL" in
-            beta)   SUFFIX="-beta.${GITHUB_RUN_NUMBER}";  DISPLAY="Tinycast Beta";  BUNDLE="com.abueammar.tinycast.beta";  CASK="tinycast@beta";  PRERELEASE=true ;;
-            stable) SUFFIX="";                            DISPLAY="Tinycast";       BUNDLE="com.abueammar.tinycast";       CASK="tinycast";       PRERELEASE=false ;;
+            beta)   SUFFIX="-beta.${GITHUB_RUN_NUMBER}";  DISPLAY="Nanocast Beta";  BUNDLE="com.abueammar.nanocast.beta";  CASK="nanocast@beta";  PRERELEASE=true ;;
+            stable) SUFFIX="";                            DISPLAY="Nanocast";       BUNDLE="com.abueammar.nanocast";       CASK="nanocast";       PRERELEASE=false ;;
             *) echo "::error::Unknown release channel"; exit 1 ;;
           esac
-          PROFILE="$( [ "$CHANNEL" = beta ] && echo "Tinycast Beta Developer ID" || echo "Tinycast Developer ID")"
+          PROFILE="$( [ "$CHANNEL" = beta ] && echo "Nanocast Beta Developer ID" || echo "Nanocast Developer ID")"
           FULL="${BASE_VERSION}${SUFFIX}"
           {
             echo "full_version=${FULL}"
             echo "display_name=${DISPLAY}"
             echo "bundle_id=${BUNDLE}"
             echo "cask_name=${CASK}"
-            echo "dmg_file=Tinycast-${FULL}.dmg"
-            echo "zip_file=Tinycast-${FULL}.zip"
+            echo "dmg_file=Nanocast-${FULL}.dmg"
+            echo "zip_file=Nanocast-${FULL}.zip"
             echo "prerelease=${PRERELEASE}"
             echo "profile=${PROFILE}"
           } >> "$GITHUB_OUTPUT"
@@ -110,13 +110,13 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
           PROFILE: ${{ steps.meta.outputs.profile }}
         run: |
-          xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
+          xcodebuild -project Nanocast.xcodeproj -scheme Nanocast -configuration Release \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" DEVELOPMENT_TEAM=J656U8XZ93 \
             OTHER_CODE_SIGN_FLAGS="--timestamp" \
-            PRODUCT_NAME="$DISPLAY_NAME" TINYCAST_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
-            TINYCAST_ENTITLEMENTS=Tinycast/TinycastCloud.entitlements TINYCAST_PROVISIONING_PROFILE="$PROFILE" \
+            PRODUCT_NAME="$DISPLAY_NAME" NANOCAST_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            NANOCAST_ENTITLEMENTS=Nanocast/NanocastCloud.entitlements NANOCAST_PROVISIONING_PROFILE="$PROFILE" \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             build
 
@@ -133,7 +133,7 @@ jobs:
           for BIN in "$APP/Contents/MacOS/${DISPLAY_NAME}" \
             "$APP/Contents/Helpers/ClipboardTextHelper" \
             "$APP/Contents/Helpers/FileIndexHelper" \
-            "$APP/Contents/Helpers/Tinycast Dictation.app/Contents/MacOS/Tinycast Dictation"; do
+            "$APP/Contents/Helpers/Nanocast Dictation.app/Contents/MacOS/Nanocast Dictation"; do
             SLICES="$(lipo -archs "$BIN")"
             if [ "$SLICES" != "arm64" ]; then
               echo "::error::${BIN##*/}: expected arm64 alone, got '$SLICES'"
@@ -176,7 +176,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Tinycast-${{ steps.meta.outputs.full_version }}
+          name: Nanocast-${{ steps.meta.outputs.full_version }}
           path: dist/
 
       - name: Compose release notes

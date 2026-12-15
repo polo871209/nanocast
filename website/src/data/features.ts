@@ -40,7 +40,7 @@ export const screenFeatures: ScreenFeature[] = [
     title: "Launcher",
     demo: demo(
       "launcher",
-      "Typing “photos” in the Tinycast palette narrows the apps down to Photos",
+      "Typing “photos” in the Nanocast palette narrows the apps down to Photos",
     ),
   },
   {
@@ -48,7 +48,7 @@ export const screenFeatures: ScreenFeature[] = [
     title: "Calculator",
     demo: demo(
       "calculator",
-      "Tinycast converting 250 US dollars to euros as the sum is typed",
+      "Nanocast converting 250 US dollars to euros as the sum is typed",
     ),
   },
   {
@@ -56,18 +56,18 @@ export const screenFeatures: ScreenFeature[] = [
     title: "Clipboard History",
     demo: demo(
       "clipboard",
-      "Stepping through Tinycast's clipboard history, then filtering it for “brew”",
+      "Stepping through Nanocast's clipboard history, then filtering it for “brew”",
     ),
   },
   {
     icon: "emoji",
     title: "Emoji",
-    demo: demo("emoji", "Searching “heart” in the Tinycast emoji picker"),
+    demo: demo("emoji", "Searching “heart” in the Nanocast emoji picker"),
   },
   {
     icon: "notes",
     title: "Notes",
-    demo: demo("notes", "Ticking off a checklist in a floating Tinycast note"),
+    demo: demo("notes", "Ticking off a checklist in a floating Nanocast note"),
   },
 ];
 

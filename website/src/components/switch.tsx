@@ -43,7 +43,7 @@ export function Switch() {
             src="/import.png"
             width={2590}
             height={1678}
-            alt="Tinycast's Backup settings pane, with Import from Raycast listing the categories it brings over."
+            alt="Nanocast's Backup settings pane, with Import from Raycast listing the categories it brings over."
             className="block h-auto w-full"
           />
         </div>

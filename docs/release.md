@@ -6,11 +6,11 @@ the signing identity itself is in [signing.md](signing.md).
 ## Packaging a DMG locally
 
 ```sh
-./Scripts/build-dmg.sh            # -> build/Tinycast-<version>.dmg (version from project.yml)
-./Scripts/build-dmg.sh 0.5.7      # -> build/Tinycast-0.5.7.dmg
+./Scripts/build-dmg.sh            # -> build/Nanocast-<version>.dmg (version from project.yml)
+./Scripts/build-dmg.sh 0.5.7      # -> build/Nanocast-0.5.7.dmg
 ```
 
-It builds a Release `Tinycast.app` signed with `Tinycast Self-Signed` and packs it with
+It builds a Release `Nanocast.app` signed with `Nanocast Self-Signed` and packs it with
 `Scripts/make-dmg.sh`, which CI uses too. Official per-channel releases are built by CI, below.
 
 The DMG opens as a styled install window: the Applications folder on the left, the app on the right
@@ -25,25 +25,25 @@ on the staging folder.
 
 CI releases are signed with the team's Developer ID, notarized and stapled, so a downloaded DMG
 opens without a Gatekeeper warning. Local builds, `build-dmg.sh` included, keep signing with
-`Tinycast Self-Signed` and are never notarized. Full details in [signing.md](signing.md).
+`Nanocast Self-Signed` and are never notarized. Full details in [signing.md](signing.md).
 
 ## How the in-app updater consumes a release
 
 Both channels publish three assets from one Apple silicon build. People and Homebrew install
-`Tinycast-<version>.dmg`. The updater downloads `Tinycast-<version>.zip` and checks its signature
-in `Tinycast-<version>.zip.sig`. The workflow uses `ditto -c -k --keepParent --sequesterRsrc` to
+`Nanocast-<version>.dmg`. The updater downloads `Nanocast-<version>.zip` and checks its signature
+in `Nanocast-<version>.zip.sig`. The workflow uses `ditto -c -k --keepParent --sequesterRsrc` to
 preserve the app’s code signature.
 
 The updater checks three things before offering a release.
 
-- **The zip name matches the version.** For example, `v0.3.0-beta.2` needs `Tinycast-0.3.0-beta.2.zip`.
+- **The zip name matches the version.** For example, `v0.3.0-beta.2` needs `Nanocast-0.3.0-beta.2.zip`.
 - **The tag parses as `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-beta.N`,** and agrees with the
   `prerelease` flag. A tag of any other shape is treated as mis-published and skipped.
 - **It is not a draft.**
 
 **Every cask declares `auto_updates true`.** That is Homebrew's flag for an app that manages its own
 version, and it is what keeps `brew update && brew upgrade` from fighting an app that updated itself:
-brew never reports Tinycast outdated, never re-downloads it, and never rolls a self-updated copy back.
+brew never reports Nanocast outdated, never re-downloads it, and never rolls a self-updated copy back.
 Removing that line would reintroduce exactly those three problems. See
 [features/updates.md](features/updates.md).
 
@@ -57,8 +57,8 @@ There is no CI workflow and no automated reviewer, so the whole bar in
 `.github/workflows/release.yml` builds and publishes the release on GitHub Actions.
 Choose **Actions** → **Release** → **Run workflow** and set the channel and version.
 
-- **channel**: `beta` or `stable`. Each builds a distinct app (`Tinycast Beta.app` / `Tinycast.app`)
-  with its own bundle id, alongside the local `Tinycast Dev.app`. A new beta dispatch adds
+- **channel**: `beta` or `stable`. Each builds a distinct app (`Nanocast Beta.app` / `Nanocast.app`)
+  with its own bundle id, alongside the local `Nanocast Dev.app`. A new beta dispatch adds
   `-beta.N` using the Actions run number. A retry keeps that number. Stable ships the version as-is.
 - **version**: base semver, e.g. `0.2.0`.
 
@@ -73,7 +73,7 @@ it also announces the release on Discord. A stable run also dispatches the Websi
 the site reads the latest version and the [changelog](https://tinycast.dev/changelog/) from GitHub at
 build time.
 
-The workflow verifies that the app, `ClipboardTextHelper`, `FileIndexHelper` and `Tinycast Dictation`
+The workflow verifies that the app, `ClipboardTextHelper`, `FileIndexHelper` and `Nanocast Dictation`
 each contain only arm64 code and target macOS 26.0. The app’s `LSMinimumSystemVersion` must
 also be `26.0`.
 
@@ -94,7 +94,7 @@ two steps before the release: `./Scripts/deploy-cloudkit-schema.sh iCloud.<bundl
 into Development, then **Deploy Schema Changes** in the CloudKit Console takes it to Production
 ([icloud-sync.md](features/icloud-sync.md#cloudkit)).
 
-Channel builds override `TINYCAST_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
+Channel builds override `NANOCAST_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
 The Dictation helper derives its own identifier with a `.dictation` suffix; signature verification
 checks that its bundle and signing identifiers agree and remain distinct from the main app.
 
@@ -138,7 +138,7 @@ Two details the script exists for:
 - **The previous tag is picked per channel.** Beta and stable tags interleave on `main` (the same
   commit can carry both), so "the previous release" is only ever right within one channel. A stable
   release therefore spans every beta since the last stable.
-- **The body is split by `<!-- tinycast:install -->`.** Everything above it is the changelog;
+- **The body is split by `<!-- nanocast:install -->`.** Everything above it is the changelog;
   everything below is the install text, which only a download page needs. The website's changelog
   cuts at that marker in `website/src/lib/changelog.ts`. Full PR URLs are shortened to `#304`, which
   still autolinks on the web.
@@ -148,5 +148,5 @@ pings `@everyone`.
 
 ### Homebrew casks
 
-`tinycast` and `tinycast@beta` are in [homebrew/cask](https://github.com/Homebrew/homebrew-cask),
+`nanocast` and `nanocast@beta` are in [homebrew/cask](https://github.com/Homebrew/homebrew-cask),
 where Homebrew's autobump bot bumps each one after a release.
