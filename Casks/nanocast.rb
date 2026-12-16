@@ -1,6 +1,6 @@
 cask "nanocast" do
-  version "0.19.1-1"
-  sha256 "0535591dcf5245b74685db72cf68c6c972b7ba41a35292b52bd8c1653ca8a2c3"
+  version "0.19.1-2"
+  sha256 "5b44c7dcab0a12b5970ead401cca1f784e43a46e1cc76c51f4e609a0caa02ce8"
 
   url "https://github.com/polo871209/nanocast/releases/download/v#{version}/Nanocast-#{version}.dmg"
   name "Nanocast"
