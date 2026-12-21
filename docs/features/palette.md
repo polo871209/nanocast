@@ -18,7 +18,7 @@ The command palette is a borderless floating `NSPanel` hosting SwiftUI; see
 - **The search field is never mounted conditionally.** A screen that owns the keyboard itself hides it
   through `PaletteScreen.hidesSearchField` (opacity and hit testing, never an `if`), because
   flipping a branch around it tears its field editor down. The header is simply left empty.
-- **Focus restoration is load-bearing.** Paste goes to the Tinycast editor that held the caret
+- **Focus restoration is load-bearing.** Paste goes to the Nanocast editor that held the caret
   or to the recorded external app. Only the external keystroke needs Accessibility permission.
 - **Input-source switching is a palette session.** The source active at summon time is captured before
   the panel becomes key, the configured source is applied through `PalettePanel.fieldEditorContext`, and

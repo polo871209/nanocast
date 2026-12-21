@@ -1,6 +1,6 @@
 included:
   - Package.swift
-  - Tinycast
+  - Nanocast
   - Helpers
   - Sources
   - Tests
@@ -10,11 +10,11 @@ excluded:
   - Packages/*/.build
   - Packages/*/.swiftpm
   - Packages/CalculatorEngine/Sources/CalculatorEngine/Dates/CountryZoneData.generated.swift
-  - Tinycast/DesignSystem/Scrolling/EdgeDissolve.swift
-  - Tinycast/DesignSystem/Scrolling/ThinScrollbar.swift
-  - Tinycast/Features/Emoji/Model/EmojiData.generated.swift
+  - Nanocast/DesignSystem/Scrolling/EdgeDissolve.swift
+  - Nanocast/DesignSystem/Scrolling/ThinScrollbar.swift
+  - Nanocast/Features/Emoji/Model/EmojiData.generated.swift
   - Packages/CalculatorEngine/Sources/CalculatorEngine/Currency/CurrencyData.generated.swift
-  - Tinycast/Features/Extensions/Model/Protocol
+  - Nanocast/Features/Extensions/Model/Protocol
 
 disabled_rules:
   - todo                                      # tracked in issues, not by the linter
@@ -71,11 +71,11 @@ custom_rules:
   model_purity:
     name: Model purity
     included:
-      - 'Tinycast/Features/.+/Model/.*\.swift$'
-      - 'Tinycast/Features/AppleShortcuts/AppleShortcut\.swift$'
-      - 'Tinycast/Features/Calculator/CalcNumberStyle\.swift$'
-      - 'Tinycast/Features/Support/SupportReminderSchedule\.swift$'
-      - 'Tinycast/Platform/JSONValue\.swift$'
+      - 'Nanocast/Features/.+/Model/.*\.swift$'
+      - 'Nanocast/Features/AppleShortcuts/AppleShortcut\.swift$'
+      - 'Nanocast/Features/Calculator/CalcNumberStyle\.swift$'
+      - 'Nanocast/Features/Support/SupportReminderSchedule\.swift$'
+      - 'Nanocast/Platform/JSONValue\.swift$'
       - '^(.*/)?Sources/.*\.swift$'
     regex: '^\s*((@\w+(\([^)]*\))?|public|package|internal|fileprivate|private)\s+)*import\s+(\w+\s+)?(AppKit|SwiftUI|Cocoa)\b'
     excluded_match_kinds: [comment, doccomment, string]
@@ -128,5 +128,5 @@ custom_rules:
     included: 'Tests/[^/]+Tests/.*\.swift$'
     regex: '\bNSPasteboard(\.general\b|(\.init)?\(name:\s*\.general\b|\??\s*=\s*\.general\b)'
     excluded_match_kinds: [comment, doccomment, string]
-    message: 'A running Tinycast records the general board; use NSPasteboard.withUniqueName().'
+    message: 'A running Nanocast records the general board; use NSPasteboard.withUniqueName().'
     severity: error

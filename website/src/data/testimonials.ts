@@ -24,7 +24,7 @@ export const testimonials: Testimonial[] = [
     handle: "sindresorhus",
     avatar: "/testimonials/sindresorhus.webp",
     postedAt: "2026-09-14",
-    text: "I moved from Raycast since they made it non-native and bad. Tinycast is a great native replacement:",
+    text: "I moved from Raycast since they made it non-native and bad. Nanocast is a great native replacement:",
     link: "github.com/abue-ammar/tin…",
   },
   {
@@ -33,7 +33,7 @@ export const testimonials: Testimonial[] = [
     handle: "DanielLockyer",
     avatar: "/testimonials/daniellockyer.webp",
     postedAt: "2026-09-15",
-    text: "I just switched from Raycast to Tinycast! 🚀",
+    text: "I just switched from Raycast to Nanocast! 🚀",
   },
   {
     id: "2126452832622518455",
@@ -41,7 +41,7 @@ export const testimonials: Testimonial[] = [
     handle: "maxktz",
     avatar: "/testimonials/maxktz.webp",
     postedAt: "2026-11-27",
-    text: "asked an agent to migrate my Raycast config to Tinycast\n\nused it all day, lowkey can't even spot the difference, except that it's faster and open source\n\ngreat work @abue_ammar <3",
+    text: "asked an agent to migrate my Raycast config to Nanocast\n\nused it all day, lowkey can't even spot the difference, except that it's faster and open source\n\ngreat work @abue_ammar <3",
   },
   {
     id: "2100053423710486631",
@@ -49,7 +49,7 @@ export const testimonials: Testimonial[] = [
     handle: "alesmartan",
     avatar: "/testimonials/alesmartan.webp",
     postedAt: "2026-09-16",
-    text: "I left Raycast for Tinycast even with a prepaid subscription till June 2027.\n\nObviously, the $10 is not a problem. It’s just annoying. There are more reasons to switch.\n\nBattery life, fast, native, opensource.",
+    text: "I left Raycast for Nanocast even with a prepaid subscription till June 2027.\n\nObviously, the $10 is not a problem. It’s just annoying. There are more reasons to switch.\n\nBattery life, fast, native, opensource.",
   },
   {
     id: "2119909778293956795",
@@ -57,7 +57,7 @@ export const testimonials: Testimonial[] = [
     handle: "tebayoso",
     avatar: "/testimonials/tebayoso.webp",
     postedAt: "2026-11-09",
-    text: "I quit @raycast, churned, and now I use Tinycast, which does everything I need, and the AI runs on my own subscription. Also, it's been months since I've seen them ship anything worth a wow.",
+    text: "I quit @raycast, churned, and now I use Nanocast, which does everything I need, and the AI runs on my own subscription. Also, it's been months since I've seen them ship anything worth a wow.",
     translatedFrom: "Spanish",
   },
   {
@@ -66,7 +66,7 @@ export const testimonials: Testimonial[] = [
     handle: "leodev",
     avatar: "/testimonials/leodev.webp",
     postedAt: "2026-11-09",
-    text: "I've switched to Tinycast from @raycast, it's 100% worth it\n\nRaycast ships a bunch of bloat\n\nTinycast is under 100mb (raycast would go up to 800mb sometimes)\n\nIt has feature parity and you don't have to pay to bring your own subs :)",
+    text: "I've switched to Nanocast from @raycast, it's 100% worth it\n\nRaycast ships a bunch of bloat\n\nNanocast is under 100mb (raycast would go up to 800mb sometimes)\n\nIt has feature parity and you don't have to pay to bring your own subs :)",
   },
   {
     id: "2109290927479201953",
@@ -74,7 +74,7 @@ export const testimonials: Testimonial[] = [
     handle: "laogui",
     avatar: "/testimonials/laogui.webp",
     postedAt: "2026-10-11",
-    text: "I've recently replaced Raycast with Tinycast. This thing is practically out to kill Raycast.\n\n… It's written natively in Swift and SwiftUI, with no Electron and no data reporting. AI works with your own key, no subscription needed.",
+    text: "I've recently replaced Raycast with Nanocast. This thing is practically out to kill Raycast.\n\n… It's written natively in Swift and SwiftUI, with no Electron and no data reporting. AI works with your own key, no subscription needed.",
     translatedFrom: "Chinese",
   },
   {
@@ -83,7 +83,7 @@ export const testimonials: Testimonial[] = [
     handle: "lexrus",
     avatar: "/testimonials/lexrus.webp",
     postedAt: "2026-09-15",
-    text: "Tinycast: 120MB\nRaycast: 291+280+195+25+10+... 🧐\n\nI'm not that worried about the memory usage. But if the free, open-source Tinycast already has 90% of the features I need, and it requires less memory, why would I pay for Raycast?",
+    text: "Nanocast: 120MB\nRaycast: 291+280+195+25+10+... 🧐\n\nI'm not that worried about the memory usage. But if the free, open-source Nanocast already has 90% of the features I need, and it requires less memory, why would I pay for Raycast?",
     link: "github.com/abue-ammar/tin…",
   },
   {
@@ -92,7 +92,7 @@ export const testimonials: Testimonial[] = [
     handle: "fmontes",
     avatar: "/testimonials/fmontes.webp",
     postedAt: "2026-09-15",
-    text: "I'm moving from:\n\n… Raycast > Tinycast: because I can use the local models in macOS for AI quick actions, and everything else works the same.",
+    text: "I'm moving from:\n\n… Raycast > Nanocast: because I can use the local models in macOS for AI quick actions, and everything else works the same.",
     translatedFrom: "Spanish",
   },
   {
@@ -121,6 +121,6 @@ export function postUrl({ handle, id }: Testimonial) {
 // The wall's last line: a live X search, so it keeps finding new posts without a release.
 export const moreOnX = {
   lead: "More on",
-  label: "Tinycast",
-  href: `https://x.com/search?q=${encodeURIComponent("tinycast")}`,
+  label: "Nanocast",
+  href: `https://x.com/search?q=${encodeURIComponent("nanocast")}`,
 } as const;

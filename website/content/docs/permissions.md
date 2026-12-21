@@ -1,16 +1,16 @@
 ---
 title: Permissions
-description: What Tinycast asks for, why it needs it, and when it asks.
+description: What Nanocast asks for, why it needs it, and when it asks.
 ---
 
-Tinycast asks for a permission **only when you use a feature that needs it**, never at launch. The
+Nanocast asks for a permission **only when you use a feature that needs it**, never at launch. The
 launcher, calculator, emoji picker and search all work without any permissions.
 
 **Settings → Permissions** shows your current access and opens System Settings.
 
 ## Accessibility
 
-Tinycast uses the macOS accessibility API to work with the window you were using before opening
+Nanocast uses the macOS accessibility API to work with the window you were using before opening
 the palette. The permission has a different name depending on your macOS version.
 
 | macOS             | Name in System Settings → Privacy & Security |
@@ -19,7 +19,7 @@ the palette. The permission has a different name depending on your macOS version
 | 27.0 through 27.2 | Device Control and Data Access               |
 | 27.3 and later    | System & App Protection Override             |
 
-Search for any of these names in Tinycast Settings. Open the permission and allow Tinycast to
+Search for any of these names in Nanocast Settings. Open the permission and allow Nanocast to
 work with the apps you use. On macOS 27.3 and later, **Selected apps** means access is limited.
 If a particular app doesn't respond, check that app in System Settings. **Review access** means
 this build can't verify which apps you've allowed.
@@ -38,7 +38,7 @@ this build can't verify which apps you've allowed.
 | Play / Pause, Next Track, Previous Track and Dismiss Notifications            | Sends media keys and closes notifications              |
 | [Hyper key](/docs/reference/hotkeys#hyper-key)                                | Turns one physical key into a modifier chord           |
 | Double-tap modifier shortcuts, and holding one modifier to dictate            | Detects the tap or hold                                |
-| <kbd>⌘</kbd><kbd>esc</kbd> back to the root search                            | macOS uses this shortcut unless Tinycast intercepts it |
+| <kbd>⌘</kbd><kbd>esc</kbd> back to the root search                            | macOS uses this shortcut unless Nanocast intercepts it |
 | `getSelectedText` in [extensions](/docs/extensions)                           | Reads the selection from the frontmost app             |
 
 ### Snippets and keystroke matching
@@ -51,7 +51,7 @@ follows:
 - Matching happens **only on your Mac**. Keystrokes are never stored or sent anywhere.
 - The typing buffer holds at most 256 characters. It resets when you switch apps, press a shortcut
   with a modifier, turn on Secure Event Input, or stop typing for 15 seconds.
-- Tinycast uses a **listen-only** event tap under the Accessibility permission. It doesn't use Input
+- Nanocast uses a **listen-only** event tap under the Accessibility permission. It doesn't use Input
   Monitoring.
 - **Restoring a settings backup can't turn snippets on**, so importing a file someone sent you can
   never enable keystroke listening.
@@ -60,7 +60,7 @@ follows:
 
 The [Calendar](/docs/features/calendar) feature reads your events to find meeting links.
 
-When you turn it on, Tinycast shows its own explanation first, then the macOS prompt. The feature is
+When you turn it on, Nanocast shows its own explanation first, then the macOS prompt. The feature is
 only on once macOS grants access. If you declined earlier, **Settings → Permissions** opens the
 System Settings pane where you can change it.
 
@@ -74,7 +74,7 @@ time you use them. The camera isn't used before then, and it turns off as soon a
 ## Microphone
 
 [Dictation](/docs/features/dictation) records from your microphone. When you turn on
-**Enable Dictation**, Tinycast explains what it needs first, then shows the macOS prompt. If you
+**Enable Dictation**, Nanocast explains what it needs first, then shows the macOS prompt. If you
 decline, Dictation stays off. If access is missing later, **Settings → Dictation** shows a warning
 with a button to fix it, and **Settings → Permissions** opens the System Settings pane where you can
 change it.
@@ -95,15 +95,15 @@ A few actions show their own macOS prompt the first time you run them:
   Automation access to Music or Spotify.
 - **Toggle Bluetooth** shows the Bluetooth prompt.
 
-If you decline, Tinycast tells you and links to the right System Settings pane, so the action never
+If you decline, Nanocast tells you and links to the right System Settings pane, so the action never
 fails silently.
 
 ## Full Disk Access
 
-Tinycast **checks** whether it has Full Disk Access but **never asks** for it automatically.
+Nanocast **checks** whether it has Full Disk Access but **never asks** for it automatically.
 Choose **Settings → Permissions** or **Settings → File Search** to see its status and open System
 Settings. On macOS 27.3 and later, select **Full Disk Access** in **Privacy & Security**.
-Earlier versions open Full Disk Access directly. Allow Tinycast there. If Tinycast isn't listed,
+Earlier versions open Full Disk Access directly. Allow Nanocast there. If Nanocast isn't listed,
 click **+** and choose it from **Applications**.
 
 [File Search](/docs/features/file-search#full-disk-access) requires this access to build its private
@@ -114,7 +114,7 @@ move. Without Full Disk Access, protected folders like `~/Library/Containers`,
 `~/Library/Group Containers` and `~/Library/Cookies` appear as locked rows. At worst, you remove
 those by hand.
 
-## What Tinycast never needs
+## What Nanocast never needs
 
 - **Screen Recording.** The window switcher reads window titles through Accessibility.
 - **Location.** The calculator picks your currency from your Mac's region setting.

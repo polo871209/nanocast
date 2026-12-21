@@ -1,6 +1,6 @@
 # Architecture
 
-How Tinycast is wired together. Per-feature internals live in [features/](README.md#features);
+How Nanocast is wired together. Per-feature internals live in [features/](README.md#features);
 conventions for writing new code live in [standards.md](standards.md).
 
 ## The layering
@@ -95,8 +95,8 @@ audio segmentation and worker messages. `ProcessIO` handles length-prefixed mess
 dictation helper and the app's other processes.
 
 Each local package owns its tests. The root manifest points to those same test directories so
-SwiftPM and VS Code can run the app and both packages together. The `Tinycast` scheme includes
-each package’s test target directly. The root manifest also exposes `TinycastEndToEndTests` for
+SwiftPM and VS Code can run the app and both packages together. The `Nanocast` scheme includes
+each package’s test target directly. The root manifest also exposes `NanocastEndToEndTests` for
 discovery. Selecting a UI test runs it in Xcode’s [isolated app](testing.md#end-to-end-ui-tests).
 
 - [CalculatorEngine](../Packages/CalculatorEngine/Package.swift) owns evaluation, number formatting,
@@ -149,14 +149,14 @@ handed an input path and answers with bounded text down a pipe. Its `thumbnail` 
 clipboard's downscaled image copies, so a full-size decode stays out of the app unless that fails.
 
 Dictation similarly runs its model adapters in a bundled helper, with bounded in-memory audio and
-text over pipes. The coordinator keeps microphone capture, UI and insertion in Tinycast; the model
+text over pipes. The coordinator keeps microphone capture, UI and insertion in Nanocast; the model
 store starts the helper on demand and reaps it after the selected idle delay or a model switch.
 `AppCore` owns the audio ducker and starts volume recovery on every launch, even when Dictation is off.
 
 ## Entry points and windows
 
-`TinycastLaunch` (`@main`) pins the interface language, then runs `TinycastApp`, which declares
-only two `MenuBarExtra` scenes: Tinycast's own item and the
+`NanocastLaunch` (`@main`) pins the interface language, then runs `NanocastApp`, which declares
+only two `MenuBarExtra` scenes: Nanocast's own item and the
 calendar's, each inserted by one preference and independent of the other; everything else visible is
 driven imperatively from AppKit. Notes' item and the AI usage gauge are `NSStatusItem`s their
 coordinators add and remove (`NotesCoordinator`, `PlanUsageCoordinator`), since a gauge drawn per
@@ -188,7 +188,7 @@ read and a menu of hosted rows are AppKit's to own.
   `NSSplitViewController` with a collapsible sidebar of saved chats beside the open conversation, as
   Settings is built. The conversation lives on `AppCore.aiChats`, not the window, so closing it cancels
   nothing. Quick AI is the same feature's palette screen. See [features/ai.md](features/ai.md).
-- **The main menu**: shaped by `TinycastApp`'s `.commands`, which rebinds ⌘Q to Close Window for the AI
+- **The main menu**: shaped by `NanocastApp`'s `.commands`, which rebinds ⌘Q to Close Window for the AI
   Chat window. It is only ever on screen while a titled window is open, so it is those windows' menu
   bar. It must stay declarative. Settings' process declares its own, in `SettingsApp`.
 - **Dialogs**: borderless `DialogPanel`s driven by `DialogController`, the app's only presenter for
@@ -218,7 +218,7 @@ projects `AppSettings.iconStyle` into `IconCache.style` (see [ui.md](ui.md#icon-
 
 ## Processes
 
-Tinycast is the main app and the processes it starts, and each of those links to the main app alone.
+Nanocast is the main app and the processes it starts, and each of those links to the main app alone.
 
 | Process               | Runs                                                              | Lives                                  |
 | --------------------- | ----------------------------------------------------------------- | -------------------------------------- |
@@ -227,14 +227,14 @@ Tinycast is the main app and the processes it starts, and each of those links to
 | Color sampler         | this executable again, `--role=color-sampler`, with AppKit’s picker | one foreground color selection         |
 | `ClipboardTextHelper` | text recognition and the thumbnail for one clipboard item         | one item                               |
 | `FileIndexHelper`     | the File Search crawl                                             | one crawl                              |
-| Tinycast Dictation    | the dictation model adapters, as a helper app with its own bundle | until the idle delay or a model switch |
+| Nanocast Dictation    | the dictation model adapters, as a helper app with its own bundle | until the idle delay or a model switch |
 | An extension          | one installed extension's commands, never a `ProcessRole`         | until `stop` or the idle delay         |
 
 Three rules decide where new work runs:
 
-- **A role is Tinycast.** A `ProcessRole` runs this executable, so it holds Tinycast's privacy grants,
-  Keychain items, preferences and `AppPaths`, and only Tinycast's own code runs in one. Code from anyone
-  else never runs as a role, so it never holds Tinycast's identity.
+- **A role is Nanocast.** A `ProcessRole` runs this executable, so it holds Nanocast's privacy grants,
+  Keychain items, preferences and `AppPaths`, and only Nanocast's own code runs in one. Code from anyone
+  else never runs as a role, so it never holds Nanocast's identity.
 - **The main app is the hub.** Only it runs engines. Another process asks it for work and mirrors what it
   knows, and never talks to a third: Settings sends a backup import to the main app rather than running
   it.
@@ -253,10 +253,10 @@ relaunch.
 ## The Settings process
 
 Opening Settings starts a second instance of this same executable, `--role=settings`
-(`App/ProcessRole.swift`), and closing the window ends it. Process lists show it as Tinycast (Settings)
+(`App/ProcessRole.swift`), and closing the window ends it. Process lists show it as Nanocast (Settings)
 for as long as the window is open; LaunchServices has no public way to name one process apart from its
 bundle, so `Platform/Processes/ProcessDisplayName.swift` sets that name through its SPI, and a macOS without it
-keeps plain Tinycast. On macOS 27, malloc keeps freed small blocks dirty, so a view tree
+keeps plain Nanocast. On macOS 27, malloc keeps freed small blocks dirty, so a view tree
 torn down in the main app would never return its pages; a process that exits returns all of them. The
 same binary means one identity: preferences, Keychain items, privacy grants and `AppPaths` are shared,
 and nothing is copied.
@@ -338,11 +338,11 @@ House idioms for the sharp edges:
 
 ## The tree
 
-Start with the feature in `Tinycast/Features/`. Small features such as Apple Shortcuts stay flat.
+Start with the feature in `Nanocast/Features/`. Small features such as Apple Shortcuts stay flat.
 Chat, plan usage, layouts and rooms each keep their own models and UI together.
 
 ```
-Tinycast/
+Nanocast/
   App/              @main, AppDelegate, AppCore (the composition root), ProcessRole, SettingsApp,
                     SharedStateMirror
   DesignSystem/     Theme (the token source), KeyCapChip, SymbolImage,
@@ -353,7 +353,7 @@ Tinycast/
   Palette/          the palette shell: PalettePanel, PaletteWindowController, RootPaletteView,
                     the PaletteScreen protocol, PaletteCoordinator, PaletteState, PaletteMode
   Windows/          the non-palette AppKit surfaces: AppWindowController, Dialog/, HUD/, About/
-  tinycast.icon/    the app icon
+  nanocast.icon/    the app icon
   Assets.xcassets/  bundled image sets
   Features/
     AI/             Chat/, Markdown/, PlanUsage/, Providers/, Settings/ and Tools/
@@ -373,7 +373,7 @@ Packages/
   CalculatorEngine/    Package.swift, Sources/CalculatorEngine/, Tests/CalculatorEngineTests/
   SyntaxHighlighting/  Package.swift, Sources/SyntaxHighlighting/, Tests/SyntaxHighlightingTests/
 Tests/
-  TinycastTests/
+  NanocastTests/
     Features/       one folder per feature, with subfolders for larger areas
     App/            app composition and shared state
     DesignSystem/   shared controls, appearance and keyboard focus
@@ -382,7 +382,7 @@ Tests/
     Platform/       system services and helpers
     Support/        shared test utilities
     Fixtures/       bundled test inputs
-  TinycastEndToEndTests/
+  NanocastEndToEndTests/
     Calculator/     history deletion, cancellation and persistence
     CustomCommands/ argument entry, confirmation, execution and output
     DeepLinks/      cold launch, repeated opens and input consent

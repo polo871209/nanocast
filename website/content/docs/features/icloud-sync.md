@@ -9,14 +9,14 @@ Turn it on in **Settings → iCloud Sync** with **Sync with iCloud**. It's **off
 each Mac has its own switch, so turn it on on every Mac you want in sync. Choose what syncs first:
 the lists in the pane can be changed before the switch is on.
 
-You need to be signed in to iCloud in **System Settings**. Tinycast keeps its data in your private
-iCloud storage, so there's no Tinycast account to make.
+You need to be signed in to iCloud in **System Settings**. Nanocast keeps its data in your private
+iCloud storage, so there's no Nanocast account to make.
 
 **The stable and beta versions don't sync with each other.** Each one has its own data in iCloud.
 
 ## The first sync on a Mac
 
-When you turn sync on, Tinycast downloads what's already in iCloud before it uploads anything from
+When you turn sync on, Nanocast downloads what's already in iCloud before it uploads anything from
 this Mac. Then:
 
 - **Settings already in iCloud win.** A new Mac takes on the setup of your other Macs. Turn sync on
@@ -83,15 +83,15 @@ What arrives for a feature that's off waits on that Mac, and appears when you tu
 | ---------------------- | ------------------------------------------------------------------------------------ |
 | Copied files           | The history keeps where a file is on this Mac, not the file                          |
 | Custom commands        | They run code, so each Mac keeps its own                                             |
-| Search ranking         | Tinycast learns what you pick on each Mac                                            |
+| Search ranking         | Nanocast learns what you pick on each Mac                                            |
 | Passwords and API keys | API keys, server credentials, extension passwords and sign-ins stay on each Mac      |
 | Mac-specific settings  | Feature switches, permissions, folders, language, search scopes and palette position |
 
-Text that Tinycast reads from images and PDFs also stays on each Mac.
+Text that Nanocast reads from images and PDFs also stays on each Mac.
 
 ## How changes arrive
 
-**A change usually reaches your other Macs within a few seconds.** Tinycast also checks for changes
+**A change usually reaches your other Macs within a few seconds.** Nanocast also checks for changes
 every 15 minutes, when your Mac wakes, and when you open the iCloud Sync pane.
 
 - **The latest change wins.** If you change the same item on two Macs, the one changed last is kept.
@@ -115,14 +115,14 @@ The line under the switch shows what sync is doing.
 | iCloud is busy                                                    | Nothing. Sync tries again soon                                |
 | Your iCloud storage is full                                       | Free up iCloud storage                                        |
 | Your iCloud account needs attention                               | Open **System Settings** and check your Apple Account         |
-| Another Mac uses a newer Tinycast                                 | [Update Tinycast](/docs/reference/updates) on this Mac        |
+| Another Mac uses a newer Nanocast                                 | [Update Nanocast](/docs/reference/updates) on this Mac        |
 | This Mac was removed from iCloud Sync on another Mac              | Turn sync on again on this Mac to rejoin                      |
 | iCloud Sync was turned off because its data in iCloud was deleted | Turn sync on again to start fresh                             |
 | iCloud Sync was turned off because the iCloud account changed     | Turn sync on again to sync with the new account               |
 
 ## Your Macs
 
-While sync is on, the **Macs** section lists every Mac that syncs, with its Tinycast version and when
+While sync is on, the **Macs** section lists every Mac that syncs, with its Nanocast version and when
 it last synced.
 
 - To rename this Mac, type a new name and press <kbd>return</kbd>.
@@ -134,7 +134,7 @@ it last synced.
 Turning **Sync with iCloud** off stops sync on this Mac. Its data and the copy in iCloud stay as they
 are, and your other Macs keep syncing.
 
-**Delete iCloud Data** removes everything Tinycast stored in iCloud and turns sync off on every Mac.
+**Delete iCloud Data** removes everything Nanocast stored in iCloud and turns sync off on every Mac.
 Each Mac keeps its own data. You can't undo it.
 
 ## Privacy

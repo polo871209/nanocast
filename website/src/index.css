@@ -28,7 +28,7 @@ html:has(#site-menu[open]) {
 }
 
 /*
- * Tinycast design tokens — the single source of truth for the site.
+ * Nanocast design tokens — the single source of truth for the site.
  * Components must only use sizes, colors, and shadows defined here; Tailwind's
  * default text scale is disabled below so an off-scale size can't slip in.
  *
@@ -128,7 +128,7 @@ html:has(#site-menu[open]) {
   /* Alpha overlays mix from this, so `bg-tint/5` inverts with the theme. */
   --color-tint: rgb(var(--tc-tint));
 
-  /* Tinycast brand — violet mark from the app icon. Literal in both themes, except
+  /* Nanocast brand — violet mark from the app icon. Literal in both themes, except
      violet-bright, the text shade, which deepens in Light to stay readable. */
   --color-violet: #863bff;
   --color-violet-bright: var(--tc-violet-bright);
@@ -457,7 +457,7 @@ html:has(#site-menu[open]) {
   }
 }
 
-/* Point Fumadocs' own palette at the Tinycast tokens, so the docs and the
+/* Point Fumadocs' own palette at the Nanocast tokens, so the docs and the
    marketing page are one design rather than two that happen to sit together. */
 :root,
 .dark {
@@ -686,7 +686,7 @@ html:has(#site-menu[open]) {
   height: max(12px, calc(16 * var(--pt)));
 }
 
-/* The Tinycast mark fills its whole box, where the other glyphs are padded, so it draws smaller. */
+/* The Nanocast mark fills its whole box, where the other glyphs are padded, so it draws smaller. */
 .feature-menubar .feature-menubar-mark {
   width: max(9px, calc(12 * var(--pt)));
   height: max(9px, calc(12 * var(--pt)));

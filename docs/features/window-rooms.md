@@ -50,7 +50,7 @@ under its MIT licence; [NOTICE.md](../../NOTICE.md) lists the adapted files.
 
 ## Layout
 
-These paths are relative to `Tinycast/Features/WindowManagement/Rooms/`.
+These paths are relative to `Nanocast/Features/WindowManagement/Rooms/`.
 
 | File                                                           | Role                                                                       |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------- |

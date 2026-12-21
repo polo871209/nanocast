@@ -27,11 +27,11 @@ using the squash commit if the change was squashed.
   current channel's Application Support folder to `extensions.json`. An existing destination
   wins and both files stay intact. A failed move retries on the next open.
 - **Safe to remove when** active developers have opened this build. A developer who skips it
-  can move the old file manually with Tinycast closed if the destination is absent.
+  can move the old file manually with Nanocast closed if the destination is absent.
 - **Remove** the move and its logging from `InstalledExtensionStore.recordsURL(in:)` in
-  `Tinycast/Features/Extensions/Service/InstalledExtensionStore.swift` and the tests
+  `Nanocast/Features/Extensions/Service/InstalledExtensionStore.swift` and the tests
   `movesExistingDeveloperRecordsOnFirstOpen` and `existingDestinationWinsWithoutOverwritingEitherFile`
-  in `Tests/TinycastTests/Features/Extensions/Installation/InstalledExtensionStoreTests.swift`.
+  in `Tests/NanocastTests/Features/Extensions/Installation/InstalledExtensionStoreTests.swift`.
 - **Keep** the new filename, record format, file selections, Keychain and normal store tests.
 - **Verify** by searching for `installed-extensions.json`, reviewing protection fixtures separately,
   and running `InstalledExtensionStoreTests` including a fresh save and reopen.
@@ -49,7 +49,7 @@ deletion errors and runs again at the next launch.
 
 A stable or beta build first asks whether to keep the old extensions when `extensions/` still
 holds an install the sweep recognizes. `LegacyExtensionChoiceSession` runs in place of
-`TinycastApp`, so no store, sync or cleanup touches the data before the answer. It is the one dialog
+`NanocastApp`, so no store, sync or cleanup touches the data before the answer. It is the one dialog
 presented outside `DialogController`. `LegacyExtensionChoiceView` builds a wide dialog from
 `DialogPanel`, `DialogSymbol` and the modal action buttons: the installs with their icons, one line
 per choice, and Quit leading the actions. It stays up when another app is active.
@@ -88,7 +88,7 @@ per choice, and Quit leading the actions. It stays up when another app is active
   command and `package.json` until the other files are gone so a retry can recognize the install.
   Remove a lone valid manifest last. Leave unrecognized projects alone.
 - Remove `extension-data/`, `extension-support/`, `extension-commands.json`,
-  `extension-versions.json` and temporary `tinycast-install-<UUID>` workspaces. Sweep retired
+  `extension-versions.json` and temporary `nanocast-install-<UUID>` workspaces. Sweep retired
   sync files in Caches' `CloudSync/` and Application Support's `CloudSync/Deferred/`. A payload
   can reach disk before `CloudSync/state.json` records it. A shortcut hash alone cannot identify
   a retired command, so only remove shortcuts with a matching key.
@@ -112,29 +112,29 @@ to sync. Old clients can publish retired data again after retirement.
 
 **Remove**
 
-- [ ] Delete `Tinycast/Migrations/LegacyExtensionMigration.swift`, `LegacyExtensionFiles.swift`,
+- [ ] Delete `Nanocast/Migrations/LegacyExtensionMigration.swift`, `LegacyExtensionFiles.swift`,
   `LegacyExtensionSync.swift`, `LegacyExtensionChoice.swift`, `LegacyExtensionChoiceSession.swift` and
   `LegacyExtensionChoiceView.swift`, plus the corresponding four suites in
-  `Tests/TinycastTests/Migrations/`. Make `DialogSymbol` in `DialogView.swift` private again.
+  `Tests/NanocastTests/Migrations/`. Make `DialogSymbol` in `DialogView.swift` private again.
   Remove `UpdateCheckStore.postponeChecks` and its test
   `aPostponedRecordSkipsChecksAndForgetsTheInstallUntilItsDate` in `UpdateCheckTests.swift`.
   Delete `MigrationsSuite.swift` if no other migration tests use it.
   Remove the `LegacyExtensionChoice` branch, the `removePreferences` call and the file task from
-  `Tinycast/App/TinycastApp.swift`. The `legacyExtensionRemovalConfirmed` key stays in user
+  `Nanocast/App/NanocastApp.swift`. The `legacyExtensionRemovalConfirmed` key stays in user
   defaults, unread.
-- [ ] Remove the keys only the choice uses from `Tinycast/Resources/Localizable.xcstrings`, after a
+- [ ] Remove the keys only the choice uses from `Nanocast/Resources/Localizable.xcstrings`, after a
   search shows no other use: "Keep your Raycast extensions?", "Sorry, this version of %@ can’t run
-  them. I’m building native Tinycast extensions that are more secure and use less memory.", "Keep
-  Extensions", "Remove Extensions", "Quit", "Keep them to stay on version %@ until native Tinycast
+  them. I’m building native Nanocast extensions that are more secure and use less memory.", "Keep
+  Extensions", "Remove Extensions", "Quit", "Keep them to stay on version %@ until native Nanocast
   extensions arrive.", "Remove them to delete them and their data from this Mac and iCloud.",
   "Remove them to delete them and their data from this Mac.", "Going back to %@ %@…", "Couldn’t go
   back to version %@" and "Download %@ %@". Keep "Try Again" and "Back", which other screens use.
-- [ ] Under `Tinycast/Features/` remove the ranking rewrite from `Launcher/Model/LauncherRankingStore.swift`,
+- [ ] Under `Nanocast/Features/` remove the ranking rewrite from `Launcher/Model/LauncherRankingStore.swift`,
   the import filters from `Backup/Service/SettingsBackup+Stores.swift` and `Backup/Service/BackupApplier.swift`,
   and the cleanup write from `Settings/Service/SettingsFileRepository.swift`. Restore ordinary parse-only
   imports. Remove the `extensions.showInLauncher` test input in
-  `Tests/TinycastTests/Features/Settings/SettingsFileTests.swift`.
-- [ ] Under `Tinycast/Features/CloudSync/` remove the confirmation lookup and
+  `Tests/NanocastTests/Features/Settings/SettingsFileTests.swift`.
+- [ ] Under `Nanocast/Features/CloudSync/` remove the confirmation lookup and
   `LegacyExtensionSync.clearDeferred` in `UI/CloudSyncCoordinator.swift`.
 - [ ] In `Service/CloudSyncSession.swift` remove the `legacyExtensionRemoval` init argument,
   `removeLegacyExtensions`, the catalog marker and the `LegacyExtensionSync.prepare` call, and
@@ -179,7 +179,7 @@ Repeat with **Remove Extensions** while sync is off, then turn it on. Only remov
 with sync on should delete the extensions on the first Mac.
 Confirm unrelated projects and native bundles survive. Retry with a previously locked asset
 and check a deferred payload missing from the index. In both builds, verify that
-`extensionsEnabled` stays on, off or absent across cleanup. In Tinycast Dev, change the switch
+`extensionsEnabled` stays on, off or absent across cleanup. In Nanocast Dev, change the switch
 and check it again after relaunch. Release and public beta show only **Coming Soon** in the
 Extensions pane. Settings search lists the pane in all builds and its controls only in Debug.
 

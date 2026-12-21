@@ -1,8 +1,8 @@
 # SyntaxHighlighting
 
-**Part of [Tinycast](../../README.md)** · [Local Swift package](Package.swift) · Swift 6.4 · macOS 26+
+**Part of [Nanocast](../../README.md)** · [Local Swift package](Package.swift) · Swift 6.4 · macOS 26+
 
-[Tinycast AI Chat](../../docs/features/ai.md#ai-chat) uses SyntaxHighlighting to identify
+[Nanocast AI Chat](../../docs/features/ai.md#ai-chat) uses SyntaxHighlighting to identify
 keywords, strings, comments and other tokens in code blocks as a reply streams in.
 The package uses Foundation and has no third-party dependencies.
 
@@ -32,7 +32,7 @@ for token in tokens {
 
 The moon occupies two UTF-16 code units. Each token’s `NSRange` applies directly to the
 original `NSString` or attributed string, even after an emoji.
-[Tinycast’s chat renderer](../../Tinycast/Features/AI/Markdown/UI/ChatMarkdownRenderer.swift)
+[Nanocast’s chat renderer](../../Nanocast/Features/AI/Markdown/UI/ChatMarkdownRenderer.swift)
 chooses the colors. Text outside the token ranges keeps its original styling.
 
 ## Language names and streaming
@@ -46,7 +46,7 @@ chooses the colors. Text outside the token ranges keeps its original styling.
 
 ## Run the tests
 
-The [highlighting tests](Tests/SyntaxHighlightingTests) run with the rest of Tinycast.
+The [highlighting tests](Tests/SyntaxHighlightingTests) run with the rest of Nanocast.
 Choose **Run All Tests** in VS Code or run this command from the repository root.
 
 ```sh

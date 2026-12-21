@@ -13,10 +13,10 @@ FORMAT=$(xcrun --find swift-format 2>/dev/null)
 # A read loop rather than `mapfile`, which is bash 4 — macOS ships bash 3.2.
 files=()
 while IFS= read -r f; do files+=("$f"); done < <(
-    find Package.swift Tinycast Helpers Sources Tests Packages \( -name .build -o -name .swiftpm \) -prune -o \
+    find Package.swift Nanocast Helpers Sources Tests Packages \( -name .build -o -name .swiftpm \) -prune -o \
         -name '*.swift' ! -name '*.generated.swift' \
-        ! -path 'Tinycast/DesignSystem/Scrolling/EdgeDissolve.swift' \
-        ! -path 'Tinycast/DesignSystem/Scrolling/ThinScrollbar.swift' -print | sort
+        ! -path 'Nanocast/DesignSystem/Scrolling/EdgeDissolve.swift' \
+        ! -path 'Nanocast/DesignSystem/Scrolling/ThinScrollbar.swift' -print | sort
 )
 
 if [ "${1:-}" = "--check" ]; then

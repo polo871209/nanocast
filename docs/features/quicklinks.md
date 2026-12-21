@@ -49,9 +49,9 @@ Services read), which is what keeps it pure and covered by `QuicklinkTests`. In 
 | a bare host with a letter-led TLD (`github.com/a?b=c`) | `.web`, `https://` prepended                                      |
 | anything else                                          | nothing; the link is rejected                                     |
 
-A `.deeplink` in Tinycast's own scheme never leaves the process: `QuicklinkCoordinator` hands it to
-`DeepLinkCoordinator` as `source: .tinycast`, so it runs without asking and without activating
-Tinycast. See [deeplinks.md](deeplinks.md).
+A `.deeplink` in Nanocast's own scheme never leaves the process: `QuicklinkCoordinator` hands it to
+`DeepLinkCoordinator` as `source: .nanocast`, so it runs without asking and without activating
+Nanocast. See [deeplinks.md](deeplinks.md).
 
 Two false positives are excluded deliberately, because both are commoner than the schemes they would
 shadow: a one-letter "scheme" is a Windows drive letter, and a `scheme:` whose remainder is all
@@ -65,7 +65,7 @@ before the placeholders are resolved.
 
 ## Placeholders
 
-Quicklinks reuse Tinycast's one template engine: the same
+Quicklinks reuse Nanocast's one template engine: the same
 [`SnippetTemplateEngine`](snippets.md#template-tokens) snippets use, so every token and every modifier
 is available and there is no second parser to keep in sync. `{cursor}` and `{snippet:…}` are text
 concerns with nothing to resolve against in a destination, so they are left literal.
@@ -170,7 +170,7 @@ frontmost tab; that is what "prefer existing tabs" means, so it is the same swit
 second one.
 
 Every failure (unresolvable link, missing file, missing app, refused open) reports through
-Tinycast's own dialog and leaves no partial state.
+Nanocast's own dialog and leaves no partial state.
 
 ## Search and pinning
 
@@ -291,7 +291,7 @@ Unlike `snippetsEnabled`, `quicklinksEnabled` grants no permission class and ena
 excluding it would be cargo-culting.
 
 The encrypted `.rayconfig` flow in **Settings → Backup** can import Raycast's quicklinks as an
-independently selectable category. Tinycast reads `name`, `link`, `createdAt` and the optional
+independently selectable category. Nanocast reads `name`, `link`, `createdAt` and the optional
 `openWith` / `applicationId` from the export's `quicklinks.quicklinks` collection, resolving an app
 path through `openWithPlatforms` when the field is a platform id. Invalid entries are skipped; valid
 entries merge into the existing library the same way **Import Quicklinks** does. Importing at least
@@ -300,9 +300,9 @@ one turns the feature on; the switch grants no permission class.
 ## Tests
 
 ```sh
-xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast -destination "platform=macOS,arch=$(uname -m)" \
+xcodebuild test -project Nanocast.xcodeproj -scheme Nanocast -destination "platform=macOS,arch=$(uname -m)" \
     -derivedDataPath build/DerivedData -quiet \
-    -only-testing:TinycastTests/QuicklinksSuite
+    -only-testing:NanocastTests/QuicklinksSuite
 ```
 
 `QuicklinkCoordinatorTests` uses a scratch library and isolated preferences. It checks opening,

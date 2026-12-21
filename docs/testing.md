@@ -25,15 +25,15 @@ settings in that comparison. If unsure, rerun the affected check. Report what ra
 
 ## The test suite
 
-The `Tinycast` Xcode scheme runs `TinycastTests`, `CalculatorEngineTests` and
+The `Nanocast` Xcode scheme runs `NanocastTests`, `CalculatorEngineTests` and
 `SyntaxHighlightingTests` with one worker.
 
 ```sh
-xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast -destination "platform=macOS,arch=$(uname -m)" \
+xcodebuild test -project Nanocast.xcodeproj -scheme Nanocast -destination "platform=macOS,arch=$(uname -m)" \
     -derivedDataPath build/DerivedData -parallel-testing-enabled NO -quiet
 ```
 
-For a focused run, append `-only-testing:TinycastTests/PaletteSuite` or
+For a focused run, append `-only-testing:NanocastTests/PaletteSuite` or
 `-only-testing:CalculatorEngineTests/ArithmeticTests`.
 
 VS Code’s **Run All Tests** uses Swift Testing’s default parallelism. To run the same suites
@@ -57,16 +57,16 @@ and [VS Code’s Testing view](development.md#tests-in-the-editor) can run a sin
 The Test action runs the host in English so assertions on localized text use the same language
 on every Mac. The Run action uses the system language.
 
-In Xcode, `Tinycast Dev.app` hosts `TinycastTests`. The SwiftPM runner used by VS Code loads the
-same tests without launching the app. Both use `@testable import Tinycast`. Use `Bundle.tinycast`
+In Xcode, `Nanocast Dev.app` hosts `NanocastTests`. The SwiftPM runner used by VS Code loads the
+same tests without launching the app. Both use `@testable import Nanocast`. Use `Bundle.nanocast`
 for app resources and `Fixture.url` for files in the test bundle.
 The hosted test target includes the clipboard extractor and the dictation tensor, tokenizer and mel
 sources from the helper folders. SwiftPM tests import the helper targets directly. The signed app
 keeps Vision and Core ML in helper processes. File Search uses PDFKit for its own previews.
-When hosting `TinycastTests`, `TinycastLaunch` sees the test session and runs a
+When hosting `NanocastTests`, `NanocastLaunch` sees the test session and runs a
 bare `NSApplication`, so no hotkey, menu-bar item, monitor or preference load runs underneath a suite.
 
-The shared `Tinycast` scheme uses one test runner for `TinycastTests`. Keep each test's scratch
+The shared `Nanocast` scheme uses one test runner for `NanocastTests`. Keep each test's scratch
 state [isolated](#isolation) so tests can also run safely in parallel. Use `.serialized` only when
 tests in a suite share an exclusive resource, such as the fixed callback port in `CallbackListenerTests`.
 Add a one-line comment naming that resource.
@@ -81,9 +81,9 @@ effect leaked into a decision.
 
 Use an unlocked macOS session. Xcode may request permission to automate the desktop on the first run.
 
-- In VS Code, expand **TinycastEndToEndTests → DesktopTests**. Select a feature or a test.
-- In Terminal, start each SwiftPM filter with `TinycastEndToEndTests`, as in the example below.
-- In Xcode, choose the **TinycastEndToEnd** scheme and press ⌘U.
+- In VS Code, expand **NanocastEndToEndTests → DesktopTests**. Select a feature or a test.
+- In Terminal, start each SwiftPM filter with `NanocastEndToEndTests`, as in the example below.
+- In Xcode, choose the **NanocastEndToEnd** scheme and press ⌘U.
 
 The default SwiftPM run and VS Code’s **Run All Tests** mark UI tests as skipped. Selecting
 the UI target on its own runs each selected case through Xcode and checks that its result bundle
@@ -91,9 +91,9 @@ contains the requested test and layout.
 Use the scheme directly for the whole suite so Xcode can build and launch the runner once.
 
 ```sh
-swift test --filter 'TinycastEndToEndTests.*escapeClearsSearchBeforeClosing'
+swift test --filter 'NanocastEndToEndTests.*escapeClearsSearchBeforeClosing'
 
-xcodebuild test -project Tinycast.xcodeproj -scheme TinycastEndToEnd -destination "platform=macOS,arch=$(uname -m)" \
+xcodebuild test -project Nanocast.xcodeproj -scheme NanocastEndToEnd -destination "platform=macOS,arch=$(uname -m)" \
     -derivedDataPath build/DerivedData -parallel-testing-enabled NO -quiet
 ```
 
@@ -115,7 +115,7 @@ and snippets.
   testing that it survives `relaunch()`.
 - The Settings tests check the child process lifetime and change Emoji through the temporary
   home's `settings.json`. Verify the controls inside the Settings window in the manual sweep.
-- Quicklinks and outside links use `tinycast-dev-e2e://`. The custom command prints its arguments
+- Quicklinks and outside links use `nanocast-dev-e2e://`. The custom command prints its arguments
   and appends them to a file in the temporary home. The extension argument test uses a manifest
   alone. The [packed Hello test](#packed-hello-extension) drives a running extension.
 - Snippets expand into a test note. The emoji test checks the selected tone without pasting.
@@ -123,20 +123,20 @@ and snippets.
 - Tab opens Quick AI with an empty query. A second Tab carries the unsent draft back to search
   with Clipboard disabled. Define Word uses the Mac’s enabled dictionaries.
 
-Command-Escape needs Accessibility access for **Tinycast Dev E2E**. On a Mac already set up
-for that check, prefix the Xcode command with `TEST_RUNNER_TINYCAST_TEST_COMMAND_ESCAPE=1`
-or the SwiftPM command with `TINYCAST_TEST_COMMAND_ESCAPE=1` and select the command-Escape test.
+Command-Escape needs Accessibility access for **Nanocast Dev E2E**. On a Mac already set up
+for that check, prefix the Xcode command with `TEST_RUNNER_NANOCAST_TEST_COMMAND_ESCAPE=1`
+or the SwiftPM command with `NANOCAST_TEST_COMMAND_ESCAPE=1` and select the command-Escape test.
 Keep the [physical keyboard check](#manual-regression-sweep) for the system-reserved chord.
 
 The Clipboard History test starts with two rows in the test app’s own database. Live capture is
 opt-in and requires an empty Mac clipboard. Prefix the Xcode command with
-`TEST_RUNNER_TINYCAST_TEST_CLIPBOARD=1` or the SwiftPM command with `TINYCAST_TEST_CLIPBOARD=1`.
+`TEST_RUNNER_NANOCAST_TEST_CLIPBOARD=1` or the SwiftPM command with `NANOCAST_TEST_CLIPBOARD=1`.
 This case puts a unique sample on the Mac’s clipboard. Other clipboard managers can record it.
 The runner removes its sample after the check and leaves any newer copy alone.
 
-Add suites in `Tests/TinycastEndToEndTests/<Feature>/` as nested types in `extension DesktopTests`.
+Add suites in `Tests/NanocastEndToEndTests/<Feature>/` as nested types in `extension DesktopTests`.
 The parent suite serializes keyboard use and gates desktop access. Follow
-[`PaletteTests`](../Tests/TinycastEndToEndTests/Palette/PaletteTests.swift) and use
+[`PaletteTests`](../Tests/NanocastEndToEndTests/Palette/PaletteTests.swift) and use
 `@Test(arguments: Launch.palettes)` with `EndToEnd.run`. Wait for the relevant control or
 value before the next action. The delayed reset test waits through the shortest real timeout
 because reopening sooner cancels the reset.
@@ -145,9 +145,9 @@ because reopening sooner cancels the reset.
 
 The integration cases in `ExtensionSessionTests`, `ExtensionHostCallTests` and
 `ExtensionSignatureTests` need a packed `hello.tcext`. The UI case in
-`ExtensionNavigationTests` uses the same bundle. Run `swift run tinycast pack hello`
-in `tinycast-extensions` to create `extensions/hello/.build/hello.tcext`. Pass the absolute
-path as `TINYCAST_TEST_HELLO_BUNDLE` to SwiftPM or `TEST_RUNNER_TINYCAST_TEST_HELLO_BUNDLE`
+`ExtensionNavigationTests` uses the same bundle. Run `swift run nanocast pack hello`
+in `nanocast-extensions` to create `extensions/hello/.build/hello.tcext`. Pass the absolute
+path as `NANOCAST_TEST_HELLO_BUNDLE` to SwiftPM or `TEST_RUNNER_NANOCAST_TEST_HELLO_BUNDLE`
 to `xcodebuild`. These cases skip when the variable is absent.
 
 ### Writing a suite
@@ -174,7 +174,7 @@ struct ArithmeticTests {
 }
 ```
 
-- **Where to put a test** — Mirror the feature under `Tests/TinycastTests/Features/<Feature>/`.
+- **Where to put a test** — Mirror the feature under `Tests/NanocastTests/Features/<Feature>/`.
   Shared areas such as `App/`, `DesignSystem/`, `Palette/` and `Platform/` sit beside `Features/`.
   Package suites stay in `Packages/<Name>/Tests/<Name>Tests/`.
 - **Grouping** — A feature with multiple suites has a parent such as `ClipboardSuite`.
@@ -235,7 +235,7 @@ with the reason in the message.
 
 ### Isolation
 
-Under the default Xcode scheme, `Bundle.main` in `TinycastTests` is `Tinycast Dev.app`, with access to the dev channel's
+Under the default Xcode scheme, `Bundle.main` in `NanocastTests` is `Nanocast Dev.app`, with access to the dev channel's
 real state. Under SwiftPM the runner supplies `Bundle.main`. Both have access to your login session.
 Keep test state separate from the apps you use.
 
@@ -258,7 +258,7 @@ Keep test state separate from the apps you use.
 
 `NotesEditorTests` exercises native editing with `writeSelection(to:types:)` and
 `readSelection(from:)` on `NSPasteboard.withUniqueName()`. Native Copy and Cut write to the general
-pasteboard, where a running Tinycast would record test data as a genuine copy. `PasteboardTests`
+pasteboard, where a running Nanocast would record test data as a genuine copy. `PasteboardTests`
 also uses a private pasteboard. `ClipboardManager.fileURLs(on:volatileRoots:)` and
 `Paster.write(_:store:to:)` each take the thing they act on as a parameter: a seam that exists so the
 test never has to reach for the shared board. Its scratch tree lives under `temporaryDirectory`, which
@@ -351,7 +351,7 @@ If a change touches anything in the right column, the suite on the left is manda
 | `ExtensionFileAccessTests` | Exact picker choice, same-name replacement, local bookmark storage, folder boundaries, cancellation, staged export collisions, targeted file and bookmark opens, and ordering the capture handoff. Multiple selections cover source order, partial failures, temporary targets and overflow. Open With covers the default handler, a different selection, cancellation, missing or removed apps, replaced files and lost read access. |
 | `ExtensionHostCallTests`    | Both disable switches in `ExtensionManager` reject late calls and drop queued runs. `ExtensionHostCallRunner` checks clipboard and selection disclosures, target permissions and foreground paste. Packed Hello exercises allowed and denied selection and paste with simulated targets. File paste covers scoped selections, staged file sizes, snapshot lifetime, failed writes, lost destinations and permission changes. The suite also covers opening Permissions and extension settings, sibling launches and failures, subtitle and menu invalidation scope, Automation targets and consent, cancellation and power assertion grants. |
 | `ExtensionSnapshotStoreTests` | `Extensions/Service/ExtensionSnapshotStore.swift` on a scratch file: public snapshot and last-success restoration, private snapshots staying in memory, old unclassified snapshots purged, a loading refresh keeping the previous result, policy changes and account invalidation clearing snapshots, and subtitle and scheduler timestamp persistence |
-| `ExtensionUIAppKitTests`    | `Extensions/UI/ExtensionUI+AppKit.swift`: a shortcut key's menu key equivalent and modifier mask, one a menu can't show, named and hex colours, one Tinycast can't read |
+| `ExtensionUIAppKitTests`    | `Extensions/UI/ExtensionUI+AppKit.swift`: a shortcut key's menu key equivalent and modifier mask, one a menu can't show, named and hex colours, one Nanocast can't read |
 | `ExtensionActionShortcutTests` | `Extensions/UI/ExtensionActionShortcut.swift`: the palette's navigation, app and text-editing chords left to it, one normalized chord for matching and its label, shifted characters from a key and from a native key event, the base chord before its shifted glyph, and the first enabled action past disabled rows and submenus, keeping its preview origin |
 | `ExtensionBundleImageTests` | Menu bar symbol sizing and tint, missing artwork, a status item keeping its last picture rather than its title while a new one decodes, bounded staged images, same-path replacement, symlink refusal, and animated preview frame delays and first-frame display |
 | `ExtensionUninstallTests`   | `Extensions/Service/ExtensionUninstallRunner.swift`: the bundle and its data trashed, a developer's link removed while their build stays, a failed trash keeping the data |
@@ -410,7 +410,7 @@ If a change touches anything in the right column, the suite on the left is manda
 | `SyntaxHighlightingTests`   | every grammar's tokens, language aliases, the size limit and streaming prefixes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `AIChatTests`               | `ChatSession` requests and budgets, attachments, `ChatHistoryStore` saves, repair, retention, renames and pins, Markdown blocks and math, choices, citations, find, the tool loop and the chat surfaces                                                                                                                                                                                                                                                                                                                                                                                      |
 | `ChatMarkdownTests`         | Selectable Markdown rendering, find highlights, link filtering and display and inline math                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `MCPTests`                  | `MCP/Model/` and `MCPSettingsStore`: JSON-RPC framing, handles, tool names, output flattening, trust, `@server` addressing, the shape a vendor CLI is handed, and which servers Tinycast leaves to that CLI                                                                                                                                                                                                                                                                                                                                                                                  |
+| `MCPTests`                  | `MCP/Model/` and `MCPSettingsStore`: JSON-RPC framing, handles, tool names, output flattening, trust, `@server` addressing, the shape a vendor CLI is handed, and which servers Nanocast leaves to that CLI                                                                                                                                                                                                                                                                                                                                                                                  |
 | `MCPStdioTests`             | `MCP/Service/` against a stub server: handshake, listing, calling, and every way one can go away                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `MCPOAuthTests`             | OAuth parsing, RFC 7636 PKCE, discovery and resource binding, loopback callback validation/cancellation, dynamic registration, supplied client credentials and their token-endpoint authentication, Keychain token rotation, concurrent refresh, the wider margin for a token lent to a CLI, redirects and one-retry 401 handling                                                                                                                                                                                                                                                            |
 
@@ -452,11 +452,11 @@ directory for experimental flags such as `-vfsoverlay`. Run a separate build onl
 a distinct configuration, such as unsigned Debug or Release for a size comparison.
 
 ```sh
-xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
+xcodebuild build -project Nanocast.xcodeproj -scheme Nanocast -configuration Debug \
   -derivedDataPath build/strings CODE_SIGNING_ALLOWED=NO
-xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
+xcodebuild build -project Nanocast.xcodeproj -scheme Nanocast -configuration Release \
   CODE_SIGNING_ALLOWED=NO
-find ~/Library/Developer/Xcode/DerivedData -name "Tinycast*.app" -maxdepth 6 -print -quit
+find ~/Library/Developer/Xcode/DerivedData -name "Nanocast*.app" -maxdepth 6 -print -quit
 ```
 
 - Zero **new** warnings. Pre-existing ones are not your problem; new ones are.
@@ -486,7 +486,7 @@ search result that navigates and then sits there.
 
 ## Performance measurement
 
-`Platform/Signposts.swift` emits eight intervals on the `com.tinycast.perf` subsystem: `AppCore.start`,
+`Platform/Signposts.swift` emits eight intervals on the `com.nanocast.perf` subsystem: `AppCore.start`,
 `AppIndex.scan`, `AppIndex.rank`, `PaletteWindowController.show`, `UninstallScanner.discover`,
 `UninstallScanner.measure`, `Notes.search` and `FileIndexer.update`. Open the Time Profiler or
 `os_signpost` instrument in Instruments and filter to that subsystem; nothing needs recompiling.
@@ -530,7 +530,7 @@ so any of them can be taken from `main` whenever a change makes it worth knowing
 Run the core sweep for any change that touches the palette. Run the scoped section for each
 feature you touched. Budget about five minutes plus three per section.
 
-Run against the **Debug channel** (`Tinycast Dev.app`, `com.abueammar.tinycast.dev`). It has its own
+Run against the **Debug channel** (`Nanocast Dev.app`, `com.abueammar.tinycast.dev`). It has its own
 prefs, caches, TCC grants and login item, so this cannot disturb an installed copy.
 
 ### Core
@@ -612,7 +612,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Footer menus are about 30pt wider; their row hover keeps the shared 10pt menu-row corner
 - Tab toggles launcher ↔ clipboard; bare Backspace on an empty query backs out of a sub-screen
 - Launching an app focuses it; escaping the palette returns focus to the app you came from
-- Paste from clipboard history lands in that app, not in Tinycast
+- Paste from clipboard history lands in that app, not in Nanocast
 - No flash, flicker or reflow on open, and row metrics unchanged
 
 ### Clipboard
@@ -625,9 +625,9 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - With enough pins to fill the list, opening it (the first show after launch too) highlights the
   newest clip, centred with pins above; clearing a query or the filter lands there again
 - ⌃X deletes the selected entry and ⌃⇧X clears the history, from the list and from an open ⌘K menu
-- ⌃⇧X asks first, through Tinycast's own dialog; Cancel and Esc both leave every entry in place
+- ⌃⇧X asks first, through Nanocast's own dialog; Cancel and Esc both leave every entry in place
 - ↵ pastes into the previous app; ⌥↵ pastes without closing the palette
-- Focus a Tinycast note over a browser text field. Check Paste, Paste as Plain Text, ⌥↵ and
+- Focus a Nanocast note over a browser text field. Check Paste, Paste as Plain Text, ⌥↵ and
   Paste Sequentially insert only in the note. Leave the note open, focus the browser field
   and check that Paste inserts only there. Repeat with Copy as the default and ⌘↵ for Paste.
 - ⌃⌘↵ pastes as plain text: a text entry as typed, a file entry as its path rather than the file
@@ -726,7 +726,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   input-source switching on, a short press switches sources only while Caps Lock is off
 - Right Command as Hyper with Left Command held keeps the chord; Left Shift as Hyper with Include
   Shift off sends ⌃⌥⇧⌘K when Right Shift is held with K
-- Run Tinycast Dev next to Tinycast: the second reads Blocked and names the first; quitting the
+- Run Nanocast Dev next to Nanocast: the second reads Blocked and names the first; quitting the
   first hands the Hyper Key over without a relaunch
 - Revoke Accessibility while Hyper is live: the key goes back to normal. Grant it again: Hyper
   returns within a couple of seconds without a relaunch
@@ -742,9 +742,9 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Compatibility: a Hyper shortcut now fires there, and Diagnostics… names the Secure Input holder
 - With Secure Input held, record Hyper+J with and without Secure Input Compatibility: both save ✦J,
   never F18 or ⌃J, and a quick Hyper+J leaves Caps Lock off
-- Quit Tinycast: Caps Lock types capitals again on every keyboard, the built-in one included
+- Quit Nanocast: Caps Lock types capitals again on every keyboard, the built-in one included
 - With Karabiner-Elements running and Caps Lock left alone there, Hyper with Caps Lock still works;
-  quit Tinycast and Karabiner's own remaps keep working. Remap Caps Lock in Karabiner instead:
+  quit Nanocast and Karabiner's own remaps keep working. Remap Caps Lock in Karabiner instead:
   Diagnostics… reports a Karabiner conflict
 - Every binding survives quit and relaunch
 - `Enable Commands` off leaves every pane-owned command listed, searchable and firing: Notes,
@@ -797,17 +797,17 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - A row's hotkey runs it with the palette closed; switching the feature off silences it
 - Unchecking a row hides it from search, and its hotkey still fires
 - Deleting a shortcut in Shortcuts frees its alias and hotkey on the next launcher open
-- A shortcut that fails shows Tinycast's dialog with the tool's error
+- A shortcut that fails shows Nanocast's dialog with the tool's error
 
 ### File Search
 
 - With File Search **off**: Search Files is absent, its shortcut no-ops, and no index folder exists
-- Without Full Disk Access the pane shows **Required** and explains how to add Tinycast if it is
+- Without Full Disk Access the pane shows **Required** and explains how to add Nanocast if it is
   missing. Both ↵ in the palette and the button open Privacy & Security. Choose Full Disk Access on
-  27.3 and later. Indexing starts as soon as Tinycast detects access. If macOS requires a relaunch,
-  quit and reopen Tinycast and check that indexing starts.
+  27.3 and later. Indexing starts as soon as Nanocast detects access. If macOS requires a relaunch,
+  quit and reopen Nanocast and check that indexing starts.
 - The first build shows a rising item count in Settings and the palette, then a final count and date;
-  Activity Monitor shows the helper's memory, and Tinycast's own footprint is back at its baseline after
+  Activity Monitor shows the helper's memory, and Nanocast's own footprint is back at its baseline after
 - Enabling in Settings exposes Search Files immediately; it persists across relaunch and backup import
 - Disabling during a query cancels it, returns the open screen to the launcher and deletes the index
 - File Search and Quicklinks remain independently visible in all four enabled/disabled combinations
@@ -863,7 +863,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   autosave, in the browse list; naming it replaces that, and clearing the name brings it back
 - Inline rename updates the Markdown filename without changing source, and starts from that filename
   even where the row shows a derived title; collisions receive a suffix
-- Delete confirms through Tinycast, moves the file to Trash, and selecting another note never loses an
+- Delete confirms through Nanocast, moves the file to Trash, and selecting another note never loses an
   unsaved edit
 - An existing `Floating Note.md` appears as an ordinary note without conversion
 - A note using every construct renders in Dark and Light: sized headings, emphasis, strikethrough,
@@ -952,7 +952,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Dragging the title bar moves the window and dragging an edge resizes it; both survive relaunch
 - Clicking another app leaves the panel visible; Escape, Command-W, and the red light hide it
 - Command-Q does nothing anywhere; with Settings in front, Command-W closes Settings
-- Hiding restores the previous external app or Tinycast window
+- Hiding restores the previous external app or Nanocast window
 - Open Notes Folder opens Finder with the active Markdown file selected, or the folder with no note
 - Hide a saved checklist, reset its boxes in another editor, and reopen: the boxes match the file
 - Reopen an unchanged note: Undo still works; an external content change starts fresh history
@@ -1009,7 +1009,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Two upcoming meetings with titles in reverse alphabetical order appear earliest first in the
   launcher's Meetings section and the `Meetings` category listing, even after opening the later one
 - Import a backup taken with Calendar on: it comes back **off**, and no calendar toggle travels
-- Calendar in Menu Bar on Disabled: the calendar item is gone and Tinycast's own item is unaffected;
+- Calendar in Menu Bar on Disabled: the calendar item is gone and Nanocast's own item is unaffected;
   turning `Show in menu bar` off leaves an enabled calendar item in place, and both off leaves neither
 - On Meeting Title with Show Upcoming Events at 5 minutes, the title and countdown appear at T-5 and
   step on the minute boundary, not on a keystroke
@@ -1098,11 +1098,11 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 ### Deeplinks
 
-Debug answers `tinycast-dev://`; use that scheme for every link below.
+Debug answers `nanocast-dev://`; use that scheme for every link below.
 
 - ⇧⌘C on a command, window command, system action and quicklink row says Deeplink copied; ⌘K lists
   Copy Deeplink there, and not on an application or a System Settings pane. A row's link starts
-  `tinycast-dev://`
+  `nanocast-dev://`
 - Type into a quicklink's and a custom command's argument fields, then ⇧⌘C: the link carries the
   values, and opening it fills the same fields
 - Copy an extension command link with text, a choice and a secure field filled. Open it in a
@@ -1115,9 +1115,9 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
 - The note switcher's link button, and Copy Deeplink in the AI Chat sidebar and window menu, copy a
   link that reopens that note or chat; a renamed note's old link reports the missing file
 - `open -g` each copied link with the palette closed: it runs what the row's shortcut runs
-- Quit Tinycast, then `open -g` a command link: the app starts and runs it
+- Quit Nanocast, then `open -g` a command link: the app starts and runs it
 - Open a window command's link with a plain `open` (no `-g`): after the question, it moves the
-  window of the app you were in, not Tinycast
+  window of the app you were in, not Nanocast
 - Open a command's link twice: it toggles, as its shortcut does. Turn the feature off: the link shows
   a HUD naming it and runs nothing
 - Hide a command from launcher search: its link still runs. Open a mistyped link, or a quicklink
@@ -1150,7 +1150,7 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
   window to 800 pt by 60%; `"width":"0"` reports the link
 - `?arguments=nope` on any link: a HUD says it can't open it, and nothing runs
 - `settings/permissions` opens Settings on Permissions; `settings/nope` shows the HUD
-- A quicklink whose link is `tinycast-dev://window-command/left-half` moves the window without
+- A quicklink whose link is `nanocast-dev://window-command/left-half` moves the window without
   asking. One whose link is another quicklink's says it can't, and nothing loops
 
 ### Settings and backup
@@ -1162,18 +1162,18 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
 - Settings → About shows the update row: "Last checked" with a relative time after a check, "Checking
   for updates…" while Check Now runs, and the local-build line in a Dev build
 - Every pane renders and the sidebar switches without flicker
-- Activity Monitor shows a Tinycast Dev (Settings) row while Settings is open, and it is gone a moment
+- Activity Monitor shows a Nanocast Dev (Settings) row while Settings is open, and it is gone a moment
   after the window closes; the main app's own footprint stays flat after visiting every pane
 - Settings comes to the front from the menu bar, ⌘, in the palette, the launcher's Settings command,
-  About, `tinycast-dev://settings/<pane>` sent from another app, and the Dock icon's reopen
+  About, `nanocast-dev://settings/<pane>` sent from another app, and the Dock icon's reopen
 - ⌘Q in Settings closes only Settings; quitting or killing the main app closes Settings too
 - Close Settings and immediately open it on another pane. The new process lands on the requested
   pane. Repeat after saving a shortcut and verify the shortcut is still bound.
 - Rebuild the Debug app while it runs, then open Settings: a relaunch dialog appears instead, and
-  Relaunch brings back a Tinycast whose Settings opens
-- Quit Tinycast from the app menu with dictation running and a note edited a moment before: it exits
+  Relaunch brings back a Nanocast whose Settings opens
+- Quit Nanocast from the app menu with dictation running and a note edited a moment before: it exits
   within a few seconds with the note saved, and a second ⌘Q during that wait changes nothing.
-  Relaunch from the update pill or the rebuild dialog brings back one responsive Tinycast after the
+  Relaunch from the update pill or the rebuild dialog brings back one responsive Nanocast after the
   old one has gone, and the relaunch opens the palette; opening it again from Finder shows it too
 - While a shortcut records in Settings, the main app's shortcuts stay silent (⌃Space opens nothing and
   the recorder reports the conflict); `kill -9` the Settings process mid-recording and they work again
@@ -1186,7 +1186,7 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
 - Mirrored status updates live: File Search indexing, iCloud Sync, a dictation model download,
   MCP server state, Hyper Key status and diagnostics
 - A feature switch takes effect in the launcher immediately; every setting survives relaunch
-- Export produces a `.tinycast`; import applies it and reports a per-category summary, and the
+- Export produces a `.nanocast`; import applies it and reports a per-category summary, and the
   launcher shows the imported ranking, frequent emoji, calculator history, pins, notes and clips at once
 - Untick a category on export, and the import picker greys that row out rather than offering it
 - Untick a category on **import** and confirm it did not arrive, while the ticked ones did
@@ -1251,7 +1251,7 @@ Wipe the Dev channel and check that path directly:
 ```sh
 rm -rf ~/Library/Caches/com.abueammar.tinycast.dev
 rm -rf "$HOME/Library/Application Support/com.abueammar.tinycast.dev"
-rm -rf ~/.config/tinycast-dev
+rm -rf ~/.config/nanocast-dev
 defaults delete com.abueammar.tinycast.dev 2>/dev/null || true
 tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
 ```
@@ -1263,13 +1263,13 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
   the logo, at the launcher's default position on that display. The soft circular edge is the only
   part of the window that fades. The logo stays visible throughout. The menu bar and the desktop
   brighten together, and the native shadow becomes visible as the dimming clears. With Reduce
-  Motion or Tinycast animations disabled, the wizard appears directly with its shadow
+  Motion or Nanocast animations disabled, the wizard appears directly with its shadow
 - Welcome leads straight to the pasting step. Without Accessibility, Skip continues to import, and
   Grant Access or Return opens System Settings. Once access is granted, Skip goes away and the button
   becomes Next. Each short page is centered between the top of the window and the footer. Next and
   Back slide the pages in opposite directions.
   Escape leaves the wizard open on every step. Closing the wizard opens the launcher, as Get
-  Started does, and onboarding does not return on relaunch. Quit Tinycast partway, during the intro
+  Started does, and onboarding does not return on relaunch. Quit Nanocast partway, during the intro
   or on any step: the next launch shows onboarding again from the intro. Settings › General ›
   Welcome guide › Show Again replays it from the intro, in front of the Settings window.
 - Try both the Raycast file picker and a Finder drop. A recognized export shows its passphrase field.
@@ -1278,13 +1278,13 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
   Before an export is chosen, Skip is violet and Return skips the step.
   Return activates Import once a passphrase and at least one category are set.
   Open and close the category row: check the chevron rotation and the scroll in both directions.
-  Click anywhere on a category tile to toggle it. Selected tiles and Select All use Tinycast violet.
+  Click anywhere on a category tile to toggle it. Selected tiles and Select All use Nanocast violet.
   Click the selected file row to replace the export. Its × clears the passphrase and selection.
   The export stays on disk.
   Choosing an invalid file hides the passphrase and categories.
 - On the last step, check Launch at login reflects the current setting after importing or skipping.
   Without clicking anything, hold modifiers: the keys follow them. Type a shortcut: it is saved at
-  once and survives Back and Next. Type one Tinycast already uses: the card names its owner. A lone
+  once and survives Back and Next. Type one Nanocast already uses: the card names its owner. A lone
   modifier tap records nothing; a double tap does. Without Accessibility, a double tap shows the
   Grant Access notice and pressing it again does not finish onboarding; granting clears the notice.
   Press the saved shortcut and verify the keys respond before the palette opens, ready for typing.

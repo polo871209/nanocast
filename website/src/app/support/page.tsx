@@ -6,14 +6,14 @@ import { ogImage } from "../../data/site";
 import { supportHero } from "../../data/support";
 
 const description =
-  "Buy the Tinycast wallpaper pack and get a Discord role, or send crypto. Tinycast stays free and open source.";
+  "Buy the Nanocast wallpaper pack and get a Discord role, or send crypto. Nanocast stays free and open source.";
 
 export const metadata: Metadata = {
-  title: "Enjoying Tinycast?",
+  title: "Enjoying Nanocast?",
   description,
   alternates: { canonical: "/support/" },
   openGraph: {
-    title: "Enjoying Tinycast?",
+    title: "Enjoying Nanocast?",
     description,
     url: "/support/",
     images: [ogImage],

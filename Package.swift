@@ -3,7 +3,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "TinycastWorkspace",
+    name: "NanocastWorkspace",
     defaultLocalization: "en",
     platforms: [.macOS(.v26)],
     products: [
@@ -20,14 +20,14 @@ let package = Package(
         .target(name: "DictationCore"),
         .target(name: "ProcessIO"),
         .target(
-            name: "Tinycast",
+            name: "Nanocast",
             dependencies: [
                 "CalculatorEngine", "SyntaxHighlighting", "FileIndexing", "DictationCore", "ProcessIO"
             ],
-            path: "Tinycast",
+            path: "Nanocast",
             exclude: [
-                "Assets.xcassets", "tinycast.icon", "Info.plist", "Tinycast.entitlements",
-                "TinycastCloud.entitlements"
+                "Assets.xcassets", "nanocast.icon", "Info.plist", "Nanocast.entitlements",
+                "NanocastCloud.entitlements"
             ],
             resources: [
                 .process("Resources/Localizable.xcstrings"), .process("Resources/InfoPlist.xcstrings"),
@@ -41,14 +41,14 @@ let package = Package(
             name: "DictationHelper", dependencies: ["DictationCore", "ProcessIO"],
             path: "Helpers/DictationHelper", exclude: ["Info.plist"]),
         .testTarget(
-            name: "TinycastTests",
+            name: "NanocastTests",
             dependencies: [
-                "Tinycast", "CalculatorEngine", "FileIndexing", "DictationCore", "ProcessIO",
+                "Nanocast", "CalculatorEngine", "FileIndexing", "DictationCore", "ProcessIO",
                 "ClipboardTextHelper", "DictationHelper"
             ],
             resources: [.copy("Fixtures")]),
         .testTarget(
-            name: "TinycastEndToEndTests", exclude: ["TinycastEndToEndTests.entitlements"]),
+            name: "NanocastEndToEndTests", exclude: ["NanocastEndToEndTests.entitlements"]),
         .testTarget(
             name: "CalculatorEngineTests", dependencies: ["CalculatorEngine"],
             path: "Packages/CalculatorEngine/Tests/CalculatorEngineTests"),

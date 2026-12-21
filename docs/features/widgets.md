@@ -67,7 +67,7 @@ Remove a widget explicitly in Settings or Actions. Delete chords never remove a 
 Now Playing checks the local session about every three seconds while visible. After a command
 it checks again briefly if the player still reports the previous state. The bundled
 `NowPlaying.js` runs with macOS JavaScript for Automation. It reads MediaRemote, a private system
-framework whose availability can change with macOS. Tinycast publishes the track and its small
+framework whose availability can change with macOS. Nanocast publishes the track and its small
 cover together. If the player supplies an artwork identifier before the first cover arrives,
 the card shows the source icon and retries once on the next poll.
 Play and pause reuse the same cover. If the artwork changes on the same recording, its current
@@ -80,7 +80,7 @@ service or a disk cache.
 
 System transport actions use the same media keys as [System Actions](launcher.md#system-actions) after
 checking the player, item, playback state and supported commands again. If the system has no
-readable session, Tinycast checks running Music and Spotify through Apple events. Only **Connect**
+readable session, Nanocast checks running Music and Spotify through Apple events. Only **Connect**
 requests Automation access. With existing app control access, Music’s mini player can also supply
 a Store preview that has no scriptable track. Preview actions target its own controls.
 

@@ -3,7 +3,7 @@
 The local [CalculatorEngine](../../Packages/CalculatorEngine/Package.swift) package evaluates
 queries and formats answers. Its `Dates/`, `Currency/` and `Units/` directories own their lookup
 tables. The app owns `CalcMemo`, the rate store, region monitoring, history and the palette UI in
-`Tinycast/Features/Calculator/`. Widgets use the same clock formatting as the calculator.
+`Nanocast/Features/Calculator/`. Widgets use the same clock formatting as the calculator.
 
 ## Invariants
 
@@ -862,7 +862,7 @@ The fetch runs on a private **cacheless** `URLSession` (`.ephemeral`, `urlCache 
 `Cache-Control: public, max-age=…`, so the shared session would keep a second copy in the on-disk
 `URLCache` that deleting the snapshot doesn't touch.
 
-Tinycast fetches fiat rates from `tinycast.dev/api/v1/currencies` and cryptocurrency prices
+Nanocast fetches fiat rates from `tinycast.dev/api/v1/currencies` and cryptocurrency prices
 from `tinycast.dev/api/v1/currencies/crypto`. The `symbols` query parameter lists the coin codes
 supported by the calculator.
 
@@ -887,7 +887,7 @@ that test, and it is sound only because a partial snapshot is never persisted.
 The table is cached at `~/Library/Caches/<bundle-id>/currency-rates.json` and refreshed every 24h.
 The feed republishes about once a day, so a tighter interval would cost requests without returning
 newer numbers. Age is measured from the persisted `fetchedAt`, not from launch, so relaunching
-Tinycast never re-fetches a snapshot that is still fresh; a cold start with a same-day cache makes
+Nanocast never re-fetches a snapshot that is still fresh; a cold start with a same-day cache makes
 zero requests. Offline, the last snapshot keeps answering; with no snapshot at all the card says so
 rather than guessing, and a currency the feed doesn't quote reports `No exchange rate for <CODE>.`
 A money answer sets `CalcResult.isCurrency`, so its card shows when the snapshot was fetched and a

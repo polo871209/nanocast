@@ -16,7 +16,7 @@ else
     exit 2
 fi
 
-xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
+xcodebuild build -project Nanocast.xcodeproj -scheme Nanocast -configuration Debug \
     "${settings[@]}" -derivedDataPath "$DERIVED" -quiet
 
 # A cached build can retain stringsdata for files that moved to another target.
@@ -38,8 +38,8 @@ sync_catalog() {
 }
 
 intermediates="$DERIVED/Build/Intermediates.noindex"
-sync_catalog Tinycast/Resources/Localizable.xcstrings \
-    "$intermediates/Tinycast.build/Debug/Tinycast.build/Objects-normal/arm64/Tinycast Dev.SwiftFileList"
+sync_catalog Nanocast/Resources/Localizable.xcstrings \
+    "$intermediates/Nanocast.build/Debug/Nanocast.build/Objects-normal/arm64/Nanocast Dev.SwiftFileList"
 sync_catalog Packages/CalculatorEngine/Sources/CalculatorEngine/Resources/Localizable.xcstrings \
     "$intermediates/CalculatorEngine.build/Debug/CalculatorEngine-t.build/Objects-normal/arm64/CalculatorEngine.SwiftFileList"
 

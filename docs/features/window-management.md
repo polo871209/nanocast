@@ -233,7 +233,7 @@ when a read fails. Nothing is persisted.
 
 ## Choosing a target
 
-Our panels are `.nonactivatingPanel`, so opening one never makes Tinycast frontmost and
+Our panels are `.nonactivatingPanel`, so opening one never makes Nanocast frontmost and
 `NSWorkspace.frontmostApplication` keeps naming the app _behind_ it rather than the window the user
 is looking at. `WindowTarget` is the answer to "what does this command act on": it prefers a key
 window of ours, falling back to the frontmost app only when there is none.
@@ -256,7 +256,7 @@ ever setting `.fullScreenPrimary` on it, so testing that flag would make Fullscr
 Settings. The Notes panel is `.fullScreenAuxiliary` and stays a no-op, as an unwilling external
 window already is.
 
-[InjectionTarget](../../Tinycast/Features/TextInjection/InjectionTarget.swift) makes the same
+[InjectionTarget](../../Nanocast/Features/TextInjection/InjectionTarget.swift) makes the same
 distinction for keystrokes. See [Text delivery and pasteboard safety](snippets.md#text-delivery-and-pasteboard-safety).
 
 ## Applying a placement
@@ -364,7 +364,7 @@ Three details are load-bearing and each was expensive to learn:
 - **Velocity is momentum, not latency.** 2000 overshoots by two Spaces; 1000 lands exactly one, and
   lowering it does not make the switch slower.
 - **The Dock ignores a gesture from a short-lived process.** The calls all report success and nothing
-  happens. Tinycast is a resident menu-bar app, so this is free, but it is why a one-shot CLI cannot
+  happens. Nanocast is a resident menu-bar app, so this is free, but it is why a one-shot CLI cannot
   be used to reproduce a bug here.
 
 Boundaries are left to macOS. The private `CGSGetActiveSpace` lags behind the Dock after a synthetic
@@ -395,7 +395,7 @@ and every shortcut stays editable afterwards.
   palette toggle, an app hotkey, …) is skipped, the command keeps its previous binding when that is
   still free, and the closing HUD counts the skips.
 - **Key codes, not letters.** Each table stores Carbon key codes, as the original apps register them,
-  so ⌃⌥U lands on the same physical key under Dvorak or AZERTY. Actions with no Tinycast equivalent
+  so ⌃⌥U lands on the same physical key under Dvorak or AZERTY. Actions with no Nanocast equivalent
   (Spectacle's next/previous third and redo) are left out.
 - **Choose, then Apply.** The pop-up holds a choice that is never stored, and Apply stays disabled
   until one is made, and while `WindowShortcutPreset.matching` reports the chosen preset as fully
@@ -469,7 +469,7 @@ automated coverage; the AX and `CGEvent` paths need manual verification, particu
 4. Cycling, in both modes: under `.sizes`, three presses of Left Half, then drag the window and confirm
    the next press restarts at ½. Under `.displays` on two monitors, four presses of Left Half must
    visit every half-slot once and return to the first.
-5. Restore on a window Tinycast has never moved, and after a custom size.
+5. Restore on a window Nanocast has never moved, and after a custom size.
 6. **Space switching, on the real desktop with three or more Spaces.** Next and Previous each move
    exactly one Space with no visible slide, in and out of a fullscreen Space, and a held shortcut does
    not wedge the Dock or land two Spaces at once. A Space switch is not observable until it settles;

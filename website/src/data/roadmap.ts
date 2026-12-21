@@ -1,6 +1,6 @@
 export const roadmap = {
   title: "Roadmap",
-  description: "What we’re building for Tinycast and what you can use today.",
+  description: "What we’re building for Nanocast and what you can use today.",
   suggest: "Suggest a feature",
   upcoming: [
     {
@@ -14,17 +14,17 @@ export const roadmap = {
     {
       title: "In progress",
       items: [
-        "Tinycast native extensions",
+        "Nanocast native extensions",
         "A built-in store with 50 native extensions at launch",
-        "TinycastKit, the Swift SDK for building extensions",
+        "NanocastKit, the Swift SDK for building extensions",
         "A command-line tool to check and package extensions",
         "A guide to writing your first extension, with Swift examples",
-        "API reference for TinycastKit",
+        "API reference for NanocastKit",
       ],
     },
   ],
   shipped: {
-    title: "Already in Tinycast",
+    title: "Already in Nanocast",
     categories: [
       {
         doc: "launcher",
@@ -213,7 +213,7 @@ export const roadmap = {
         doc: "reference/deeplinks",
         items: [
           "Copy Deeplink for commands, notes and chats",
-          "Pass text and arguments through tinycast:// links",
+          "Pass text and arguments through nanocast:// links",
         ],
       },
       {

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { repoApiUrl } from "../../lib/github";
 import { formatStarCount } from "../../lib/stars";
 
-const cacheKey = "tinycast:stars";
+const cacheKey = "nanocast:stars";
 const cacheLifetimeMs = 60 * 60 * 1000;
 const requestTimeoutMs = 5000;
 

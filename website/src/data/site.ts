@@ -3,7 +3,7 @@
 
 // The page title and meta description, shared by the layout and /llms.txt. Google truncates a
 // description near 160 characters, so `summary` is written to land under it rather than be cut.
-export const pageTitle = "Tinycast: a native, open source launcher for macOS";
+export const pageTitle = "Nanocast: a native, open source launcher for macOS";
 export const summary =
   "A lightweight, open source macOS launcher with app search, clipboard history, snippets, window management, your own AI keys and Raycast extensions.";
 
@@ -12,11 +12,11 @@ export const ogImage = {
   url: "/og.jpg",
   width: 1200,
   height: 630,
-  alt: "The Tinycast logo and tagline beside its command palette, showing fuzzy app search.",
+  alt: "The Nanocast logo and tagline beside its command palette, showing fuzzy app search.",
 };
 
 export const site = {
-  name: "Tinycast",
+  name: "Nanocast",
   repo: "https://github.com/abue-ammar/tinycast",
   intelRelease: "https://github.com/abue-ammar/tinycast/releases/tag/v0.19.1",
   url: "https://tinycast.dev",
@@ -57,7 +57,7 @@ export const sidebarNav = [
 
 // The hero's line. Every other channel lives in docs/install.md, which is
 // where both install CTAs point.
-export const brewInstallCommand = "brew install --cask tinycast";
+export const brewInstallCommand = "brew install --cask nanocast";
 
 export type Badge = {
   href: string;
@@ -81,7 +81,7 @@ export const badges: Badge[] = [
     height: 64,
   },
   {
-    href: "https://usefulshelf.co/apps/tinycast?utm_source=tinycast.dev&utm_medium=referral&utm_campaign=badge&utm_content=light",
+    href: "https://usefulshelf.co/apps/nanocast?utm_source=tinycast.dev&utm_medium=referral&utm_campaign=badge&utm_content=light",
     alt: "Featured on UsefulShelf",
     src: "/badges/usefulshelf.svg",
     darkSrc: "/badges/usefulshelf-lime.svg",
@@ -89,7 +89,7 @@ export const badges: Badge[] = [
     height: 66,
   },
   {
-    href: "https://www.trymacapps.com/app/tinycast",
+    href: "https://www.trymacapps.com/app/nanocast",
     alt: "Featured on TryMacApps",
     src: "/badges/trymacapps.png",
     width: 200,

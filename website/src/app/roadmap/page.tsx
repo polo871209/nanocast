@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   description: roadmap.description,
   alternates: { canonical: url },
   openGraph: {
-    title: "Tinycast Roadmap",
+    title: "Nanocast Roadmap",
     description: roadmap.description,
     url,
     images: [ogImage],
@@ -62,7 +62,7 @@ export default async function RoadmapPage() {
                     href={`${site.repo}/releases/tag/v${section.note.version}`}
                     className="whitespace-nowrap text-fg underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-fg"
                   >
-                    Tinycast {section.note.version}
+                    Nanocast {section.note.version}
                   </Link>
                   .
                 </p>

@@ -47,7 +47,7 @@ names. Launching, quitting and restarting a chosen copy is checked by hand, in t
   apply to applications and quietly skip snippets, and nothing is built per keystroke. `AppIndex.scan`
   names the app slice on its own, off-main: transliterating a CJK index is ICU work, and
   `publishEntries` runs on the main actor whenever any unrelated slice changes.
-- **Tinycast never translates a name it did not write.** Apps, panes, quicklinks and snippets read
+- **Nanocast never translates a name it did not write.** Apps, panes, quicklinks and snippets read
   the way their source names them. A built-in command shows its translated name and
   keeps its English source as an alternate title, so `clipboard` finds it in every language.
 - **The fields stay separate.** Which field matched is half of what the comparator reads: an exact
@@ -89,7 +89,7 @@ lives; `/Applications/Safari.app` is a symlink flagged hidden, so `.skipsHiddenF
 Finder ships as an individual bundle scope rather than by adding `/System/Library/CoreServices`,
 which holds ~120 background-agent bundles. There is no reliable way to filter those: `LSUIElement`,
 `LSBackgroundOnly` and "declares no icon" each also exclude legitimately launchable apps: Stats,
-Tinycast itself, Mission Control, Siri, Time Machine, Screenshot, System Information, Font Book.
+Nanocast itself, Mission Control, Siri, Time Machine, Screenshot, System Information, Font Book.
 Don't reintroduce such a heuristic.
 
 `AppIndex.start(settings:)` observes `$searchScopes`, so an edit re-indexes immediately; overlapping
@@ -175,14 +175,14 @@ name. Rule 5 applies at any length, while rule 3 only protects an exact title pa
 
 - **Apps win the ties.** `KindDescriptor.rankPriority` puts applications (4) above command-like kinds
   (3), quicklinks (2), and System Settings panes and meetings (1), so a first-party app is never
-  shadowed by the Tinycast command named after it: Calculator over Calculator History.
+  shadowed by the Nanocast command named after it: Calculator over Calculator History.
 - **One boosted command.** Only AI Chat carries boosted terms (`CommandID.boostedTerms`); boosting Show
   Notes would shadow Apple's Notes.
 - **Two entries with the same alias** fall through to the next rule.
 
 `settings` is the case these were measured against. Apple declares `Settings` in System Settings'
 `CFBundleAlternateNames`, so it is an exact alternate title and wins rule 3; the command is named
-`Tinycast Settings`, like About, Quit and Support Tinycast, so nothing ties it there.
+`Nanocast Settings`, like About, Quit and Support Nanocast, so nothing ties it there.
 
 ## One fold, everywhere
 
@@ -196,7 +196,7 @@ matches, and is learned, under the same key. ASCII text skips ICU entirely on a 
 
 `BundleLocalization` reads both `InfoPlist.loctable` and `<code>.lproj/InfoPlist.strings` for
 macOS's own languages (`SystemLanguages.preferred`) plus English, not `Locale.preferredLanguages`,
-which turns into Tinycast's interface language once one is picked, and would rename every app. This matters because `CFBundle` resolves only
+which turns into Nanocast's interface language once one is picked, and would rename every app. This matters because `CFBundle` resolves only
 `InfoPlist.strings`, and every app under `/System/Applications` translates in the loctable alone, so
 all 65 of them read English on every Mac, whatever language it is set to.
 
@@ -306,7 +306,7 @@ handler through `AppLauncher.open`.
 The shape a query has to have is `QuicklinkDestination.detect` returning `.web`, reused rather than
 re-written so `github.com` and `https://…` mean the same thing here as they do in a quicklink. The
 entry is an ordinary `.command`, so `VisibilityStore` still gates it (Commands off hides the row),
-and its `url` carries the destination instead of the catalog's `tinycast://` placeholder. Nothing
+and its `url` carries the destination instead of the catalog's `nanocast://` placeholder. Nothing
 learns from it and nothing pins it: `LauncherCoordinator.launch` records no visit for a contextual
 row, since a pasted URL is not a term any row should rank under; and ⇧⌘F and ⇧⌘H are both refused,
 because a favorite (or a hidden-item key) the empty query can never resolve is dead state a backup
@@ -478,7 +478,7 @@ so the sectioned view stays 1:1 with the flat selection.
 ### Suggestions
 
 `LauncherSuggestions.select` chooses at most five from every visible entry that is not a favorite, a
-meeting, an AI command or Tinycast itself. AI is the lowest priority, so Quick AI and AI Chat are
+meeting, an AI command or Nanocast itself. AI is the lowest priority, so Quick AI and AI Chat are
 never suggested, however often they are opened:
 
 1. up to two apps installed in the last five minutes and never opened:
@@ -498,7 +498,7 @@ off (`launcherShowsSuggestions`, carried by a settings backup). `HotKeyManager.r
 
 ## System actions
 
-`SystemActionCatalog` is a Foundation-only inventory of the macOS actions Tinycast exposes. Its
+`SystemActionCatalog` is a Foundation-only inventory of the macOS actions Nanocast exposes. Its
 stable entry IDs, labels, symbols and confirmation policy are covered by
 `SystemActionTests`; platform side effects live separately in `SystemActionRunner`.
 `SystemActionCoordinator.runSystemAction(id:)` remains the one execution funnel (shared by palette activation and a
@@ -520,7 +520,7 @@ screen-lock APIs. Those routes run only on explicit activation. **Lock Screen ne
 ⌃⌘Q**: a global hotkey fires on key-down, so its still-held modifiers would merge into the chord.
 Automation, Accessibility or Bluetooth permission is requested at first use, and denial produces an
 alert linking to the relevant System Settings pane.
-Toggle System Appearance changes macOS; Tinycast follows it only while its own Appearance is System.
+Toggle System Appearance changes macOS; Nanocast follows it only while its own Appearance is System.
 
 Restart and Shut Down follow macOS's "Reopen windows when logging back in" preference through
 System Events' `with state saving preference`; omitting it always saves window state.
@@ -530,11 +530,11 @@ the action, Escape cancels. **Empty Trash follows Finder's own "Show warning bef
 Trash"** (Finder ▸ Settings ▸ Advanced) rather than overriding it: with the box off it runs without a
 dialog. `SystemActionRunner.finderWarnsBeforeEmptyingTrash` reads `com.apple.finder`'s
 `WarnOnEmptyTrash` at call time, and an absent key counts as on, because Finder writes it only once
-the box is changed. Every dialog is Tinycast's own: confirmations, failure reports and the Set
+the box is changed. Every dialog is Nanocast's own: confirmations, failure reports and the Set
 Volume slider all render through `DialogController` rather than an `NSAlert`
 (see [ui.md](../ui.md#dialogs--hud)). Each confirmation carries the action's own icon (Restart shows
 `arrow.clockwise`, Empty Trash `trash.slash`), so the dialog is recognizably about the row that
-opened it. Output volume and mute actions also show Tinycast's transient volume HUD, since macOS only draws
+opened it. Output volume and mute actions also show Nanocast's transient volume HUD, since macOS only draws
 its own for real media keys. Volume Up/Down walk a 5% grid (`VolumeLevel.stepped`, covered by
 `VolumeTests`): each press moves one line from the level's nearest line, so from 37% up
 lands on 40% and down on 30%, and repeated presses stay on round numbers. Stepping from the nearest
@@ -623,13 +623,13 @@ Shortcuts. See [apple-shortcuts.md](apple-shortcuts.md).
 The [Raycast extension cleanup](../migrations.md#legacy-extension-removal) preserves the current
 **Enable Extensions** setting on this Mac. If the user has never set it, it stays off.
 Release and public beta show only **Coming Soon** in Settings → Extensions. Settings search
-offers the pane itself. Tinycast Dev keeps the controls, search results and live logs described below.
+offers the pane itself. Nanocast Dev keeps the controls, search results and live logs described below.
 
 `ExtensionCoordinator` scans bundles off the main thread when extensions turn on, the launcher opens
 or the Extensions pane opens. It builds one `AppEntry.Kind.extensionCommand` row per command
 without launching the extension. These rows appear after System Settings.
 
-The row uses the command title. For the subtitle, Tinycast uses the saved live subtitle when available,
+The row uses the command title. For the subtitle, Nanocast uses the saved live subtitle when available,
 then the command subtitle, then the extension name. A valid command PNG takes precedence over the
 bundle icon. Both use `EntryIcon.image`.
 
@@ -646,7 +646,7 @@ menu bar command, that switch is disabled while the item is hidden.
 
 Only the main app writes records to `extensions.json` and secrets to the Keychain. Settings
 sends changes through `ExtensionCall`. A command with a missing required preference can't run.
-If the user starts it, Tinycast opens the extension's page so they can fill it in.
+If the user starts it, Nanocast opens the extension's page so they can fill it in.
 
 The Extensions pane shows the Mac's current app control setting. A grant can cover only
 selected apps. The host checks the target app without prompting before pasting or reading
@@ -664,7 +664,7 @@ Form or a command that has navigated immediately. Other screens follow Pop to Ro
 [Extension links](deeplinks.md#input) and commands from the same extension can supply named
 text and choice values. A foreground launch prompts for missing required values. A sibling
 command can also pass private context, which stays in the draft until the user submits or
-dismisses it. Tinycast rejects a sibling launch from a screen the user has left.
+dismisses it. Nanocast rejects a sibling launch from a screen the user has left.
 A background launch cannot prompt or open a view.
 
 The main app owns power assertions declared by an installed extension. It releases them on expiry,
@@ -683,26 +683,26 @@ retired on disable. Recurring schedules are evaluated again when Extensions is e
 | Detail | `ExtensionDetailView` | None; it scrolls, and its links open only when they are `https`   |
 | Form   | `ExtensionFormView`   | Tab between fields, ⌘↵ for the first action, Escape to leave      |
 
-- **The rows and the drawing come from one tree**, `ExtensionScreenSession.ui(matching:)`. Tinycast
+- **The rows and the drawing come from one tree**, `ExtensionScreenSession.ui(matching:)`. Nanocast
   filters regular collections locally and passes custom searches to the extension. A command can
   request a new query or highlight a loaded row by ID.
 - **⌘P opens a collection's filter.** Options may have groups, subtitles and icons. Changing the
   selected option keeps the query. Back restores the option by ID. An empty screen shows
   **Loading…** in the center during its first load. Cached rows stay visible during a refresh.
 - **Paged Lists and Grids load their first page on entry and when the search or filter changes.**
-  Reaching the end requests the next cursor once. Tinycast appends rows by stable ID and discards
+  Reaching the end requests the next cursor once. Nanocast appends rows by stable ID and discards
   pages from older searches or screens. Rows that stay visible during a refresh keep their actions
   until the replacement arrives. On failure, Retry in the list or in ⌘K requests the same cursor. A
   failed later page keeps the loaded rows, and a failed first page clears the previous search's rows.
   Back reloads the pages needed to restore the saved selection and scroll.
-- **A List can preview its selected row.** Tinycast requests the row's Markdown and labeled metadata
+- **A List can preview its selected row.** Nanocast requests the row's Markdown and labeled metadata
   as selection changes, then places the preview below the List when space is tight. Its actions join
   ⌘K after the row's actions and apply to the item and query that produced the preview.
 - **Deferred images load when visible** in List rows, Grid cells and the Actions menu. Each command
   can load four images at a time across those surfaces. Scrolling an image out of view or closing its
   surface cancels the load. Symbols scale to fit their slot. Remote artwork requires the extension's
   `network` permission. Fresh, cacheable remote previews can be reused after scrolling or reopening a
-  command. Tinycast keeps them in a bounded memory cache.
+  command. Nanocast keeps them in a bounded memory cache.
 - **The first action runs on ↵ and ⌘K lists them all.** In a Form, any action sends `submit` with every
   field's value. A collection's empty state can show its own icon and offer an action through the
   same keys and footer.
@@ -721,12 +721,12 @@ retired on disable. Recurring schedules are evaluated again when Extensions is e
 - **An action can clear its collection query on success** while the same screen and query are still
   current. The extension hears the new search text for a List or Grid that handles search.
 - **An action can return to launcher search** from any depth, including the first screen. The
-  launcher stays open and focuses its search field. Tinycast restores the query from the launcher's
+  launcher stays open and focuses its search field. Nanocast restores the query from the launcher's
   own frame unless the action requests an empty search. A direct launch has no query to restore.
   The extension receives only the outcome. A new action, navigation, an edited query or form draft,
   or hiding the palette invalidates a pending return.
 - **Closing a command with a back stack releases its screens and stops the worker.** A process that
-  ends while its screen is visible leaves a Detail drawn by Tinycast.
+  ends while its screen is visible leaves a Detail drawn by Nanocast.
 
 ## Custom commands
 
@@ -757,7 +757,7 @@ them. **There is deliberately no `Enable Quick Actions` category toggle** either
 
 Activation hands the action to `QuickActionCoordinator.run(_:)` **without** hiding the palette first:
 the coordinator reads the displaced app and then hides, because after the hide the frontmost app is
-Tinycast. See [quick-actions.md](quick-actions.md).
+Nanocast. See [quick-actions.md](quick-actions.md).
 
 ## Notes commands
 
@@ -783,7 +783,7 @@ id is what keeps "which pane owns this" out of the entry-ID namespace.
 Eleven panes own commands today: AI, Quick Actions, File Search, Notes, Snippets, Navigation,
 Window Management, Clipboard, Emoji, Calendar and Quicklinks. What is left in Settings › Commands is
 the set no feature switch governs: Calculator History, Open Camera, the three backup commands, Check
-for Updates, Tinycast Settings, About, Support and Quit.
+for Updates, Nanocast Settings, About, Support and Quit.
 
 A pane's list is also its display order, so `CommandID`'s declaration order is grouped by owner.
 Nothing keys on that order (`CommandCatalog.all` sorts by name and every preference keys on the raw
@@ -924,7 +924,7 @@ shortcut is available for them. `AppEntry.canRevealInFinder` is the one rule bot
 the key handler read, so the advertised chord can't drift from the behavior.
 
 `AppLauncher.showInFinder` is every feature's reveal. `activateFileViewerSelecting` leaves the file
-viewer to bring itself forward, and macOS refuses that request while Tinycast is `.regular` (an open
+viewer to bring itself forward, and macOS refuses that request while Nanocast is `.regular` (an open
 Settings or About window) yet inactive, which the non-activating palette makes common. Only in that
 state does the reveal also open the viewer named by the global `NSFileViewer` default, Finder when it
 is unset, so every other reveal is exactly the one system call.
@@ -973,7 +973,7 @@ reading the list there left the dot on until some later launch or quit:
   moment the quit is asked for and never restores focus: either the relaunch takes it, or the app
   that refused the quit is the one asking for it.
 - **Quit All Applications** a system action. `AppLauncher.quitAllTargets()` is the
-  policy (every `.regular` app except Finder (`terminate()` only relaunches it) and Tinycast,
+  policy (every `.regular` app except Finder (`terminate()` only relaunches it) and Nanocast,
   excluded by PID because About/Settings temporarily flips it to `.regular`). `SystemActionCoordinator.quitAllApps()`
   resolves that list **once**, confirms it with an `NSAlert`, then terminates exactly what was
   confirmed. The palette hides before the alert: it is a floating panel and would sit above it.

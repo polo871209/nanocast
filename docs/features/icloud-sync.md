@@ -1,6 +1,6 @@
 # iCloud Sync
 
-Tinycast syncs selected content, shortcuts and preferences through CloudKit's private database
+Nanocast syncs selected content, shortcuts and preferences through CloudKit's private database
 and `CKSyncEngine`. Feature switches and permissions stay on each Mac. Sync is off by default.
 Turn it on in **Settings → iCloud Sync**. Each feature owns the source that reads and writes
 its data. `Features/CloudSync/` owns the session.
@@ -72,7 +72,7 @@ or a missing folder with known local notes stays unavailable, so it cannot signa
   joined category it no longer knows when `state.json` loads. The device identity and unrelated
   entries survive. A permanent removal needs an explicit migration to delete cloud records.
 - **A newer format pauses sync.** A record with a higher `schemaVersion` stops this Mac with
-  "update Tinycast" and is never rewritten.
+  "update Nanocast" and is never rewritten.
 - **Deletions from another Mac go to the Trash** for notes and snippets.
 - **The clipboard is opt-in, and only what it captured itself travels.** `isOptIn` categories
   start off and live in `iCloudSyncOptedInCategories`. Text is keyed by a hash of its content, so a
@@ -127,7 +127,7 @@ servers.
 
 ## CloudKit
 
-One zone, `Tinycast`, and one record type, `SyncItem`, for everything, so a new kind of data never
+One zone, `Nanocast`, and one record type, `SyncItem`, for everything, so a new kind of data never
 changes `Config/CloudKit/schema.ckdb`. A record's name is its source plus a hash of its key; the key
 and payload are encrypted fields. Each channel has its own container, `iCloud.<bundle id>`, so
 stable, beta and Dev never share data.

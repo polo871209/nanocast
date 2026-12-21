@@ -63,7 +63,7 @@ export function Testimonials() {
       index={2}
       label="Community"
       title="What people are saying."
-      intro="A few words from people who use Tinycast."
+      intro="A few words from people who use Nanocast."
     >
       <div className="sm:hidden">
         <TestimonialsFold count={testimonials.length}>

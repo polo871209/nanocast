@@ -13,7 +13,7 @@ verifying a change is [testing.md](testing.md).
 
 ## First-time setup
 
-Create the `Tinycast Self-Signed` code-signing identity once. Builds sign with it, which is what keeps
+Create the `Nanocast Self-Signed` code-signing identity once. Builds sign with it, which is what keeps
 macOS from forgetting the Accessibility grant on every rebuild. Follow **[signing.md](signing.md) §1**,
 a few `openssl`/`security` commands.
 
@@ -26,13 +26,13 @@ the section below is a note for anyone who wants it, not a step.
 ## Build & run
 
 ```sh
-open Tinycast.xcodeproj    # then ⌘R
+open Nanocast.xcodeproj    # then ⌘R
 ```
 
 Or from the command line:
 
 ```sh
-xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
+xcodebuild -project Nanocast.xcodeproj -scheme Nanocast -configuration Debug \
     -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData build
 ```
 
@@ -45,26 +45,26 @@ The native Xcode project owns the app bundle, entitlements, signing and helper e
 Launch the app through Xcode or VS Code's F5 so it has a bundle identity. Xcode uses the package's
 `FileIndexing`, `DictationCore` and `ProcessIO` libraries and the two packages under `Packages/`.
 Both Xcode and SwiftPM discover files in their target folders automatically. Add new app sources in
-`Tinycast/`, helper code in `Helpers/<target>/` and shared library code in `Sources/<module>/`.
+`Nanocast/`, helper code in `Helpers/<target>/` and shared library code in `Sources/<module>/`.
 
 The app target builds and embeds `ClipboardTextHelper` under `Contents/Helpers`, signing it on copy.
 Build the app scheme to include it; copying only the main executable omits OCR support. The helper's
 executable name stays fixed even when release builds override the app's product name for a channel.
 
-Dictation similarly embeds its Swift/Core ML helper, named `Tinycast Dev Dictation` in Debug and
-`Tinycast Dictation` in Release, in an accessory `.app` bundle without a bundled icon. Model weights
+Dictation similarly embeds its Swift/Core ML helper, named `Nanocast Dev Dictation` in Debug and
+`Nanocast Dictation` in Release, in an accessory `.app` bundle without a bundled icon. Model weights
 download on demand; none are app resources.
 
 ### The dev channel
 
-Debug builds are a separate channel: **`Tinycast Dev.app`**, bundle id `com.abueammar.tinycast.dev`.
+Debug builds are a separate channel: **`Nanocast Dev.app`**, bundle id `com.abueammar.tinycast.dev`.
 Every persisted thing is keyed by bundle id: `~/Library/Preferences/<id>.plist` (settings and hotkey
 bindings), `~/Library/Application Support/<id>/` (the onboarding marker, Notes, snippets, quicklinks,
 clipboard history, calculator history, launch ranking and frequent emoji; Notes and snippets unless
 a folder is chosen),
 `~/Library/Caches/<id>/` (exchange rates, the update check, staged downloads), the opt-in
-`~/.config/tinycast-dev/settings.json` (`tinycast` on stable), the `tinycast-dev://` link scheme
-(`tinycast://` on stable), the `SMAppService`
+`~/.config/nanocast-dev/settings.json` (`nanocast` on stable), the `nanocast-dev://` link scheme
+(`nanocast://` on stable), the `SMAppService`
 login item, and the Accessibility / Input Monitoring (TCC) grants, so a local build can neither read
 nor clobber an installed app's state, and both run side by side.
 
@@ -76,7 +76,7 @@ Consequences worth knowing:
 
 - The dev build asks for Accessibility on its own the first time, and starts with **no** hotkeys bound
   and onboarding unseen. Grant and bind once; it persists across rebuilds, because the fixed build path
-  and the `Tinycast Self-Signed` identity keep the TCC grant alive.
+  and the `Nanocast Self-Signed` identity keep the TCC grant alive.
 - Don't bind the same global hotkey in both; whichever registered first wins.
 - The Hyper Key's Caps Lock remap lives on the keyboards, which are **shared, not per-bundle**:
   enable Hyper in one build at a time so their keyboard owners do not compete. An identical mapping
@@ -84,15 +84,15 @@ Consequences worth knowing:
 
 ### Developer mode for extensions
 
-In Tinycast Dev (Debug), open **Settings › Extensions** and turn on **Enable Extensions** and
+In Nanocast Dev (Debug), open **Settings › Extensions** and turn on **Enable Extensions** and
 **Run bundles from the developer folder**. Developer Mode skips signature checks, so only
 link bundles you trust.
 
-To set up Hello, run these commands once from the root of `tinycast-extensions`.
+To set up Hello, run these commands once from the root of `nanocast-extensions`.
 
 ```sh
 folder="$HOME/Library/Application Support/com.abueammar.tinycast.dev/DeveloperExtensions"
-swift run tinycast build hello && swift run tinycast pack hello &&
+swift run nanocast build hello && swift run nanocast pack hello &&
   mkdir -p "$folder" &&
   ln -s "$PWD/extensions/hello/.build/hello.tcext" "$folder/"
 ```
@@ -101,14 +101,14 @@ Open the launcher to find Hello. After editing the extension, rerun the build an
 Repacking replaces the bundle at the same path, so the link keeps working.
 
 With Developer Mode on, pick a local extension under **Live Logs**. The pane shows the active
-command's most recent 16 KiB of standard error, including `print` output from TinycastKit.
+command's most recent 16 KiB of standard error, including `print` output from NanocastKit.
 The log clears when the run ends or you turn Developer Mode off.
 
 ### Debugging Settings
 
 Settings runs as a second instance of the app, started with `--role=settings` and linked to the main app
 over its stdin and stdout, so it cannot be launched on its own. Open Settings, then attach Xcode's
-debugger to that process (Debug › Attach to Process, the `Tinycast Dev` entry whose arguments name the
+debugger to that process (Debug › Attach to Process, the `Nanocast Dev` entry whose arguments name the
 role). See [architecture.md](architecture.md#the-settings-process).
 
 ## Editor
@@ -127,10 +127,10 @@ and run **Developer: Reload Window** once. An old build server can take preceden
 ### Tests in the editor
 
 Open **Testing** in the activity bar. **Run All Tests** runs the app and both packages together.
-Expand **TinycastTests → Clipboard → Search** to run just the clipboard search tests.
+Expand **NanocastTests → Clipboard → Search** to run just the clipboard search tests.
 
-To run a [desktop test](testing.md#end-to-end-ui-tests), expand **TinycastEndToEndTests →
-DesktopTests** and choose a feature or a single test. Xcode’s `TinycastEndToEnd` scheme runs the
+To run a [desktop test](testing.md#end-to-end-ui-tests), expand **NanocastEndToEndTests →
+DesktopTests** and choose a feature or a single test. Xcode’s `NanocastEndToEnd` scheme runs the
 selection. Each palette flow runs in compact and expanded mode. Run All skips UI automation so
 it won’t take focus.
 
@@ -191,15 +191,15 @@ Three Swift files and the extension protocol are emitted by scripts and must nev
 Each downloads its source, so run them online, then commit the result:
 
 ```sh
-node Scripts/gen-emoji.js            # -> Tinycast/Features/Emoji/Model/EmojiData.generated.swift
-                                     #    + Tinycast/Resources/EmojiKeywords/<language>.txt
+node Scripts/gen-emoji.js            # -> Nanocast/Features/Emoji/Model/EmojiData.generated.swift
+                                     #    + Nanocast/Resources/EmojiKeywords/<language>.txt
 node Scripts/gen-currencies.js       # -> Packages/CalculatorEngine/Sources/CalculatorEngine/Currency/CurrencyData.generated.swift
 node Scripts/gen-countries.js        # -> Packages/CalculatorEngine/Sources/CalculatorEngine/Dates/CountryZoneData.generated.swift
 ./Scripts/sync-extension-protocol.sh v1.0.0
-                                     # -> Tinycast/Features/Extensions/Model/Protocol/*.generated.swift
+                                     # -> Nanocast/Features/Extensions/Model/Protocol/*.generated.swift
 ```
 
-`sync-extension-protocol.sh` copies `Sources/TinycastProtocol/` from `tinycast-extensions` at the tag
+`sync-extension-protocol.sh` copies `Sources/NanocastProtocol/` from `nanocast-extensions` at the tag
 it is given, one `.generated.swift` per file with a header naming the tag. That repo is private, so
 the script clones it over SSH. Xcode picks up changes to the synchronized folder automatically.
 

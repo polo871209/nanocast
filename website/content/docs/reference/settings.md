@@ -3,7 +3,7 @@ title: Settings
 description: Every Settings pane, what's in it, and the defaults.
 ---
 
-Open Settings with <kbd>⌘</kbd><kbd>,</kbd> from the palette, the **Tinycast Settings** command or
+Open Settings with <kbd>⌘</kbd><kbd>,</kbd> from the palette, the **Nanocast Settings** command or
 the menu bar icon. It's a regular, resizable window.
 
 **The search field finds any setting by name**, and also by related words that aren't in its title:
@@ -20,7 +20,7 @@ result takes you straight to that setting.
 
 | Setting                           | Options                                                                                                                                                                                           | Default                                                                    |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Language                          | English, Deutsch, Español, Français, 日本語, 한국어, Português, Русский, 简体中文                                                                                                                 | Your Mac's language if Tinycast has it, otherwise **English**              |
+| Language                          | English, Deutsch, Español, Français, 日本語, 한국어, Português, Русский, 简体中文                                                                                                                 | Your Mac's language if Nanocast has it, otherwise **English**              |
 | Launch at login                   | On · Off                                                                                                                                                                                          | Off                                                                        |
 | Show in menu bar                  | On · Off                                                                                                                                                                                          | **On**                                                                     |
 | Automatically check for updates   | On · Off                                                                                                                                                                                          | **On**                                                                     |
@@ -50,12 +50,12 @@ See [The palette](/docs/palette), [Learned ranking](/docs/launcher#learned-ranki
 
 **Sync with iCloud** (**Off**) and its status, then what syncs in three groups: **Content**,
 **General Settings** and **Always Synced**. **Not Synced** lists what stays on each Mac. While sync
-is on, **Macs** lists your Macs and **Delete iCloud Data** removes Tinycast's data from iCloud. See
+is on, **Macs** lists your Macs and **Delete iCloud Data** removes Nanocast's data from iCloud. See
 [iCloud Sync](/docs/features/icloud-sync).
 
 ### Permissions
 
-Check which apps Tinycast can control in System Settings and review **Full Disk Access**,
+Check which apps Nanocast can control in System Settings and review **Full Disk Access**,
 **Calendars** and **Microphone**. The [control permission name](/docs/permissions#accessibility)
 depends on your macOS version.
 
@@ -90,7 +90,7 @@ Everything here is **off** by default, except Clipboard and Emoji & Symbols.
 | [Window Management](/docs/features/window-management) | Enable window management          | Show in launcher, Cycling (**None**), Gap between windows (**0 pt**), Shortcut preset, [Window Layouts](/docs/features/window-layouts), [Rooms](/docs/features/rooms), Layout and Room Commands, Custom Sizes, window commands                                                                                                                                         |
 | [Navigation](/docs/features/navigation)               | Enable navigation                 | Commands, Show Apple menu items (**Off**), Excluded Applications                                                                                                                                                                                                                                                                                                       |
 | [Notes](/docs/features/notes)                         | Enable Notes                      | Render Markdown (**On**), Show Formatting Bar (**On**), Show in Menu Bar (**Off**), Notes Folder, Notes commands                                                                                                                                                                                                                                                       |
-| [Calendar](/docs/features/calendar)                   | Join meetings from Tinycast       | Show in launcher, Upcoming meetings in launcher (**5 next**), Show the meeting card (**5 minutes**), Auto Join Meetings (**Off**), Camera Preview (**Off**), Open Meeting Links In (**Default Browser**), Calendar in Menu Bar (**Disabled**), Days to Show (**Today and Tomorrow**), other menu bar settings, Calendar commands, Calendars                            |
+| [Calendar](/docs/features/calendar)                   | Join meetings from Nanocast       | Show in launcher, Upcoming meetings in launcher (**5 next**), Show the meeting card (**5 minutes**), Auto Join Meetings (**Off**), Camera Preview (**Off**), Open Meeting Links In (**Default Browser**), Calendar in Menu Bar (**Disabled**), Days to Show (**Today and Tomorrow**), other menu bar settings, Calendar commands, Calendars                            |
 | [Emoji & Symbols](/docs/features/emoji)               | _(always on)_                     | Emoji commands, Column Count (**8**), Emoji Skin Tone (**Default**)                                                                                                                                                                                                                                                                                                    |
 | [Dictation](/docs/features/dictation)                 | Enable Dictation                  | Shortcut behavior (**Press to start or stop**), Shortcut, Play sounds (**On**), Engine (**Parakeet**), Model (**Redux**) with Download and Remove, Language (Qwen only, **Auto**), Release model from memory (**1 minute**), Microphone (**System default**), When finished (**Paste in active app**), Insert while recording (**Off**), Adapt capitalization (**On**) |
 | [AI](/docs/ai)                                        | Enable AI                         | Providers, AI commands, Default model, Reasoning effort, Web search, Suggested replies, Expand thinking, Tool call rounds, Opens to, Start a new conversation after, Keep conversations, System prompt, [MCP servers](/docs/ai/mcp)                                                                                                                                    |

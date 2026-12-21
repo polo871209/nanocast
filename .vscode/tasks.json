@@ -2,12 +2,12 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Build Tinycast.app (debug)",
+      "label": "Build Nanocast.app (debug)",
       "type": "process",
       "command": "xcodebuild",
       "args": [
-        "-project", "Tinycast.xcodeproj",
-        "-scheme", "Tinycast",
+        "-project", "Nanocast.xcodeproj",
+        "-scheme", "Nanocast",
         "-configuration", "Debug",
         "-destination", "platform=macOS,arch=arm64",
         "-derivedDataPath", "build/DerivedData",
@@ -22,11 +22,11 @@
     },
     {
       // Rebuild, then relaunch the menu-bar app. Default build task (⌘⇧B).
-      "label": "Build & Run Tinycast (debug)",
+      "label": "Build & Run Nanocast (debug)",
       "type": "shell",
-      "command": "killall 'Tinycast Dev' 2>/dev/null; open 'build/DerivedData/Build/Products/Debug/Tinycast Dev.app'",
+      "command": "killall 'Nanocast Dev' 2>/dev/null; open 'build/DerivedData/Build/Products/Debug/Nanocast Dev.app'",
       "options": { "cwd": "${workspaceFolder}" },
-      "dependsOn": "Build Tinycast.app (debug)",
+      "dependsOn": "Build Nanocast.app (debug)",
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     },
